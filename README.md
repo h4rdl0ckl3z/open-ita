@@ -2,7 +2,7 @@
 
 **OpenITA** is a modern, transparent, and accessible web portal template for Thai local government agencies (อบต., เทศบาล, อบจ.). It is structured around the Integrity and Transparency Assessment (**ITA**) indicators (O1–O41) established by the Office of the NACC (สำนักงาน ป.ป.ช.).
 
-The current implementation is a fully localized (Thai/English) portal with a civic "royal blue & gold" design system: a homepage, an ITA documents hub with category filters, a news section, bilingual detail pages, and built-in SEO.
+The current implementation is a fully localized (Thai/English) portal with a civic "royal blue & gold" design system: a homepage, an ITA documents hub with category filters, a news section, an **e-Services module** (LAO menu structure with bilingual guidance pages), legal policy pages, **Gov Web 3.0 compliance** (security headers, PDPA cookie consent, accessibility controls with text scaling & high contrast), and built-in SEO.
 
 ---
 
@@ -48,12 +48,16 @@ All routes are localized under `/[lang]` (`th` | `en`) and statically generated:
 
 | Route | Page | Notes |
 | --- | --- | --- |
-| `/` | Homepage | Hero, quick-access categories, ITA dashboard, latest documents, news, process, CTA, footer — plus a **mobile bottom nav** (all pages, < `lg`) |
+| `/` | Homepage | Hero (ITA score), **e-Services preview**, promo carousel (WCAG play/pause), quick-access categories, ITA dashboard, latest documents, news, process, CTA, footer — plus a **mobile bottom nav** (all pages, < `lg`) |
+| `/eservices` | e-Services hub | LAO menu structure: Citizen / Business / Tracking & Support groups, delivery status badges (online / in-person / hybrid) |
+| `/eservices/[slug]` | e-Service guide | e.g. `/eservices/tax-payment` — steps, prerequisites, fees, processing time, required documents, ThaID sign-in (demo placeholder), related services (18 SSG detail pages) |
 | `/ita` | ITA documents hub | URL-driven category filter chips (`?category=…`) + search (`?q=…` by title/code/category), result count, empty state, fiscal-year report archive |
 | — | **Full O1–O41 coverage** | All 41 ITA indicators have a dashboard card **and** a downloadable document (41 mock docs, 82 SSG detail pages) |
 | `/ita/[code]` | Document detail | e.g. `/ita/o33` — breadcrumb, meta sidebar, download, related documents + related news (cross-links) |
 | `/news` | News list | Data-driven category filter chips + search (`?q=…` by title/category), news cards |
 | `/news/[id]` | News article | e.g. `/news/news-01` — breadcrumb, full bilingual body (paragraphs), published/category meta, related news + related documents (cross-links), `NewsArticle` JSON-LD |
+| `/privacy` `/terms` `/cookies` | Policy pages | Dictionary-driven legal pages via the shared `PolicyPage` shell (PDPA / Gov Web 3.0) |
+| `/sitemap` | HTML sitemap | Human-readable page listing (main nav, documents, news, legal) — separate from `sitemap.xml` |
 | `/_not-found` | Localized 404 | Generic bilingual "page not found" |
 | `/sitemap.xml`, `/robots.txt` | SEO | Auto-generated from the data layer |
 
@@ -67,27 +71,38 @@ Homepage sections live in `src/components/Ita*.tsx` (server components).
 src/
 ├── app/
 │   ├── [lang]/
-│   │   ├── layout.tsx          # ONLY root layout (<html> & <body>, fonts, SEO metadata, org JSON-LD)
-│   │   ├── page.tsx            # Localized homepage
+│   │   ├── layout.tsx          # ONLY root layout (<html> & <body>, fonts, SEO metadata, org JSON-LD, theme/a11y/consent init scripts)
+│   │   ├── page.tsx            # Localized homepage (hero → EServicesPreview → PromoBanner → …)
 │   │   ├── not-found.tsx       # Localized 404
 │   │   ├── ita/
 │   │   │   ├── page.tsx        # ITA documents hub (category filters)
 │   │   │   └── [code]/page.tsx # Document detail
-│   │   └── news/
-│   │       ├── page.tsx        # News list (category filters)
-│   │       └── [id]/page.tsx   # News article detail
-│   ├── globals.css             # Tailwind v4 + civic design tokens
+│   │   ├── news/
+│   │   │   ├── page.tsx        # News list (category filters)
+│   │   │   └── [id]/page.tsx   # News article detail
+│   │   ├── eservices/
+│   │   │   ├── page.tsx        # e-Services hub (LAO menu groups)
+│   │   │   └── [slug]/page.tsx # Service guide (steps, prerequisites, fees, ThaID)
+│   │   ├── privacy/  terms/  cookies/   # Legal pages (PolicyPage shell)
+│   │   └── sitemap/             # HTML sitemap page
+│   ├── globals.css             # Tailwind v4 + civic design tokens + a11y (font-scale, high-contrast)
 │   ├── icon.svg                # Favicon (gold pavilion on navy tile)
 │   ├── robots.ts               # robots.txt route handler
 │   └── sitemap.ts              # sitemap.xml route handler
 ├── components/
 │   ├── ui/                     # Shadcn v5 primitives (button, badge, card, tabs, input, sheet)
+│   ├── AccessibilityControls.tsx # Text size A−/A/A+ + high contrast ('use client')
 │   ├── BottomNav.tsx           # Mobile bottom navigation (< lg; client, pathname active-state)
+│   ├── CookieConsent.tsx       # PDPA consent banner + pre-paint hide script ('use client')
 │   ├── DemoBanner.tsx          # Demo-mode banner (server)
+│   ├── eservices/
+│   │   ├── EServiceCard.tsx         # Service card (status badge, fees, processing time)
+│   │   ├── EServicesPreview.tsx     # Homepage quick-access grid (above the fold)
+│   │   └── ThaIdButton.tsx          # ThaID SSO demo placeholder ('use client')
 │   ├── FilterChips.tsx         # Generic URL-driven filter chip row (server)
 │   ├── FloatingActions.tsx     # Floating buttons: report shortcut (→ /ita/o39) + scroll-to-top (client)
-│   ├── Footer.tsx              # Navy footer
-│   ├── Header.tsx              # Sticky header (server) + desktop search box
+│   ├── Footer.tsx              # Navy footer + site stats + social links + OSM map
+│   ├── Header.tsx              # Sticky header (server) + desktop search box + a11y controls
 │   ├── HeaderSheet.tsx         # Client mobile sheet (menu, closes on navigate)
 │   ├── Ita*.tsx                # Homepage sections (server components)
 │   ├── InlineScript.tsx        # Client pre-paint script helper (silences React script-tag warning)
@@ -95,11 +110,13 @@ src/
 │   ├── LanguageSwitcher.tsx    # TH/EN toggle ('use client')
 │   ├── OrgLogo.tsx             # SVG pavilion organisation mark
 │   ├── PageHeader.tsx          # Navy page header with breadcrumb + eyebrow
+│   ├── PolicyPage.tsx          # Shared shell for legal pages (dictionary-driven)
+│   ├── PromoBanner.tsx         # Homepage carousel with WCAG play/pause ('use client')
 │   ├── RelatedDocRow.tsx       # Compact ITA-document row for related-documents sections
 │   ├── SearchBox.tsx           # Header search ('use client') — segmented docs/news target, URL-synced `?q=`, → results
 │   └── ThemeToggle.tsx         # Dark-mode toggle ('use client', localStorage + system preference)
 ├── data/
-│   └── mock-data.ts            # Centralized mock dataset (documents, news, indicators, stats)
+│   └── mock-data.ts            # Centralized mock dataset (documents, news, indicators, stats, e-services)
 ├── i18n/
 │   ├── config.ts               # locales, defaultLocale, isLocale type guard
 │   ├── request.ts              # getDictionary()/getLocale() via next/root-params
@@ -107,9 +124,11 @@ src/
 │       ├── th.json
 │       └── en.json
 ├── lib/
+│   ├── accessibility.ts        # A11y storage key, prefs helpers, pre-paint init script
 │   ├── categories.ts           # Category order, type guard, localized labels, code slugs
-│   ├── config.ts               # SITE_CONFIG (identity, contact, siteUrl, isDemoMode)
+│   ├── config.ts               # SITE_CONFIG (identity, contact, siteUrl, isDemoMode, social, map)
 │   ├── data-service.ts         # Data layer with DB/mock fallback
+│   ├── eservices.ts            # EServiceCategory order, type guard, localized labels
 │   ├── format.ts               # Locale-aware date formatting (Buddhist Era for Thai)
 │   ├── search.ts               # matchesQuery()/normalizeSearch() — shared ?q= matching
 │   ├── seo.ts                  # buildMetadata(), orgJsonLd(), newsArticleJsonLd()
@@ -124,6 +143,19 @@ public/
 scripts/
 └── generate-og-image.mjs       # Zero-dependency OG image generator
 ```
+
+---
+
+## 🚀 Gov Web 3.0 & Accessibility
+
+The portal follows the **Government Website Standard 3.0** (ETDA/DGA) and the **e-Service Design Guidelines**:
+
+- **Security headers** — HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` set via `next.config.ts` `headers()`.
+- **PDPA cookie consent** — a one-time banner (`CookieConsent`) storing the choice in `localStorage`; the site only uses essential storage (theme, text size, consent), no tracking cookies.
+- **Accessibility controls** — text size A−/A/A+ (`data-font-scale`, rem-based scaling) and a high-contrast toggle, persisted under `openita-a11y` and applied pre-paint (`AccessibilityControls` + `src/lib/accessibility.ts`).
+- **e-Services above the fold** — `EServicesPreview` sits directly under the hero; each service card shows delivery status (online / in-person / hybrid), fees, and processing time; detail pages provide prerequisites, steps, and required documents per the LAO menu structure (Citizen / Business / Tracking & Support).
+- **WCAG-minded touches** — touch targets sized for mobile (search/icon buttons `h-10`/`size-10`, small buttons `min-h-9`; the carousel controls are slightly smaller but well spaced), visible focus rings, `prefers-reduced-motion` support, and a promo carousel with explicit Play/Pause controls (auto-play disabled for reduced-motion users).
+- **Location map** — footer embeds OpenStreetMap (no API key, no external trackers).
 
 ---
 
@@ -171,7 +203,7 @@ Never import `mock-data.ts` directly into UI components or pages. Always fetch t
 
 ### 5. Static Generation
 
-`src/app/[lang]/layout.tsx` exports `generateStaticParams` for `th`/`en`; the ITA and news detail pages export their own for every code/id, so all routes prerender as static HTML at build time.
+`src/app/[lang]/layout.tsx` exports `generateStaticParams` for `th`/`en`; the ITA, news and e-Service detail pages export their own for every code/id/slug, so all routes prerender as static HTML at build time.
 
 ### 6. URL-driven filtering & search
 
@@ -181,13 +213,18 @@ The header search box (client `SearchBox`) navigates to `/{lang}/ita?q=…` or `
 
 The search box reads the URL `?q=` via `useSearchParams`, so it **shows the active query** (and re-syncs on submit, back/forward, filter chips, and language switches). It lives in `Header` wrapped in `<Suspense>` with a space-reserving fallback (per the Next 16 `useSearchParams` docs, so static routes stay prerendered); state is keyed by `pathname + ?q=` and resets via remount — no `setState` in effects or render. It also has a segmented documents/news toggle (replacing the old `<select>`), Esc-to-clear, and `enterKeyHint="search"` on mobile keyboards.
 
+### 7. e-Services, accessibility & consent
+
+For the e-Service module, Gov Web 3.0 features and the pre-paint init scripts, see the **Gov Web 3.0 & Accessibility** section above (and `AGENTS.md` §3.8–3.10): e-Service data only via `getEServices()` / `getEServiceBySlug()` / `getRelatedEServices()` / `getEServiceCategoryCounts()` in `data-service.ts`, group order via `src/lib/eservices.ts`, legal pages via the `PolicyPage` shell, and preferences/consent via the `openita-a11y` / `openita-consent` storage keys applied through `InlineScript`.
+
 ---
 
 ## 🔍 SEO Support
 
 - **Metadata:** every page exports `generateMetadata` built through `src/lib/seo.ts` `buildMetadata()`, which sets `metadataBase`, canonical URL, hreflang alternates (`th`/`en`/`x-default`), Open Graph and Twitter cards (1200×630 `og-image.png`).
 - **Structured data:** `GovernmentOrganization` JSON-LD in the root layout; `NewsArticle` JSON-LD on news detail pages.
-- **`sitemap.xml`:** `src/app/sitemap.ts` lists all static URLs (home, ITA hub, every document, news list, every article) in both locales, with `lastModified` from publish dates.
+- **`sitemap.xml`:** `src/app/sitemap.ts` lists all static URLs (home, ITA hub, every document, news list, every article, the e-Services hub and every service guide, and the policy pages) in both locales.
+- **HTML sitemap:** the localized `/sitemap` page (`src/app/[lang]/sitemap/page.tsx`) renders a human-readable listing of the main nav, recent documents, news and legal pages — keep it in sync with new routes.
 - **`robots.txt`:** `src/app/robots.ts` allows all and points crawlers at the sitemap.
 - **Favicon:** `src/app/icon.svg` serves as the app icon.
 - **Site URL:** the canonical origin is `SITE_CONFIG.siteUrl` in `src/lib/config.ts` — **replace the placeholder before deploying**.
@@ -200,7 +237,7 @@ The search box reads the URL `?q=` via `useSearchParams`, so it **shows the acti
 - **Dark mode:** a navy-based `.dark` palette is defined in `globals.css`. The header **dark-mode toggle** (`ThemeToggle`) persists the choice to `localStorage` (`openita-theme`); an inline pre-paint script in the root layout applies the stored or system preference before first paint (no flash), and a `useSyncExternalStore` keeps multiple toggles in sync.
 - **Typography:** Noto Sans Thai for UI/body, Noto Serif Thai for display headings (`font-heading`), Geist Mono for code.
 - **Primitives:** shadcn v5 components in `src/components/ui/` (Button, Badge, Card, Tabs, Input, Sheet) with the `radix` base library.
-- **Responsive & adaptive:** mobile-first breakpoints across every section — the sticky header is a compact `h-14` row on phones with a dedicated search row below `lg`; the ITA dashboard tabs scroll horizontally on small screens (`snap-x`, scrollbar hidden via the `no-scrollbar` utility in `globals.css`); `/ita` archive rows stack their download button under the text on phones; long breadcrumb titles truncate below `sm` (`max-w-[13rem] truncate sm:max-w-none`); hero/section spacing tightens below `sm` (`py-16 sm:py-20 lg:py-24`, hero `gap-10 sm:gap-14`). A **mobile bottom nav** (`BottomNav`, mounted in the root layout) shows the five main links below `lg` — fixed to the bottom with `pb-safe` for the home indicator, pathname-based active state, and the footer reserves its height (`pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))]`). A **floating action group** (`FloatingActions`, mounted in the layout) adds a persistent red "report misconduct" shortcut (→ `/ita/o39`, the whistleblowing-channels indicator) plus a scroll-to-top button that appears after ~300px — it clears the bottom nav on mobile via the same `env(safe-area-inset-bottom)` clearance, and honours `prefers-reduced-motion` for its smooth scroll. A global `prefers-reduced-motion` block in `globals.css` neutralizes decorative transitions, hover lifts and smooth scrolling when the OS setting is on (WCAG 2.1 SC 2.3.3).
+- **Responsive & adaptive:** mobile-first breakpoints across every section — the sticky header is a compact `h-14` row on phones with a dedicated search row below `lg`; the ITA dashboard tabs scroll horizontally on small screens (`snap-x`, scrollbar hidden via the `no-scrollbar` utility in `globals.css`); `/ita` archive rows stack their download button under the text on phones; long breadcrumb titles truncate below `sm` (`max-w-[13rem] truncate sm:max-w-none`); hero/section spacing tightens below `sm` (`py-16 sm:py-20 lg:py-24`, hero `gap-10 sm:gap-14`). A **mobile bottom nav** (`BottomNav`, mounted in the root layout) shows the main links below `lg` — fixed to the bottom with `pb-safe` for the home indicator, pathname-based active state, and the footer reserves its height (`pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))]`). A **floating action group** (`FloatingActions`, mounted in the layout) adds a persistent red "report misconduct" shortcut (→ `/ita/o39`, the whistleblowing-channels indicator) plus a scroll-to-top button that appears after ~300px — it clears the bottom nav on mobile via the same `env(safe-area-inset-bottom)` clearance, and honours `prefers-reduced-motion` for its smooth scroll. The **cookie-consent banner** floats above the bottom nav on phones with the same clearance. Touch targets follow the ~44px guideline (`h-10`/`size-10` search & icon buttons, `min-h-9` small buttons). A global `prefers-reduced-motion` block in `globals.css` neutralizes decorative transitions, hover lifts and smooth scrolling when the OS setting is on (WCAG 2.1 SC 2.3.3).
 
 ---
 
@@ -257,6 +294,32 @@ export interface ArchiveReport {
 
 `NewsItem.body` holds the full bilingual article text — the `/news/[id]` page splits it on blank lines into paragraphs (and feeds the `NewsArticle` JSON-LD), while `excerpt` is shown on list cards and the homepage. Detail pages cross-link content: `/ita/[code]` shows related news and `/news/[id]` shows related documents (matched via a document-category ↔ news-category map in `data-service.ts`). The `/ita` page renders an **archive section** of `ArchiveReport`s (annual ITA assessment reports, newest fiscal year first, direct PDF downloads). Also defined: `ItaIndicator` (code, title, group, status, score), `ItaStatus`, `ItaGroup`, `OrgStats`.
 
+**e-Services** follow the LAO e-Service menu structure (Citizen / Business / Tracking & Support):
+
+```typescript
+export type EServiceCategory = "citizen" | "business" | "tracking";
+export type EServiceStatus = "online" | "inperson" | "hybrid";
+
+export interface EService {
+  id: string;                 // e.g. "es-01"
+  slug: string;               // URL slug, e.g. "tax-payment"
+  title: LocalizedText;
+  shortDesc: LocalizedText;   // card / preview summary
+  description: LocalizedText; // detail-page introduction
+  category: EServiceCategory;
+  status: EServiceStatus;     // drives the status badge
+  audience: LocalizedText;
+  fees: LocalizedText;
+  processingTime: LocalizedText;
+  prerequisites: LocalizedText[];
+  steps: { title: LocalizedText; desc: LocalizedText }[];
+  documents: LocalizedText[];
+  thaId: boolean;             // supports ThaID national digital-ID sign-in
+}
+```
+
+Services are fetched only via `getEServices()`, `getEServiceBySlug()`, `getRelatedEServices()` and `getEServiceCategoryCounts()` in `data-service.ts`; group order and localized labels come from `src/lib/eservices.ts`. The **ThaID sign-in button is a demo placeholder** — the real national digital ID OAuth flow is planned (see `AUTH.md`).
+
 ---
 
 ## 🧪 Demo Mode
@@ -267,8 +330,11 @@ With `SITE_CONFIG.isDemoMode = true` the site renders the bundled mock dataset a
 
 ## 🗓️ Roadmap
 
-- Procurement hub & bidding details page
+- Real **ThaID** (national digital ID) OAuth integration (Better Auth plan in `AUTH.md`)
+- Procurement hub & bidding details page (e-GP)
 - Complaints / whistleblowing channel
+- Open government data (open data portal / API) integration
+- Server-side session handling & timed forms (adjustable timing) if interactive services are added
 
 ---
 

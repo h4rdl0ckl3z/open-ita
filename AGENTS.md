@@ -17,7 +17,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## 1. Context & Objectives
 
 * **Project:** OpenITA (Community Edition) — a bilingual (Thai/English) transparency portal for Thai local government agencies, structured around the NACC Integrity and Transparency Assessment (ITA, indicators O1–O41).
-* **Current scope:** a statically-generated localized portal (`/th`, `/en`) with a homepage, an ITA documents hub (`/ita` + `/ita/[code]`), a news section (`/news` + `/news/[id]`), a localized 404, and built-in SEO.
+* **Current scope:** a statically-generated localized portal (`/th`, `/en`) with a homepage, an ITA documents hub (`/ita` + `/ita/[code]`), a news section (`/news` + `/news/[id]`), an **e-Services module** (`/eservices` + `/eservices/[slug]`), policy pages (`/privacy`, `/terms`, `/cookies`) and an HTML sitemap page (`/sitemap`), a localized 404, Gov Web 3.0 compliance (security headers, PDPA cookie consent, accessibility controls), and built-in SEO.
 * **ITA 41 coverage:** the mock dataset must always include **all 41 indicators (O1–O41)** — one `ItaIndicator` (dashboard) **and** one `ItaDocument` per code across the four groups (`basic` O1–O9, `procurement` O10–O17, `hr` O18–O26, `integrity` O27–O41). When editing `mock-data.ts`, keep every O-code present in both arrays and add the matching placeholder PDF under `public/downloads/` (copy an existing one) — the `/ita` list, homepage dashboard counts, `getCategoryCounts`, the sitemap and the SSG detail pages all derive from these arrays.
 * **Stack:** Next.js 16.3 (App Router, Turbopack), React 19, TypeScript (strict), Tailwind CSS v4, Shadcn UI v5 (`radix` base, Nova preset), Lucide React.
 
@@ -70,7 +70,7 @@ export async function getDictionary() {
 
 ### 3.5 Static generation
 
-* `src/app/[lang]/layout.tsx` exports `generateStaticParams()` for `th`/`en`; the ITA (`/ita/[code]`) and news (`/news/[id]`) detail pages export their own — keep them so every route prerenders as static HTML.
+* `src/app/[lang]/layout.tsx` exports `generateStaticParams()` for `th`/`en`; the ITA (`/ita/[code]`), news (`/news/[id]`) and e-Service (`/eservices/[slug]`) detail pages export their own — keep them so every route prerenders as static HTML.
 
 ### 3.6 URL-driven filtering & search
 
@@ -85,9 +85,31 @@ export async function getDictionary() {
 * Every page exports `generateMetadata` built through **`src/lib/seo.ts`** `buildMetadata()` — sets canonical URL, hreflang alternates (`th`/`en`/`x-default`), Open Graph and Twitter cards.
 * The canonical origin is `SITE_CONFIG.siteUrl` (placeholder — change before deploying).
 * JSON-LD: `GovernmentOrganization` lives in the root layout; `NewsArticle` on news detail pages.
-* `src/app/sitemap.ts` lists **all** static URLs — add new routes there. `src/app/robots.ts` references it.
+* `src/app/sitemap.ts` lists **all** static URLs (including every e-Service detail page and the policy pages) — add new routes there. `src/app/robots.ts` references it.
 * When adding public assets, keep the `src/proxy.ts` matcher exclusion list in sync (it must exclude `xml` so `sitemap.xml` is served directly).
 * Regenerate `public/og-image.png` with `node scripts/generate-og-image.mjs` if the brand changes.
+
+### 3.8 e-Services module (LAO menu structure)
+
+* The e-Services module implements the LAO e-Service menu: three groups — `citizen` (Citizen Services), `business` (Business Services), `tracking` (Tracking & Support) — defined in **`src/lib/eservices.ts`** (`ESERVICE_CATEGORY_ORDER`, `isEServiceCategory`, `eserviceCategoryLabel`). Always use that module for ordering/labels; never hand-roll category lists.
+* Data: `mockEServices` in `src/data/mock-data.ts` (9 services, ids `es-01`–`es-09`) fetched only via `getEServices()`, `getEServiceBySlug()`, `getRelatedEServices()`, `getEServiceCategoryCounts()` in `data-service.ts`. Keep at least one service per category so no group renders empty.
+* Every service carries a delivery status (`online` | `inperson` | `hybrid`), `fees`, `processingTime`, `prerequisites`, `steps` and `documents` (all `LocalizedText`) — rendered as status badges/cards on `/eservices` and as guidance sections on `/eservices/[slug]`.
+* **`ThaIdButton`** (`src/components/eservices/ThaIdButton.tsx`) is a **demo placeholder** for national digital ID SSO (e-Service guideline #4) — it toggles an explanatory notice. The real ThaID OAuth flow is not implemented; see `AUTH.md` for the planned Better Auth architecture.
+* Service UI strings (status labels, `sso`, etc.) live in the `eservices` dictionary block — add to **both** `th.json` and `en.json`.
+* The homepage renders the e-Services quick-access grid (`EServicesPreview`) directly under the hero to keep services above the fold (e-Service Design Guideline #1).
+
+### 3.9 Gov Web 3.0: security headers & policy pages
+
+* `next.config.ts` ships `headers()` with Gov Web 3.0 security headers (HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`). Keep them when touching the config; only add new headers if you understand the trade-offs.
+* Legal pages (`/privacy`, `/terms`, `/cookies`) are dictionary-driven and share the server shell **`PolicyPage`** (`src/components/PolicyPage.tsx`) — props: `crumbs`, `eyebrow`, `title`, `subtitle`, `intro?`, `sections: { title, body, bullets? }[]`. Do not hand-roll a separate layout for each policy page.
+* The `/sitemap` page (`src/app/[lang]/sitemap/page.tsx`) renders a human-readable HTML sitemap from `getNavLinks` + the data layer — don't confuse it with `src/app/sitemap.ts` (the XML route). Keep both in sync with new routes.
+* Footer policy links come from the `footer` dictionary block (`sitemap`, `privacy`, `terms`, `cookies`).
+
+### 3.10 Accessibility & cookie consent (pre-paint init scripts)
+
+* Accessibility preferences (text size `sm|md|lg` + high contrast) are stored under `A11Y_STORAGE_KEY` (`openita-a11y`) in `localStorage` and applied to `<html>` via `data-font-scale` + `.high-contrast`. Shared logic lives in **`src/lib/accessibility.ts`** (`readA11yPrefs`, `applyA11yPrefs`, `persistA11yPrefs`, `a11yInitScript`). The layout renders `a11yInitScript` pre-paint (via `InlineScript`) and the client **`AccessibilityControls`** (header + mobile sheet) mutates prefs through `persistA11yPrefs` only.
+* Cookie consent (Gov Web 3.0 / PDPA): **`CookieConsent`** (`src/components/CookieConsent.tsx`) stores the choice under `CONSENT_STORAGE_KEY` (`openita-consent`) and is hidden pre-paint by `consentInitScript` when a choice exists. It's rendered once in the root layout. The site only stores essential preferences (theme, text size, consent) — no tracking cookies.
+* Both follow the theme pattern: pre-paint script in `<head>` via `InlineScript` + `useSyncExternalStore` on the client. Never use `useState`-in-`useEffect` syncing (fails `react-hooks/set-state-in-effect`). Don't rename the storage keys or the banner `id` (`openita-consent-banner`) without updating the matching init script.
 
 ## 4. Directory Structure Map
 
@@ -95,27 +117,44 @@ export async function getDictionary() {
 src/
 ├── app/
 │   ├── [lang]/
-│   │   ├── layout.tsx     # ONLY root layout (<html>, <body>, fonts, metadata, org JSON-LD)
-│   │   ├── page.tsx       # Homepage composition (fetches via data-service)
+│   │   ├── layout.tsx     # ONLY root layout (<html>, <body>, fonts, metadata, org JSON-LD, theme/a11y/consent init scripts)
+│   │   ├── page.tsx       # Homepage composition (hero → EServicesPreview → PromoBanner → …)
 │   │   ├── not-found.tsx  # Localized 404
 │   │   ├── ita/
 │   │   │   ├── page.tsx        # ITA documents hub (category filters)
 │   │   │   └── [code]/page.tsx # Document detail + related docs
-│   │   └── news/
-│   │       ├── page.tsx        # News list (category filters)
-│   │       └── [id]/page.tsx   # News article + NewsArticle JSON-LD
-│   ├── globals.css        # Tailwind v4 + civic design tokens (royal blue & gold)
+│   │   ├── news/
+│   │   │   ├── page.tsx        # News list (category filters)
+│   │   │   └── [id]/page.tsx   # News article + NewsArticle JSON-LD
+│   │   ├── eservices/
+│   │   │   ├── page.tsx        # e-Services hub (LAO menu groups: citizen/business/tracking)
+│   │   │   └── [slug]/page.tsx # Service guide: steps, prerequisites, fees, ThaID button
+│   │   ├── privacy/
+│   │   │   └── page.tsx        # Privacy policy (PolicyPage shell)
+│   │   ├── terms/
+│   │   │   └── page.tsx        # Terms of use (PolicyPage shell)
+│   │   ├── cookies/
+│   │   │   └── page.tsx        # Cookie policy (PolicyPage shell)
+│   │   └── sitemap/
+│   │       └── page.tsx        # Human-readable HTML sitemap
+│   ├── globals.css        # Tailwind v4 + civic design tokens + a11y (font-scale, high-contrast)
 │   ├── icon.svg           # Favicon
 │   ├── robots.ts          # robots.txt
 │   └── sitemap.ts         # sitemap.xml (all static URLs)
 ├── components/
 │   ├── ui/                # Shadcn v5 primitives (button, badge, card, tabs, input, sheet)
+│   ├── AccessibilityControls.tsx # Text size A−/A/A+ + high contrast ('use client', localStorage)
 │   ├── BottomNav.tsx      # Mobile bottom navigation (< lg; client, pathname active-state)
+│   ├── CookieConsent.tsx  # PDPA consent banner + consentInitScript ('use client')
 │   ├── DemoBanner.tsx     # Demo-mode banner (server)
+│   ├── eservices/
+│   │   ├── EServiceCard.tsx     # e-Service card with status badge + fees/time meta
+│   │   ├── EServicesPreview.tsx # Homepage quick-access grid (above the fold)
+│   │   └── ThaIdButton.tsx      # ThaID SSO demo placeholder ('use client')
 │   ├── FilterChips.tsx    # Generic URL-driven filter chip row (server)
 │   ├── FloatingActions.tsx # Floating buttons: report shortcut (→ /ita/o39) + scroll-to-top (client)
-│   ├── Footer.tsx         # Navy footer (server)
-│   ├── Header.tsx         # Sticky header + desktop search box (server)
+│   ├── Footer.tsx         # Navy footer + stats strip + social + map (server)
+│   ├── Header.tsx         # Sticky header + desktop search box + a11y controls (server)
 │   ├── HeaderSheet.tsx    # Client mobile sheet (menu; closes on navigate)
 │   ├── Ita*.tsx           # Homepage sections (server components)
 │   ├── InlineScript.tsx   # Client pre-paint script helper (avoids React script-tag warning)
@@ -123,19 +162,23 @@ src/
 │   ├── LanguageSwitcher.tsx # TH/EN toggle ('use client')
 │   ├── OrgLogo.tsx        # SVG organisation mark
 │   ├── PageHeader.tsx     # Navy page header (breadcrumb + eyebrow)
+│   ├── PolicyPage.tsx     # Shared shell for legal pages (dictionary-driven)
+│   ├── PromoBanner.tsx    # Homepage carousel with WCAG play/pause ('use client')
 │   ├── RelatedDocRow.tsx  # Compact ITA-document row for related-documents sections
 │   ├── SearchBox.tsx      # Header search ('use client') — segmented target, URL-synced `?q=`
 │   └── ThemeToggle.tsx    # Dark-mode toggle ('use client', localStorage + system pref)
 ├── data/
-│   └── mock-data.ts       # Mock documents, news (with body), indicators, stats
+│   └── mock-data.ts       # Mock documents, news (with body), indicators, stats, e-services
 ├── i18n/
 │   ├── config.ts          # locales, defaultLocale, isLocale
 │   ├── request.ts         # getDictionary(), getLocale()
 │   └── dictionaries/      # th.json, en.json
 ├── lib/
+│   ├── accessibility.ts   # A11y storage key, prefs helpers, a11yInitScript (shared server/client)
 │   ├── categories.ts      # Category order, guard, labels, code slugs
-│   ├── config.ts          # SITE_CONFIG (identity, contact, siteUrl, isDemoMode)
+│   ├── config.ts          # SITE_CONFIG (identity, contact, siteUrl, isDemoMode, social, map)
 │   ├── data-service.ts    # Data layer with DB/mock fallback
+│   ├── eservices.ts       # EServiceCategory order, guard, localized labels
 │   ├── format.ts          # formatDate() — Buddhist Era for Thai
 │   ├── search.ts          # matchesQuery()/normalizeSearch() — shared ?q= matching
 │   ├── seo.ts             # buildMetadata(), orgJsonLd(), newsArticleJsonLd()
@@ -143,7 +186,7 @@ src/
 │   └── utils.ts           # cn() helper
 ├── proxy.ts               # Locale redirect (Next 16 proxy convention)
 └── types/
-    └── open-ita.ts        # Domain models
+    └── open-ita.ts        # Domain models (incl. EService)
 public/
 ├── downloads/             # Placeholder PDFs for mock documents
 └── og-image.png           # Open Graph image (generated)
@@ -158,6 +201,8 @@ scripts/
 * Prefer shadcn v5 primitives (`@/components/ui/*`) + Lucide icons (`lucide-react`).
 * **Responsive & adaptive:** build mobile-first with Tailwind breakpoints. Conventions: the sticky header is `h-14` below `lg` (`h-16` above); horizontally-scrollable tab lists use `no-scrollbar snap-x` with `snap-start` triggers (the `no-scrollbar` utility is defined in `globals.css`); rows with a trailing action (e.g. the `/ita` archive rows) stack on phones (`flex-col sm:flex-row`, button `w-full sm:w-auto`); long breadcrumb titles truncate below `sm` (`max-w-[13rem] truncate sm:max-w-none`); section padding is `py-16 sm:py-20 lg:py-24`. The **mobile bottom nav** (`src/components/BottomNav.tsx`) is mounted once in the root layout — it's `fixed bottom-0 z-40 lg:hidden`, reuses `getNavLinks`, marks the active route with `aria-current="page"` (exact/child path matching for `/ita` and `/news`; only the exact home route for the home link), and uses `pb-safe` for the home indicator. Any fixed footer UI must reserve space: the `Footer` keeps `pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0` so the bar never covers the copyright row — keep this in sync if the bar's height changes. The **floating action group** (`src/components/FloatingActions.tsx`, mounted in the layout) is `z-40` and uses `bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:bottom-6` so it clears the bottom nav on mobile; its scroll-to-top button appears via a scroll listener (call `setState` only inside the listener callback, never in the effect body — `react-hooks/set-state-in-effect`) and its `window.scrollTo` respects `prefers-reduced-motion`. If you add or move fixed bottom-right UI, keep the clearance values consistent with `BottomNav`/`Footer`. The global `prefers-reduced-motion` block in `globals.css` disables transitions and smooth scrolling for reduced-motion users — account for it when adding new animations (don't rely on `scroll-behavior` or long `transition-duration`s).
 * **Dark mode:** the `.dark` class on `<html>` activates the navy palette (`@custom-variant dark`). The root layout renders the **pre-paint init script** (`src/lib/theme.ts` `themeInitScript`) in `<head>` via the **`InlineScript`** client component (`src/components/InlineScript.tsx`) and sets `suppressHydrationWarning` on `<html>` — keep both when touching the layout. ❌ Never render a raw `<script dangerouslySetInnerHTML>` in a component: React warns "Encountered a script tag while rendering React component" in dev. `InlineScript` renders `type="text/javascript"` on the server (executes during HTML parse) and `type="text/plain"` on the client (inert, no warning). `ThemeToggle` persists to `localStorage` under `THEME_STORAGE_KEY` and reads the class via `useSyncExternalStore` (icons are CSS-switched with `dark:hidden`/`hidden dark:block` — no state-dependent icon rendering). Do not switch to `useState`-in-`useEffect` syncing (fails the `react-hooks/set-state-in-effect` lint rule).
+* **Accessibility controls (Gov Web 3.0):** `AccessibilityControls` (desktop header `xl:flex`, mobile sheet) offers text size A−/A/A+ (`data-font-scale` on `<html>`; the rem-based rules in `globals.css` rescale all text) and a high-contrast toggle (`.high-contrast` overrides deepen muted text and brighten low-opacity white text on navy). Preferences persist under `A11Y_STORAGE_KEY` and apply pre-paint. Touch targets follow the ~44px guideline — the search box and icon buttons are `h-10`/`size-10`, small buttons use `min-h-9`; keep new interactive controls in that range.
+* **Cookie consent (PDPA):** the banner (`CookieConsent`, mounted in the root layout) floats above the bottom nav on mobile (`bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 lg:max-w-2xl`) — keep the clearance consistent with `BottomNav`/`FloatingActions`. The homepage **promo carousel** (`PromoBanner`) auto-rotates with explicit Play/Pause controls and disables auto-play for `prefers-reduced-motion` users (WCAG 2.1 SC 2.3.3), pausing on hover/focus.
 
 ## 6. Type Conventions & ITA Models
 
@@ -200,7 +245,34 @@ export interface ArchiveReport {
 }
 ```
 
-Also defined: `ItaIndicator` (code, title, group, status, score 0–100), `OrgStats`.
+```typescript
+export type EServiceCategory = "citizen" | "business" | "tracking";
+export type EServiceStatus = "online" | "inperson" | "hybrid";
+
+export interface EServiceStep {
+  title: LocalizedText;
+  desc: LocalizedText;
+}
+
+export interface EService {
+  id: string;                 // e.g. "es-01"
+  slug: string;               // URL slug, e.g. "tax-payment"
+  title: LocalizedText;
+  shortDesc: LocalizedText;   // card / preview summary
+  description: LocalizedText; // detail-page introduction
+  category: EServiceCategory;
+  status: EServiceStatus;     // drives the status badge
+  audience: LocalizedText;
+  fees: LocalizedText;
+  processingTime: LocalizedText;
+  prerequisites: LocalizedText[];
+  steps: EServiceStep[];
+  documents: LocalizedText[];
+  thaId: boolean;             // supports ThaID national digital-ID sign-in
+}
+```
+
+Also defined: `ItaIndicator` (code, title, group, status, score 0–100), `OrgStats`, `EService` models (above).
 
 * **Cross-links & archive:** `/ita/[code]` shows related news and `/news/[id]` shows related documents via `getRelatedNewsForDocument()` / `getRelatedDocumentsForNews()` in `data-service.ts` (document-category ↔ news-category map, matched on canonical `th` labels). The `/ita` page renders the annual-report archive from `getArchiveReports()` (rendered with the shared `RelatedDocRow` for doc links). When extending, keep the mapping table in `data-service.ts` in sync with any new categories.
 
@@ -209,6 +281,10 @@ Also defined: `ItaIndicator` (code, title, group, status, score 0–100), `OrgSt
 ## 7. AI Code Generation Do's & Don'ts
 
 * ✅ **DO** keep components as **Server Components** by default; use `'use client'` only for interactive state or browser APIs (`useState`, `usePathname`, event listeners).
+* ✅ **DO** keep the pre-paint init-script pattern (`InlineScript` in `<head>`) for theme/a11y/consent — never render raw `<script>` tags.
+* ✅ **DO** reuse the shared shells for new sections: `EServiceCard`/`EServicesPreview` for services, `PolicyPage` for legal pages, `FilterChips` for filters.
+* ✅ **DO** keep new interactive controls touch-friendly (`size-10`/`h-10`/`min-h-9`).
+* ❌ **Do NOT** rename `A11Y_STORAGE_KEY`, `CONSENT_STORAGE_KEY` or the consent banner `id` (`openita-consent-banner`) without updating the matching pre-paint script.
 * ✅ **DO** use Lucide icons and render ITA tags clearly (e.g. `<Badge>ITA O41</Badge>`).
 * ✅ **DO** use Tailwind v4 utilities with shadcn primitives; add focus-visible styles to custom links.
 * ✅ **DO** localize every user-facing string in both dictionaries (no hardcoded Thai/English in components).
