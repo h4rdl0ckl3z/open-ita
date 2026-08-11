@@ -7,27 +7,37 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+
   --color-destructive: var(--destructive);
+
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -36,15 +46,18 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
   /* Civic accents */
   --color-gold: var(--gold);
   --color-gold-foreground: var(--gold-foreground);
   --color-navy: var(--navy);
+
   /* Typography */
   --font-sans: var(--font-noto-sans-thai);
   --font-heading: var(--font-noto-serif-thai);
   --font-mono: var(--font-geist-mono);
 
+  /* Radius */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -54,36 +67,67 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* ==========================================================================
+   LIGHT MODE
+   ========================================================================== */
+
 :root {
   color-scheme: light;
-  /* Warm paper background + deep navy ink */
+
+  /* Base */
   --background: oklch(0.988 0.004 90);
   --foreground: oklch(0.25 0.05 258);
+
+  /* Card */
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.25 0.05 258);
+
+  /* Popover */
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.25 0.05 258);
-  /* Royal blue */
+
+  /* Primary */
   --primary: oklch(0.46 0.15 262);
   --primary-foreground: oklch(0.985 0.002 90);
+
+  /* Secondary */
   --secondary: oklch(0.952 0.02 262);
   --secondary-foreground: oklch(0.34 0.09 262);
+
+  /* Muted */
   --muted: oklch(0.961 0.008 90);
-  /* Darkened for a ≥ 4.5:1 contrast ratio on the warm paper background (WCAG 2.1 AA). */
+
+  /*
+   * Dark enough to maintain readable contrast
+   * on the warm paper background.
+   */
   --muted-foreground: oklch(0.47 0.035 258);
-  /* Soft gold tint for hover surfaces */
+
+  /* Accent */
   --accent: oklch(0.957 0.03 90);
   --accent-foreground: oklch(0.42 0.09 84);
+
+  /* Destructive */
   --destructive: oklch(0.577 0.245 27.325);
+
+  /* Borders */
   --border: oklch(0.915 0.012 262);
   --input: oklch(0.915 0.012 262);
+
+  /* Focus */
   --ring: oklch(0.46 0.15 262 / 40%);
+
+  /* Charts */
   --chart-1: oklch(0.46 0.15 262);
   --chart-2: oklch(0.77 0.13 84);
   --chart-3: oklch(0.7 0.08 180);
   --chart-4: oklch(0.66 0.1 310);
   --chart-5: oklch(0.55 0.12 25);
+
+  /* Radius */
   --radius: 0.75rem;
+
+  /* Sidebar */
   --sidebar: oklch(0.985 0.004 90);
   --sidebar-foreground: oklch(0.25 0.05 258);
   --sidebar-primary: oklch(0.46 0.15 262);
@@ -99,81 +143,225 @@
   --navy: oklch(0.24 0.055 258);
 }
 
+/* ==========================================================================
+   DARK MODE
+   ========================================================================== */
+
 .dark {
   color-scheme: dark;
-  --background: oklch(0.19 0.04 258);
-  --foreground: oklch(0.955 0.005 90);
-  --card: oklch(0.23 0.045 258);
-  --card-foreground: oklch(0.955 0.005 90);
-  --popover: oklch(0.23 0.045 258);
-  --popover-foreground: oklch(0.955 0.005 90);
-  --primary: oklch(0.64 0.13 262);
-  --primary-foreground: oklch(0.17 0.03 258);
-  --secondary: oklch(0.3 0.05 258);
-  --secondary-foreground: oklch(0.93 0.01 90);
-  --muted: oklch(0.3 0.05 258);
-  --muted-foreground: oklch(0.72 0.02 258);
-  --accent: oklch(0.33 0.05 84);
-  --accent-foreground: oklch(0.9 0.06 84);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.64 0.13 262 / 50%);
-  --chart-1: oklch(0.64 0.13 262);
-  --chart-2: oklch(0.78 0.12 84);
-  --chart-3: oklch(0.72 0.08 180);
-  --chart-4: oklch(0.68 0.1 310);
-  --chart-5: oklch(0.58 0.12 25);
-  --sidebar: oklch(0.23 0.045 258);
-  --sidebar-foreground: oklch(0.955 0.005 90);
-  --sidebar-primary: oklch(0.64 0.13 262);
-  --sidebar-primary-foreground: oklch(0.17 0.03 258);
-  --sidebar-accent: oklch(0.33 0.05 84);
-  --sidebar-accent-foreground: oklch(0.9 0.06 84);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.64 0.13 262 / 50%);
 
-  --gold: oklch(0.78 0.12 84);
-  --gold-foreground: oklch(0.28 0.05 84);
-  --navy: oklch(0.15 0.03 258);
+  /*
+   * Base
+   *
+   * Keep background very dark but not pure black.
+   * This makes cards and surfaces easier to distinguish.
+   */
+  --background: oklch(0.155 0.028 258);
+
+  /*
+   * Main text
+   *
+   * Previous value was too close to muted text.
+   * This is intentionally bright.
+   */
+  --foreground: oklch(0.97 0.004 90);
+
+  /* -----------------------------------------------------------------------
+     Card
+     ----------------------------------------------------------------------- */
+
+  --card: oklch(0.215 0.038 258);
+  --card-foreground: oklch(0.97 0.004 90);
+
+  /* -----------------------------------------------------------------------
+     Popover
+     ----------------------------------------------------------------------- */
+
+  --popover: oklch(0.225 0.04 258);
+  --popover-foreground: oklch(0.97 0.004 90);
+
+  /* -----------------------------------------------------------------------
+     Primary
+     ----------------------------------------------------------------------- */
+
+  /*
+   * Brighter blue for dark backgrounds.
+   */
+  --primary: oklch(0.7 0.14 262);
+  --primary-foreground: oklch(0.13 0.025 258);
+
+  /* -----------------------------------------------------------------------
+     Secondary
+     ----------------------------------------------------------------------- */
+
+  --secondary: oklch(0.29 0.045 258);
+  --secondary-foreground: oklch(0.94 0.008 90);
+
+  /* -----------------------------------------------------------------------
+     Muted
+     ----------------------------------------------------------------------- */
+
+  /*
+   * Surface is clearly separated from background.
+   */
+  --muted: oklch(0.275 0.042 258);
+
+  /*
+   * IMPORTANT:
+   * This was one of the main reasons text looked blended before.
+   *
+   * Previous:
+   * oklch(0.72 0.02 258)
+   *
+   * New:
+   * noticeably brighter and less blue-gray.
+   */
+  --muted-foreground: oklch(0.79 0.018 258);
+
+  /* -----------------------------------------------------------------------
+     Accent
+     ----------------------------------------------------------------------- */
+
+  --accent: oklch(0.32 0.055 84);
+  --accent-foreground: oklch(0.94 0.06 84);
+
+  /* -----------------------------------------------------------------------
+     Destructive
+     ----------------------------------------------------------------------- */
+
+  --destructive: oklch(0.68 0.19 22);
+
+  /* -----------------------------------------------------------------------
+     Border / Input
+     ----------------------------------------------------------------------- */
+
+  /*
+   * Increase border visibility.
+   *
+   * 10% white was too subtle against dark cards.
+   */
+  --border: oklch(1 0 0 / 15%);
+  --input: oklch(1 0 0 / 18%);
+
+  /* -----------------------------------------------------------------------
+     Focus
+     ----------------------------------------------------------------------- */
+
+  --ring: oklch(0.7 0.14 262 / 60%);
+
+  /* -----------------------------------------------------------------------
+     Charts
+     ----------------------------------------------------------------------- */
+
+  --chart-1: oklch(0.7 0.14 262);
+  --chart-2: oklch(0.8 0.13 84);
+  --chart-3: oklch(0.75 0.08 180);
+  --chart-4: oklch(0.72 0.1 310);
+  --chart-5: oklch(0.65 0.12 25);
+
+  /* -----------------------------------------------------------------------
+     Sidebar
+     ----------------------------------------------------------------------- */
+
+  --sidebar: oklch(0.18 0.032 258);
+  --sidebar-foreground: oklch(0.97 0.004 90);
+
+  --sidebar-primary: oklch(0.7 0.14 262);
+  --sidebar-primary-foreground: oklch(0.13 0.025 258);
+
+  --sidebar-accent: oklch(0.32 0.055 84);
+  --sidebar-accent-foreground: oklch(0.94 0.06 84);
+
+  --sidebar-border: oklch(1 0 0 / 15%);
+  --sidebar-ring: oklch(0.7 0.14 262 / 60%);
+
+  /* -----------------------------------------------------------------------
+     Civic accents
+     ----------------------------------------------------------------------- */
+
+  /*
+   * Gold is slightly brighter in dark mode.
+   */
+  --gold: oklch(0.82 0.13 84);
+
+  /*
+   * Dark text when gold is used as a background.
+   */
+  --gold-foreground: oklch(0.22 0.045 84);
+
+  /*
+   * Deep navy surface.
+   */
+  --navy: oklch(0.125 0.025 258);
 }
+
+/* ==========================================================================
+   BASE
+   ========================================================================== */
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   html {
     @apply scroll-smooth font-sans;
+
+    /*
+     * Prevent accidental horizontal overflow caused by responsive
+     * components.
+     */
+    overflow-x: hidden;
   }
+
   body {
     @apply bg-background text-foreground;
+
+    /*
+     * Keep the page viewport constrained.
+     */
+    min-width: 0;
+    overflow-x: hidden;
   }
+
   ::selection {
     background-color: oklch(0.77 0.13 84 / 35%);
   }
-  /* Note: the native search clear (×) is avoided by using `type="text"` on
-     the search input in SearchBox.tsx (a text input has no native clear
-     button in any browser; `appearance-none` on `type="search"` proved
-     unreliable in WebKit). Do not switch it back to `type="search"`, and do
-     not add `::-webkit-search-cancel-button` rules here — the minifier drops
-     them. */
+
+  /*
+   * Note: the native search clear (×) is avoided by using `type="text"` on
+   * the search input in SearchBox.tsx (a text input has no native clear
+   * button in any browser; `appearance-none` on `type="search"` proved
+   * unreliable in WebKit). Do not switch it back to `type="search"`, and do
+   * not add `::-webkit-search-cancel-button` rules here — the minifier drops
+   * them.
+   */
 }
 
-/* ── Accessibility controls ────────────────────────────────────────────────
-   Font scale: the whole UI is rem-based (Tailwind), so scaling <html>
-   font-size resizes all text proportionally (Gov Web 3.0 font size
-   adjustment). `md` is the default and needs no rule. */
+/* ==========================================================================
+   ACCESSIBILITY - FONT SCALE
+   ========================================================================== */
+
+/*
+ * Font scale:
+ * The whole UI is rem-based (Tailwind), so scaling <html>
+ * font-size resizes all text proportionally.
+ *
+ * md = default
+ */
+
 html[data-font-scale="sm"] {
-  font-size: 87.5%; /* 14px */
+  font-size: 87.5%;
 }
 
 html[data-font-scale="lg"] {
-  font-size: 118.75%; /* 19px */
+  font-size: 118.75%;
 }
 
-/* High contrast mode: brightens low-opacity white text on navy surfaces and
-   deepens muted text on light surfaces. Applied via `.high-contrast` on
-   <html> by the accessibility controls (see src/lib/accessibility.ts). */
+/* ==========================================================================
+   HIGH CONTRAST MODE
+   ========================================================================== */
+
 html.high-contrast {
   --muted-foreground: oklch(0.4 0.04 258);
   --border: oklch(0.55 0.02 262);
@@ -184,7 +372,9 @@ html.high-contrast [class*="text-white/"] {
   color: #ffffff !important;
 }
 
-html.high-contrast [class*="text-gold"]:not([class*="text-gold-foreground"]) {
+html.high-contrast [class*="text-gold"]:not(
+    [class*="text-gold-foreground"]
+  ) {
   color: #ffd75e !important;
 }
 
@@ -193,26 +383,35 @@ html.high-contrast [class*="border-white/"] {
 }
 
 html.high-contrast .dark {
-  --muted-foreground: oklch(0.86 0.01 90);
+  --muted-foreground: oklch(0.9 0.01 90);
 }
 
-/* Hide the scrollbar on horizontally-scrollable tab lists (mobile) while
-   keeping the list scrollable by touch/drag. */
+/* ==========================================================================
+   SCROLLBAR
+   ========================================================================== */
+
+/*
+ * Hide the scrollbar on horizontally-scrollable tab lists
+ * while keeping the list scrollable by touch/drag.
+ */
 @utility no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
+
   &::-webkit-scrollbar {
     display: none;
   }
 }
 
-/* Adaptive motion: honour the OS "reduce motion" setting (WCAG 2.1
-   Success Criterion 2.3.3). Keeps the page functional while neutering
-   decorative transitions, hover lifts, and smooth scrolling. */
+/* ==========================================================================
+   REDUCED MOTION
+   ========================================================================== */
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+
   *,
   ::before,
   ::after {

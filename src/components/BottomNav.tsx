@@ -8,6 +8,7 @@ import {
   MonitorSmartphone,
   Newspaper,
   Phone,
+  Scale,
   type LucideIcon,
 } from "lucide-react";
 
@@ -20,7 +21,8 @@ import type { Dictionary } from "@/i18n/request";
 function iconFor(href: string, lang: Locale): LucideIcon {
   if (href === navUrl("home", lang)) return Home;
   if (href === navUrl("eservices", lang)) return MonitorSmartphone;
-  if (href === navUrl("ita", lang)) return Landmark;
+  if (href === navUrl("itaPortal", lang)) return Landmark;
+  if (href === navUrl("egp", lang)) return Scale;
   if (href === navUrl("news", lang)) return Newspaper;
   return Phone;
 }

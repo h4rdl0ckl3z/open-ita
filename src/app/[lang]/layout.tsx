@@ -97,6 +97,7 @@ export default async function RootLayout({
       // so suppress the (unavoidable) class attribute mismatch on <html>.
       suppressHydrationWarning
       className={`${notoSansThai.variable} ${notoSerifThai.variable} ${geistMono.variable} h-full antialiased`}
+      data-scroll-behavior="smooth"
     >
       <head>
         {/* Runs pre-paint to apply the saved/system theme (see lib/theme.ts). */}

@@ -68,7 +68,7 @@ export default async function EGPPage() {
               <Scale className="size-5" />
             </span>
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold text-gold-foreground">
+              <p className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold text-gold-foreground dark:text-gold">
                 {dict.egp.about.badge}
               </p>
               <h2 className="mt-3 font-heading text-lg font-bold text-foreground sm:text-xl">

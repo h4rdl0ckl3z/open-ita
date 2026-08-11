@@ -160,7 +160,7 @@ export function HomeAnnouncements({
                   <a
                     href={job.fileUrl}
                     download
-                    className="mt-1 inline-flex h-9 w-fit items-center justify-center gap-2 rounded-full border border-primary/30 bg-card px-4 text-sm font-semibold text-navy shadow-sm transition-colors hover:border-primary/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto"
                   >
                     <Download className="size-4" aria-hidden />
                     {dict.notices.jobs.download}
