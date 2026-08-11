@@ -129,7 +129,7 @@ export function HomeItaDashboard({
         <Tabs defaultValue="basic" className="mt-10">
           <TabsList
             variant="line"
-            className="no-scrollbar h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl border border-border/70 bg-muted px-3 py-2 snap-x"
+            className="no-scrollbar h-auto w-full justify-start gap-1 overflow-x-clip rounded-xl border border-border/70 bg-muted px-3 py-2 snap-x"
           >
             {GROUP_KEYS.map((group) => (
               <TabsTrigger
