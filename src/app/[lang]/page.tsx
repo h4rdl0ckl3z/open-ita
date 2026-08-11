@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { DemoBanner } from "@/components/DemoBanner";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { PromoBanner } from "@/components/PromoBanner";
+import { EServicesPreview } from "@/components/eservices/EServicesPreview";
 import { ItaCta } from "@/components/ita/ItaCta";
 import { ItaDashboard } from "@/components/ita/ItaDashboard";
 import { ItaDocuments } from "@/components/ita/ItaDocuments";
@@ -14,6 +16,7 @@ import { getDictionary, getLocale } from "@/i18n/request";
 import { buildMetadata } from "@/lib/seo";
 import {
   getCategoryCounts,
+  getEServiceCategoryCounts,
   getIndicators,
   getNews,
   getOrgStats,
@@ -31,16 +34,25 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  const [dict, lang, recentDocuments, news, indicators, stats, categoryCounts] =
-    await Promise.all([
-      getDictionary(),
-      getLocale(),
-      getRecentDocuments(5),
-      getNews(),
-      getIndicators(),
-      getOrgStats(),
-      getCategoryCounts(),
-    ]);
+  const [
+    dict,
+    lang,
+    recentDocuments,
+    news,
+    indicators,
+    stats,
+    categoryCounts,
+    eserviceCounts,
+  ] = await Promise.all([
+    getDictionary(),
+    getLocale(),
+    getRecentDocuments(5),
+    getNews(),
+    getIndicators(),
+    getOrgStats(),
+    getCategoryCounts(),
+    getEServiceCategoryCounts(),
+  ]);
 
   return (
     <>
@@ -48,6 +60,10 @@ export default async function Page() {
       <Header dict={dict} lang={lang} />
       <main id="main" className="flex-1">
         <ItaHero dict={dict} stats={stats} lang={lang} />
+        {/* e-Services above the fold (e-Service Design Guideline #1) */}
+        <EServicesPreview dict={dict} lang={lang} counts={eserviceCounts} />
+        {/* Promotional banners with WCAG play/pause controls */}
+        <PromoBanner dict={dict} lang={lang} />
         <ItaQuickAccess dict={dict} lang={lang} counts={categoryCounts} />
         <ItaDashboard dict={dict} lang={lang} indicators={indicators} />
         <ItaDocuments dict={dict} lang={lang} documents={recentDocuments} />
