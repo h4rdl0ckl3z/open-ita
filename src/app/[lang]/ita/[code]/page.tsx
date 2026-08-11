@@ -108,7 +108,7 @@ export default async function ItaDetailPage({
 
             <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
               {/* Main content */}
-              <div className="rounded-2xl border border-border bg-card p-8 shadow-sm">
+              <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-8">
                 <Badge
                   variant="outline"
                   className="rounded-md font-mono text-xs"
@@ -124,7 +124,7 @@ export default async function ItaDetailPage({
               </div>
 
               {/* Meta sidebar */}
-              <aside className="h-fit rounded-2xl border border-border bg-card p-6 shadow-sm lg:sticky lg:top-24">
+              <aside className="h-fit rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6 lg:sticky lg:top-24">
                 <dl className="space-y-5 text-sm">
                   <div>
                     <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">

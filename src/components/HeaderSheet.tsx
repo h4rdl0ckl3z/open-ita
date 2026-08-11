@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Mail, Menu, Phone } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -19,12 +20,14 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { OrgLogo } from "./OrgLogo";
 import { ThemeToggle } from "./ThemeToggle";
 import { SITE_CONFIG } from "@/lib/config";
-import { getNavLinks } from "@/lib/nav";
+import { cn } from "@/lib/utils";
+import { getNavLinks, isNavLinkActive } from "@/lib/nav";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
 export function HeaderSheet({ dict, lang }: { dict: Dictionary; lang: Locale }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
 
   const links = getNavLinks(lang, dict);
 
@@ -34,7 +37,7 @@ export function HeaderSheet({ dict, lang }: { dict: Dictionary; lang: Locale }) 
         <Button
           variant="outline"
           size="icon"
-          className="size-10 xl:hidden"
+          className="size-10 lg:hidden"
           aria-label={dict.nav.menu}
         >
           <Menu />
@@ -56,16 +59,25 @@ export function HeaderSheet({ dict, lang }: { dict: Dictionary; lang: Locale }) 
         </SheetHeader>
         <nav aria-label="Mobile" className="flex flex-col gap-3 px-4">
           <div className="flex flex-col gap-1">
-            {links.map((link) => (
-              <SheetClose key={link.href} asChild>
-                <Link
-                  href={link.href}
-                  className="rounded-lg px-3 py-2.5 text-base font-medium text-foreground transition-colors hover:bg-muted"
-                >
-                  {link.label}
-                </Link>
-              </SheetClose>
-            ))}
+            {links.map((link) => {
+              const active = isNavLinkActive(link.href, pathname, lang);
+              return (
+                <SheetClose key={link.href} asChild>
+                  <Link
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "rounded-lg px-3 py-2.5 text-base font-medium transition-colors hover:bg-muted",
+                      active
+                        ? "bg-primary/5 text-primary"
+                        : "text-foreground",
+                    )}
+                  >
+                    {link.label}
+                  </Link>
+                </SheetClose>
+              );
+            })}
           </div>
           <div className="mt-3 flex flex-col items-center gap-4 border-t border-border pt-4">
             <AccessibilityControls dict={dict} />

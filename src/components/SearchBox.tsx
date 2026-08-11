@@ -124,7 +124,7 @@ function SearchBoxInner({
               value === "ita" ? dict.search.documents : dict.search.news
             }
             className={cn(
-              "h-6 cursor-pointer rounded-full px-2 text-[11px] font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 focus-visible:outline-none",
+              "h-6 cursor-pointer rounded-full px-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 focus-visible:outline-none",
               target === value
                 ? "bg-primary text-primary-foreground shadow-sm"
                 : "bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground",

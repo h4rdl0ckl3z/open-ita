@@ -32,7 +32,7 @@ export function ItaCta({ dict, lang }: { dict: Dictionary; lang: Locale }) {
   ];
 
   return (
-    <section id="contact" className="scroll-mt-24 bg-background">
+    <section id="contact" className="scroll-mt-28 bg-background">
       <div className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6 sm:pb-20 lg:pb-24">
         <div className="relative overflow-hidden rounded-3xl bg-navy px-6 py-16 text-white sm:px-12 lg:px-16">
           {/* Decorative layer */}

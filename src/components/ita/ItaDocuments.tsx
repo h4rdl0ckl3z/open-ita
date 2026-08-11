@@ -21,7 +21,7 @@ export function ItaDocuments({
   const nf = new Intl.NumberFormat(lang === "th" ? "th-TH" : "en-US");
 
   return (
-    <section id="documents" className="scroll-mt-24 bg-background">
+    <section id="documents" className="scroll-mt-28 bg-background">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">

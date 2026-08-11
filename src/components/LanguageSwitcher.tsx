@@ -9,9 +9,11 @@ import type { Dictionary } from "@/i18n/request";
 export function LanguageSwitcher({
   currentLang,
   dict,
+  variant = "default",
 }: {
   currentLang: Locale;
   dict: Dictionary;
+  variant?: "default" | "navy";
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -27,7 +29,12 @@ export function LanguageSwitcher({
     <div
       role="group"
       aria-label={dict.language.label}
-      className="inline-flex items-center rounded-full border border-border bg-background p-0.5 text-xs font-semibold shadow-sm"
+      className={cn(
+        "inline-flex items-center rounded-full border p-0.5 text-xs font-semibold shadow-sm",
+        variant === "navy"
+          ? "border-white/20 bg-white/10"
+          : "border-border bg-background",
+      )}
     >
       {locales.map((locale) => (
         <button
@@ -39,7 +46,9 @@ export function LanguageSwitcher({
             "rounded-full px-2.5 py-1 uppercase transition-colors duration-200",
             locale === currentLang
               ? "bg-primary text-primary-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground",
+              : variant === "navy"
+                ? "text-white/80 hover:text-white"
+                : "text-muted-foreground hover:text-foreground",
           )}
         >
           {locale === "th" ? dict.language.thai : dict.language.english}

@@ -1,9 +1,13 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { FileDown } from "lucide-react";
+import { FileDown, Search, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { itaCodeSlug } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 import type { ItaGroup, ItaIndicator, ItaStatus } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
@@ -11,33 +15,27 @@ import type { Dictionary } from "@/i18n/request";
 
 const GROUP_KEYS: ItaGroup[] = ["basic", "procurement", "hr", "integrity"];
 
-const STATUS_STYLES: Record<
-  ItaStatus,
-  { badge: string; bar: string }
-> = {
-  published: {
-    badge:
-      "bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-400",
-    bar: "bg-emerald-500",
-  },
-  preparing: {
-    badge:
-      "bg-gold/15 text-gold-foreground ring-gold/40 dark:text-gold",
-    bar: "bg-gold",
-  },
-  pending: {
-    badge:
-      "bg-muted text-muted-foreground ring-border dark:text-muted-foreground",
-    bar: "bg-muted-foreground/40",
-  },
+/** Status badge colours (progress bars use the score instead). */
+const STATUS_STYLES: Record<ItaStatus, string> = {
+  published:
+    "bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-400",
+  preparing: "bg-gold/15 text-gold-foreground ring-gold/40 dark:text-gold",
+  pending: "bg-muted text-muted-foreground ring-border dark:text-muted-foreground",
 };
+
+/** Progress-bar colour by disclosure score (WCAG-friendly on both themes). */
+function scoreBarClass(score: number): string {
+  if (score >= 80) return "bg-emerald-500";
+  if (score >= 60) return "bg-gold";
+  return "bg-amber-500";
+}
 
 function StatusBadge({ status, label }: { status: ItaStatus; label: string }) {
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ring-1",
-        STATUS_STYLES[status].badge,
+        STATUS_STYLES[status],
       )}
     >
       {label}
@@ -60,27 +58,73 @@ export function ItaDashboard({
     pending: dict.ita.pending,
   };
 
-  const byGroup = (group: ItaGroup) => indicators.filter((i) => i.group === group);
+  // ── Client-side filter + search (stays on the homepage) ────────────────
+  const [statusFilter, setStatusFilter] = useState<ItaStatus | "all">("all");
+  const [query, setQuery] = useState("");
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return indicators.filter((indicator) => {
+      if (statusFilter !== "all" && indicator.status !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        indicator.code.toLowerCase().includes(q) ||
+        indicator.title[lang].toLowerCase().includes(q)
+      );
+    });
+  }, [indicators, statusFilter, query, lang]);
+
+  const byGroup = (group: ItaGroup) => filtered.filter((i) => i.group === group);
+
+  const total = indicators.length;
   const publishedCount = indicators.filter((i) => i.status === "published").length;
   const preparingCount = indicators.filter((i) => i.status === "preparing").length;
   const pendingCount = indicators.filter((i) => i.status === "pending").length;
   const avgScore =
-    indicators.length > 0
-      ? Math.round(
-          (indicators.reduce((sum, i) => sum + i.score, 0) / indicators.length) * 10,
-        ) / 10
+    total > 0
+      ? Math.round((indicators.reduce((sum, i) => sum + i.score, 0) / total) * 10) /
+        10
       : 0;
 
+  const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
+
   const summary = [
-    { label: dict.ita.summary.published, value: publishedCount, dot: "bg-emerald-500" },
-    { label: dict.ita.summary.preparing, value: preparingCount, dot: "bg-gold" },
-    { label: dict.ita.summary.pending, value: pendingCount, dot: "bg-muted-foreground/40" },
-    { label: dict.ita.summary.avgScore, value: `${avgScore}/100`, dot: "bg-primary" },
+    {
+      label: dict.ita.summary.published,
+      value: `${publishedCount}${total ? `/${total}` : ""}`,
+      pct: pct(publishedCount),
+      dot: "bg-emerald-500",
+      bar: "bg-emerald-500",
+    },
+    {
+      label: dict.ita.summary.preparing,
+      value: `${preparingCount}${total ? `/${total}` : ""}`,
+      pct: pct(preparingCount),
+      dot: "bg-gold",
+      bar: "bg-gold",
+    },
+    {
+      label: dict.ita.summary.pending,
+      value: `${pendingCount}${total ? `/${total}` : ""}`,
+      pct: pct(pendingCount),
+      dot: "bg-muted-foreground/40",
+      bar: "bg-muted-foreground/40",
+    },
+    {
+      label: dict.ita.summary.avgScore,
+      value: `${avgScore}/100`,
+      pct: Math.round(avgScore),
+      dot: "bg-primary",
+      bar: "bg-primary",
+    },
   ];
 
+  const filtering = statusFilter !== "all" || query.trim() !== "";
+
   return (
-    <section id="ita" className="scroll-mt-24 border-y border-border/70 bg-muted/50">
+    <section id="ita" className="scroll-mt-28 border-y border-border/70 bg-muted/50">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
@@ -102,47 +146,126 @@ export function ItaDashboard({
           </Button>
         </div>
 
-        {/* Summary strip */}
-        <dl className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {/* Summary strip — counts + share of total with a mini progress bar.
+            Cards are containers so their internals can adapt to the actual
+            card width (2-up on phones, 4-up on desktop). */}
+        <dl className="mt-10 grid grid-cols-2 gap-4 @container lg:grid-cols-4">
           {summary.map((item) => (
             <div
               key={item.label}
-              className="flex items-center gap-3 rounded-xl border border-border bg-card px-6 py-4"
+              className="rounded-xl border border-border bg-card px-4 py-3.5 @max-[10rem]:px-3 @max-[10rem]:py-3 sm:px-5 sm:py-4"
             >
-              <span
-                aria-hidden
-                className={cn("size-2.5 shrink-0 rounded-full", item.dot)}
-              />
-              <div>
+              <div className="flex items-center gap-2.5">
+                <span
+                  aria-hidden
+                  className={cn("size-2.5 shrink-0 rounded-full", item.dot)}
+                />
                 <dt className="text-xs font-medium text-muted-foreground">
                   {item.label}
                 </dt>
-                <dd className="font-heading text-xl font-bold text-foreground">
+              </div>
+              <dd className="mt-2 flex items-baseline gap-2 @max-[10rem]:flex-col @max-[10rem]:gap-0.5">
+                <span className="font-heading text-lg font-bold text-foreground sm:text-xl">
                   {item.value}
-                </dd>
+                </span>
+                <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+                  {item.pct}%
+                </span>
+              </dd>
+              <div
+                role="progressbar"
+                aria-valuenow={item.pct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuetext={`${item.value} (${item.pct}%)`}
+                aria-label={item.label}
+                className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className={cn("h-full rounded-full", item.bar)}
+                  style={{ width: `${item.pct}%` }}
+                />
               </div>
             </div>
           ))}
         </dl>
 
-        {/* Tabs */}
+        {/* Filter + search — client-side, keeps the user on the homepage */}
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            role="group"
+            aria-label={dict.ita.summary.filterLabel}
+            className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+          >
+            {(["all", "published", "preparing", "pending"] as const).map(
+              (value) => {
+                const active = statusFilter === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setStatusFilter(value)}
+                    aria-pressed={active}
+                    className={cn(
+                      "h-8 shrink-0 cursor-pointer rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 focus-visible:outline-none",
+                      active
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                    )}
+                  >
+                    {value === "all" ? dict.ita.summary.all : statusLabel[value]}
+                  </button>
+                );
+              },
+            )}
+          </div>
+
+          <div className="flex h-9 shrink-0 items-center overflow-hidden rounded-full border border-border bg-card shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 sm:w-64">
+            <Search className="ml-3 size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={dict.ita.summary.searchPlaceholder}
+              aria-label={dict.ita.summary.searchPlaceholder}
+              autoComplete="off"
+              spellCheck={false}
+              enterKeyHint="search"
+              className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label={dict.ita.summary.searchClear}
+                className="mr-1.5 flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+              >
+                <X className="size-3.5" aria-hidden />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Tabs — line variant. Radix sets `data-state="active"` (the shadcn
+            `data-active:*` base classes never match the DOM), so the active
+            chip is restyled with `data-[state=active]:` scoped to the line
+            variant. `flex-1` makes every tab stretch to share the full row
+            width equally (fills the container); on very narrow screens the
+            sum of the nowrap labels can exceed the width → `overflow-x-auto`
+            + `no-scrollbar` + `snap-x` keeps them swipeable without clipping. */}
         <Tabs defaultValue="basic" className="mt-10">
           <TabsList
             variant="line"
-            className="no-scrollbar h-auto w-full justify-start gap-1 overflow-x-clip rounded-xl border border-border/70 bg-muted px-3 py-2 snap-x"
+            // `group-data-horizontal/tabs:h-auto` and `data-[variant=line]:rounded-xl`
+            // use the same variant prefixes as the shadcn base classes so
+            // tailwind-merge dedupes them (the base forces h-8 + rounded-none).
+            className="no-scrollbar group-data-horizontal/tabs:h-auto w-full gap-1 overflow-x-auto border border-border/70 bg-muted/50 px-3 py-2 snap-x data-[variant=line]:rounded-xl"
           >
             {GROUP_KEYS.map((group) => (
               <TabsTrigger
                 key={group}
                 value={group}
-                // shrink-0: tabs never compress below their content, so the
-                // labels can't overflow the box border at any viewport
-                // (min-w-fit relies on fit-content support). data-[state=active]
-                // is Radix's real active attribute — the shadcn data-active:*
-                // base classes never match the DOM, which is why the selected
-                // tab used to look identical to the others. We restyle it as a
-                // raised white chip on the muted list.
-                className="h-auto shrink-0 snap-start flex-col gap-0.5 rounded-lg px-5 py-2.5 group-data-[variant=default]/tabs-list:data-[state=active]:border-border/80 group-data-[variant=default]/tabs-list:data-[state=active]:bg-card group-data-[variant=default]/tabs-list:data-[state=active]:text-foreground group-data-[variant=default]/tabs-list:data-[state=active]:shadow-sm dark:group-data-[variant=default]/tabs-list:data-[state=active]:border-border/80 dark:group-data-[variant=default]/tabs-list:data-[state=active]:bg-card dark:group-data-[variant=default]/tabs-list:data-[state=active]:text-foreground"
+                className="h-auto flex-1 snap-start flex-col gap-0.5 rounded-xl px-3 py-2.5 text-foreground/60 transition-all duration-200 hover:text-foreground group-data-[variant=line]/tabs-list:data-[state=active]:border-border/80 group-data-[variant=line]/tabs-list:data-[state=active]:bg-card group-data-[variant=line]/tabs-list:data-[state=active]:text-foreground group-data-[variant=line]/tabs-list:data-[state=active]:shadow-sm dark:group-data-[variant=line]/tabs-list:data-[state=active]:border-border/80 dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-card dark:group-data-[variant=line]/tabs-list:data-[state=active]:text-foreground dark:group-data-[variant=line]/tabs-list:data-[state=active]:shadow-black/20"
               >
                 <span className="text-sm font-semibold">
                   {dict.ita.groups[group].label}
@@ -154,23 +277,53 @@ export function ItaDashboard({
             ))}
           </TabsList>
 
-          {GROUP_KEYS.map((group) => (
-            <TabsContent key={group} value={group} className="mt-6">
-              <p className="mb-5 text-sm text-muted-foreground">
-                {dict.ita.groups[group].desc}
-              </p>
-              <div className="grid gap-4 md:grid-cols-2">
-                {byGroup(group).map((indicator) => (
-                  <IndicatorCard
-                    key={indicator.code}
-                    indicator={indicator}
-                    lang={lang}
-                    statusLabel={statusLabel[indicator.status]}
-                  />
-                ))}
-              </div>
-            </TabsContent>
-          ))}
+          {GROUP_KEYS.map((group) => {
+            const groupIndicators = byGroup(group);
+            return (
+              // `@container` makes the card grid switch 1→2 columns by the
+              // content column's own width (≈610px+) instead of the viewport,
+              // so tablets get a 2-up layout earlier.
+              <TabsContent
+                key={group}
+                value={group}
+                className="mt-6 @container"
+              >
+                <div className="mb-5 flex items-baseline justify-between gap-3">
+                  <p className="text-sm text-muted-foreground">
+                    {dict.ita.groups[group].desc}
+                  </p>
+                  {filtering && (
+                    <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
+                      {groupIndicators.length} {dict.ita.summary.count}
+                    </span>
+                  )}
+                </div>
+                {groupIndicators.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-border bg-card/50 px-6 py-10 text-center">
+                    <p className="text-sm font-medium text-foreground">
+                      {dict.ita.summary.empty}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {dict.ita.summary.emptyHint}
+                    </p>
+                  </div>
+                ) : (
+                  // @xl = 36rem container → 2-up once the content column is
+                  // wide enough (~610px viewport), earlier than md:grid-cols-2.
+                  <div className="grid gap-4 @xl:grid-cols-2">
+                    {groupIndicators.map((indicator) => (
+                      <IndicatorCard
+                        key={indicator.code}
+                        indicator={indicator}
+                        lang={lang}
+                        statusLabel={statusLabel[indicator.status]}
+                      />
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
+            );
+          })}
         </Tabs>
       </div>
     </section>
@@ -187,7 +340,15 @@ function IndicatorCard({
   statusLabel: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+    <Link
+      href={`/${lang}/ita/${itaCodeSlug(indicator.code)}`}
+      className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card p-5 shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10"
+    >
+      {/* Gold accent line on hover — matches the e-Service cards */}
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-gradient-to-r from-gold to-primary transition-transform duration-300 group-hover:scale-x-100"
+      />
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <Badge
@@ -202,7 +363,7 @@ function IndicatorCard({
         </div>
         <StatusBadge status={indicator.status} label={statusLabel} />
       </div>
-      <div className="mt-4 flex items-center gap-3">
+      <div className="mt-auto flex items-center gap-3 pt-4">
         <div
           role="progressbar"
           aria-valuenow={indicator.score}
@@ -214,7 +375,7 @@ function IndicatorCard({
           <div
             className={cn(
               "h-full rounded-full transition-all duration-500",
-              STATUS_STYLES[indicator.status].bar,
+              scoreBarClass(indicator.score),
             )}
             style={{ width: `${indicator.score}%` }}
           />
@@ -223,6 +384,6 @@ function IndicatorCard({
           {indicator.score}
         </span>
       </div>
-    </div>
+    </Link>
   );
 }

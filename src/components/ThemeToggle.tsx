@@ -57,7 +57,13 @@ function applyTheme() {
   window.dispatchEvent(new CustomEvent(THEME_EVENT));
 }
 
-export function ThemeToggle({ dict }: { dict: Dictionary }) {
+export function ThemeToggle({
+  dict,
+  variant = "default",
+}: {
+  dict: Dictionary;
+  variant?: "default" | "navy";
+}) {
   const dark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   useEffect(() => {
@@ -84,7 +90,11 @@ export function ThemeToggle({ dict }: { dict: Dictionary }) {
       aria-pressed={dark}
       aria-label={dark ? dict.theme.dark : dict.theme.light}
       title={dark ? dict.theme.dark : dict.theme.light}
-      className="size-10 shrink-0"
+      className={
+        variant === "navy"
+          ? "size-10 shrink-0 border-white/20 bg-white/10 text-white/80 hover:bg-white/20 hover:text-white dark:border-white/20 dark:bg-white/10 dark:hover:bg-white/20"
+          : "size-10 shrink-0"
+      }
     >
       <Sun className="hidden size-4 dark:block" aria-hidden />
       <Moon className="size-4 dark:hidden" aria-hidden />

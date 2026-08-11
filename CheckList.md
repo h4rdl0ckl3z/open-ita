@@ -33,20 +33,20 @@ Gov Web 3.0, established by ETDA and DGA, focuses on creating **Citizen-Centric*
 * [x] **Text Alternatives:** Decorative icons use `aria-hidden`; logos are inline SVG; no content `<img>` exists without `alt`.
 * [ ] **Captions:** No video content on the site yet — add captions/transcripts when media is introduced.
 * [x] **Color Contrast:** `--muted-foreground` darkened for ≥ 4.5:1 on the warm paper background; `.high-contrast` mode deepens muted text and brightens low-opacity white-on-navy text.
-* [x] **Text Resizing:** A−/A/A+ controls scale `html` font-size (rem-based UI) — text scales up to 200%+ without breaking layout.
+* [x] **Text Resizing:** A−/A/A+ controls scale `html` font-size (rem-based UI) — text scales up to 200%+ without breaking layout. Controls are mounted in the header utility bar (lg+), the footer utility bar, and the mobile sheet (Gov Web 3.0 homepage architecture: header *and* footer).
 
 **2. Operable**
 
 * [x] **Keyboard Navigation:** All controls are native `<button>`/`<a>` elements; the mobile sheet uses radix focus management; full tab order across menus, filters and cards.
 * [x] **No Keyboard Trap:** No custom modals; the radix Sheet manages focus entry/exit.
 * [x] **Focus Visible:** `focus-visible:outline-*` on every custom control (chips, cards, carousel, a11y buttons, sheet trigger).
-* [x] **Touch Target Size:** Search box and icon buttons are `h-10`/`size-10` (40px+), small buttons `min-h-9`; carousel controls are `size-9` with adequate spacing (verify remaining ones if strict 44px is required).
+* [x] **Touch Target Size:** Search box and icon buttons are `h-10`/`size-10` (40px+), small buttons `min-h-9`; carousel controls are `size-9` with adequate spacing (verify remaining ones if strict 44px is required). The homepage ITA dashboard filter chips are `h-8` (32px) with `gap-1.5` spacing — acceptable for a secondary control row, bump to `min-h-9` if strict 44px is required.
 * [x] **Adjustable Timing:** No session timeouts; the only auto-timing is the promo carousel, which has explicit Play/Pause and auto-disables for `prefers-reduced-motion` (WCAG 2.1 SC 2.3.3).
 
 **3. Understandable**
 
 * [x] **Language Declaration:** `<html lang="th">` / `<html lang="en">` set per locale.
-* [x] **Form Labels:** The only form input is the search box — it carries an explicit `aria-label` (never placeholder-only).
+* [x] **Form Labels:** The only form inputs are the header/mobile search box and the homepage dashboard indicator search — both carry an explicit `aria-label` (never placeholder-only).
 * [ ] **Error Identification:** No validated forms yet — implement inline errors when interactive forms are added.
 * [ ] **Error Prevention:** No legal/financial submission forms yet — add confirmation steps when they are.
 

@@ -119,7 +119,7 @@ export function ItaHero({
 
           {/* Score card */}
           <div className="relative mx-auto w-full max-w-sm">
-            <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-8 shadow-2xl shadow-black/30 backdrop-blur-sm">
+            <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-6 shadow-2xl shadow-black/30 backdrop-blur-sm sm:p-8">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-white/80">
                   {dict.hero.scoreLabel}
@@ -153,7 +153,7 @@ export function ItaHero({
         </div>
 
         {/* Stats strip */}
-        <dl className="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10 ring-1 ring-white/10 lg:grid-cols-4">
+        <dl className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10 ring-1 ring-white/10 sm:mt-16 lg:grid-cols-4">
           {[
             { label: dict.hero.statIndicators, value: stats.indicatorsTotal },
             { label: dict.hero.statDocuments, value: stats.documentsTotal },
@@ -165,12 +165,12 @@ export function ItaHero({
           ].map((stat) => (
             <div
               key={stat.label}
-              className="bg-navy/60 px-6 py-5 text-center sm:text-left"
+              className="bg-navy/60 px-4 py-4 text-center sm:px-6 sm:py-5 sm:text-left"
             >
               <dt className="text-xs font-medium tracking-wide text-white/75 uppercase">
                 {stat.label}
               </dt>
-              <dd className="mt-1 font-heading text-2xl font-bold text-gold sm:text-3xl">
+              <dd className="mt-1 font-heading text-xl font-bold text-gold sm:text-3xl">
                 {typeof stat.value === "number" ? nf.format(stat.value) : stat.value}
               </dd>
             </div>

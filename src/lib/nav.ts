@@ -17,3 +17,19 @@ export function getNavLinks(lang: Locale, dict: Dictionary): NavLink[] {
     { href: `/${lang}#contact`, label: dict.nav.contact },
   ];
 }
+
+/**
+ * Active-state matching shared by the desktop nav and the mobile sheet.
+ * Real routes highlight on exact path or child path (/ita, /ita/o33); the
+ * home link matches the exact home route; homepage anchors (#documents,
+ * #contact) stay unhighlighted.
+ */
+export function isNavLinkActive(
+  href: string,
+  pathname: string,
+  lang: Locale,
+): boolean {
+  if (href === `/${lang}#top`) return pathname === `/${lang}`;
+  if (href.includes("#")) return false;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

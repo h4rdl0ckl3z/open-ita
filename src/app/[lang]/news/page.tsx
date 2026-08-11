@@ -168,7 +168,7 @@ function NewsCard({
       href={`/${lang}/news/${item.id}`}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10"
     >
-      <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-muted/40 px-5 py-3.5">
         <Badge variant="secondary">{item.category[lang]}</Badge>
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <CalendarDays className="size-3.5" aria-hidden />

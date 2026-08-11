@@ -110,7 +110,7 @@ export default async function NewsDetailPage({
               {dict.newsDetail.back}
             </Link>
 
-            <article className="mt-6 rounded-2xl border border-border bg-card p-8 shadow-sm sm:p-10">
+            <article className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-8 lg:p-10">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border pb-6">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-muted-foreground">

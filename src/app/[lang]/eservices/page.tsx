@@ -49,7 +49,7 @@ export default async function EServicesPage() {
                 (service) => service.category === category,
               );
               return (
-                <div key={category} id={category} className="scroll-mt-24">
+                <div key={category} id={category} className="scroll-mt-28">
                   <div className="max-w-2xl">
                     <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">
                       {group.length} {dict.eservices.count}

@@ -16,7 +16,7 @@ export function ItaProcess({ dict }: { dict: Dictionary }) {
           </p>
         </div>
 
-        <ol className="mt-14 grid gap-10 lg:grid-cols-4 lg:gap-6">
+        <ol className="mt-14 grid gap-10 md:grid-cols-2 md:gap-x-8 lg:grid-cols-4 lg:gap-6">
           {dict.process.steps.map((step, index) => (
             <li key={step.title} className="relative">
               <div className="mb-5 flex items-center gap-4">

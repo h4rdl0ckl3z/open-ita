@@ -20,7 +20,7 @@ export function ItaNews({
   const items = news.slice(0, 3);
 
   return (
-    <section id="news" className="scroll-mt-24 border-y border-border/70 bg-muted/50">
+    <section id="news" className="scroll-mt-28 border-y border-border/70 bg-muted/50">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
@@ -49,7 +49,7 @@ export function ItaNews({
               href={`/${lang}/news/${item.id}`}
               className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-muted/40 px-5 py-3.5">
                 <Badge variant="secondary">{item.category[lang]}</Badge>
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <CalendarDays className="size-3.5" aria-hidden />

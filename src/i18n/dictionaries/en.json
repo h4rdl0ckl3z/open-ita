@@ -19,6 +19,7 @@
     "documents": "Documents",
     "news": "News",
     "contact": "Contact",
+    "main": "Main menu",
     "menu": "Open menu",
     "close": "Close menu",
     "bottom": "Bottom navigation"
@@ -29,7 +30,7 @@
     "english": "EN"
   },
   "search": {
-    "placeholder": "Search documents or news…",
+    "placeholder": "Search docs/news…",
     "label": "Search documents or news",
     "targetLabel": "Search in",
     "documents": "ITA documents",
@@ -255,7 +256,7 @@
     "legal": "Policies"
   },
   "fab": {
-    "report": "Report misconduct",
+    "report": "File a complaint",
     "scrollTop": "Scroll to top"
   },
   "hero": {
@@ -333,7 +334,13 @@
       "preparing": "In progress",
       "pending": "Pending",
       "avgScore": "Average score",
-      "count": "items"
+      "count": "items",
+      "all": "All",
+      "filterLabel": "Filter by status",
+      "searchPlaceholder": "Search indicators or codes (e.g. O33)…",
+      "searchClear": "Clear search",
+      "empty": "No indicators match your filters",
+      "emptyHint": "Try clearing the filters or changing your search."
     }
   },
   "documents": {

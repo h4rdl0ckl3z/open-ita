@@ -47,10 +47,28 @@ const FONT_SCALES: FontScale[] = ["sm", "md", "lg"];
  * contrast toggle. Preferences persist in localStorage and are applied to
  * `<html>` pre-paint (see src/lib/accessibility.ts).
  */
-export function AccessibilityControls({ dict }: { dict: Dictionary }) {
+/**
+ * Accessibility controls for the header and footer.
+ * `variant="navy"` restyles the inactive buttons for dark/navy surfaces
+ * (e.g. the footer utility bar), keeping the active state identical.
+ */
+export function AccessibilityControls({
+  dict,
+  variant = "default",
+}: {
+  dict: Dictionary;
+  variant?: "default" | "navy";
+}) {
   const prefs = JSON.parse(
     useSyncExternalStore(subscribe, getSnapshot, () => SERVER_SNAPSHOT),
   ) as A11yPrefs;
+
+  const idle = cn(
+    "transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+    variant === "navy"
+      ? "border-white/20 bg-white/10 text-white/80 hover:border-white/40 hover:text-white"
+      : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+  );
 
   function setFontScale(fontScale: FontScale) {
     persistA11yPrefs({ ...prefs, fontScale });
@@ -87,17 +105,23 @@ export function AccessibilityControls({ dict }: { dict: Dictionary }) {
                 : dict.a11y.default
           }
           className={cn(
-            "flex size-8 items-center justify-center rounded-md border text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+            "flex size-8 items-center justify-center rounded-md border text-xs font-bold",
             prefs.fontScale === scale
               ? "border-primary bg-primary text-primary-foreground shadow-sm"
-              : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+              : idle,
           )}
         >
           {scale === "sm" ? "A−" : scale === "lg" ? "A+" : "A"}
         </button>
       ))}
 
-      <span className="mx-0.5 h-4 w-px shrink-0 bg-border" aria-hidden />
+      <span
+        className={cn(
+          "mx-0.5 h-4 w-px shrink-0",
+          variant === "navy" ? "bg-white/20" : "bg-border",
+        )}
+        aria-hidden
+      />
 
       <button
         type="button"
@@ -110,10 +134,8 @@ export function AccessibilityControls({ dict }: { dict: Dictionary }) {
           prefs.highContrast ? dict.a11y.contrastOff : dict.a11y.contrastOn
         }
         className={cn(
-          "flex size-8 items-center justify-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-          prefs.highContrast
-            ? "border-primary bg-primary text-primary-foreground shadow-sm"
-            : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+          "flex size-8 items-center justify-center rounded-md border",
+          prefs.highContrast ? "border-primary bg-primary text-primary-foreground shadow-sm" : idle,
         )}
       >
         <Contrast className="size-4" aria-hidden />

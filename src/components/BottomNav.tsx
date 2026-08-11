@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { getNavLinks } from "@/lib/nav";
+import { getNavLinks, isNavLinkActive } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -36,26 +36,6 @@ export function BottomNav({ dict, lang }: { dict: Dictionary; lang: Locale }) {
   const pathname = usePathname();
   const links = getNavLinks(lang, dict);
 
-  function isActive(href: string): boolean {
-    // Real routes highlight by exact path or child path (/ita, /ita/o33); the
-    // home link matches the exact home route; homepage anchors (#documents,
-    // #contact) stay unhighlighted.
-    if (href === `/${lang}/eservices`) {
-      return (
-        pathname === `/${lang}/eservices` ||
-        pathname.startsWith(`/${lang}/eservices/`)
-      );
-    }
-    if (href === `/${lang}/ita`) {
-      return pathname === `/${lang}/ita` || pathname.startsWith(`/${lang}/ita/`);
-    }
-    if (href === `/${lang}/news`) {
-      return pathname === `/${lang}/news` || pathname.startsWith(`/${lang}/news/`);
-    }
-    if (href === `/${lang}#top`) return pathname === `/${lang}`;
-    return false;
-  }
-
   return (
     <nav
       aria-label={dict.nav.bottom}
@@ -64,7 +44,7 @@ export function BottomNav({ dict, lang }: { dict: Dictionary; lang: Locale }) {
       <div className="flex items-stretch border-t border-border/70 bg-background/90 pb-safe backdrop-blur-md">
         {links.map((link) => {
           const Icon = iconFor(link.href, lang);
-          const active = isActive(link.href);
+          const active = isNavLinkActive(link.href, pathname, lang);
           return (
             <Link
               key={link.href}

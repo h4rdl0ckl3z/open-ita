@@ -9,7 +9,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { AccessibilityControls } from "./AccessibilityControls";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { OrgLogo } from "./OrgLogo";
+import { ThemeToggle } from "./ThemeToggle";
 import { SITE_CONFIG } from "@/lib/config";
 import { getOrgStats } from "@/lib/data-service";
 import type { Locale } from "@/i18n/config";
@@ -76,6 +79,20 @@ export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
 
   return (
     <footer className="bg-navy pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] text-white/80 lg:pb-0">
+      {/* Utility bar — mirrors the header: accessibility, theme and language
+          controls on a bordered strip above the main footer content. Wraps
+          onto a second row on very narrow screens (≤360px) instead of
+          overflowing. */}
+      <div className="border-b border-white/10 bg-white/5">
+        <div className="mx-auto flex min-h-11 w-full max-w-6xl flex-wrap items-center justify-end gap-x-2.5 gap-y-2 px-4 py-2 sm:px-6">
+          <AccessibilityControls dict={dict} variant="navy" />
+          <span className="h-5 w-px bg-white/15" aria-hidden />
+          <ThemeToggle dict={dict} variant="navy" />
+          <span className="h-5 w-px bg-white/15" aria-hidden />
+          <LanguageSwitcher currentLang={lang} dict={dict} variant="navy" />
+        </div>
+      </div>
+
       {/* Mobile bottom-nav bar is fixed — reserve its height (+ safe area) below lg. */}
       <div className="h-1 w-full bg-gradient-to-r from-gold via-gold/60 to-gold" />
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.2fr_0.8fr_0.9fr_1.1fr]">
