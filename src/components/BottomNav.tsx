@@ -6,6 +6,7 @@ import {
   FolderOpen,
   Home,
   Landmark,
+  MonitorSmartphone,
   Newspaper,
   Phone,
   type LucideIcon,
@@ -18,6 +19,7 @@ import type { Dictionary } from "@/i18n/request";
 
 function iconFor(href: string, lang: Locale): LucideIcon {
   if (href === `/${lang}#top`) return Home;
+  if (href === `/${lang}/eservices`) return MonitorSmartphone;
   if (href === `/${lang}/ita`) return Landmark;
   if (href === `/${lang}#documents`) return FolderOpen;
   if (href === `/${lang}/news`) return Newspaper;
@@ -38,6 +40,12 @@ export function BottomNav({ dict, lang }: { dict: Dictionary; lang: Locale }) {
     // Real routes highlight by exact path or child path (/ita, /ita/o33); the
     // home link matches the exact home route; homepage anchors (#documents,
     // #contact) stay unhighlighted.
+    if (href === `/${lang}/eservices`) {
+      return (
+        pathname === `/${lang}/eservices` ||
+        pathname.startsWith(`/${lang}/eservices/`)
+      );
+    }
     if (href === `/${lang}/ita`) {
       return pathname === `/${lang}/ita` || pathname.startsWith(`/${lang}/ita/`);
     }

@@ -10,12 +10,15 @@ import { SITE_CONFIG } from "./config";
 import {
   mockArchiveReports,
   mockDocuments,
+  mockEServices,
   mockIndicators,
   mockNews,
   mockStats,
 } from "@/data/mock-data";
 import type {
   ArchiveReport,
+  EService,
+  EServiceCategory,
   ItaCategory,
   ItaDocument,
   ItaIndicator,
@@ -150,4 +153,40 @@ export async function getCategoryCounts(): Promise<Record<ItaCategory, number>> 
 export async function getArchiveReports(): Promise<ArchiveReport[]> {
   if (IS_DEMO_MODE) return mockArchiveReports;
   return [];
+}
+
+export async function getEServices(): Promise<EService[]> {
+  if (IS_DEMO_MODE) return mockEServices;
+  return [];
+}
+
+export async function getEServiceBySlug(
+  slug: string,
+): Promise<EService | undefined> {
+  const services = await getEServices();
+  return services.find((service) => service.slug === slug);
+}
+
+/** Other services in the same category (for the detail page). */
+export async function getRelatedEServices(
+  service: EService,
+  limit = 3,
+): Promise<EService[]> {
+  const services = await getEServices();
+  return services
+    .filter((candidate) => candidate.category === service.category && candidate.id !== service.id)
+    .slice(0, limit);
+}
+
+export async function getEServiceCategoryCounts(): Promise<
+  Record<EServiceCategory, number>
+> {
+  const services = await getEServices();
+  return services.reduce<Record<EServiceCategory, number>>(
+    (counts, service) => {
+      counts[service.category] += 1;
+      return counts;
+    },
+    { citizen: 0, business: 0, tracking: 0 },
+  );
 }

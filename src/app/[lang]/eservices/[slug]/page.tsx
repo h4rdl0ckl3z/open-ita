@@ -1,0 +1,309 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  ClipboardList,
+  Clock,
+  FileText,
+  ListChecks,
+  Phone,
+  Users,
+  Wallet,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DemoBanner } from "@/components/DemoBanner";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
+import { PageHeader } from "@/components/PageHeader";
+import { EServiceCard } from "@/components/eservices/EServiceCard";
+import { ThaIdButton } from "@/components/eservices/ThaIdButton";
+import { getDictionary, getLocale } from "@/i18n/request";
+import { SITE_CONFIG } from "@/lib/config";
+import { buildMetadata } from "@/lib/seo";
+import {
+  getEServiceBySlug,
+  getEServices,
+  getRelatedEServices,
+} from "@/lib/data-service";
+import { eserviceCategoryLabel } from "@/lib/eservices";
+import { cn } from "@/lib/utils";
+import type { EServiceStatus } from "@/types/open-ita";
+
+export async function generateStaticParams() {
+  const services = await getEServices();
+  return services.map((service) => ({ slug: service.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const [{ slug }, lang] = await Promise.all([params, getLocale()]);
+  const service = await getEServiceBySlug(slug);
+  if (!service) return {};
+  return buildMetadata({
+    lang,
+    path: `/eservices/${service.slug}`,
+    title: service.title[lang],
+    description: service.shortDesc[lang],
+  });
+}
+
+const STATUS_STYLES: Record<EServiceStatus, string> = {
+  online:
+    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300",
+  inperson:
+    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300",
+  hybrid:
+    "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300",
+};
+
+export default async function EServiceDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const [{ slug }, dict, lang] = await Promise.all([
+    params,
+    getDictionary(),
+    getLocale(),
+  ]);
+  const service = await getEServiceBySlug(slug);
+  if (!service) notFound();
+  const related = await getRelatedEServices(service);
+
+  const meta = [
+    {
+      icon: Users,
+      label: dict.eservices.audience,
+      value: service.audience[lang],
+    },
+    { icon: Wallet, label: dict.eservices.fees, value: service.fees[lang] },
+    {
+      icon: Clock,
+      label: dict.eservices.processing,
+      value: service.processingTime[lang],
+    },
+  ];
+
+  return (
+    <>
+      <DemoBanner dict={dict} />
+      <Header dict={dict} lang={lang} />
+      <main id="main" className="flex-1">
+        <PageHeader
+          crumbs={[
+            { label: dict.nav.home, href: `/${lang}#top` },
+            { label: dict.nav.eservices, href: `/${lang}/eservices` },
+            { label: service.title[lang] },
+          ]}
+          eyebrow={eserviceCategoryLabel(dict, service.category)}
+          title={service.title[lang]}
+          subtitle={service.shortDesc[lang]}
+        />
+
+        <section className="bg-background">
+          <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-16">
+            <Link
+              href={`/${lang}/eservices`}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ArrowLeft className="size-4" aria-hidden />
+              {dict.eservices.back}
+            </Link>
+
+            <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_20rem]">
+              {/* Main guidance */}
+              <div className="min-w-0 space-y-10">
+                {/* About */}
+                <section>
+                  <h2 className="flex items-center gap-2 font-heading text-xl font-bold text-foreground">
+                    <span
+                      aria-hidden
+                      className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                    >
+                      <ClipboardList className="size-4" />
+                    </span>
+                    {dict.eservices.about}
+                  </h2>
+                  <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+                    {service.description[lang]}
+                  </p>
+                </section>
+
+                {/* Steps */}
+                <section>
+                  <h2 className="flex items-center gap-2 font-heading text-xl font-bold text-foreground">
+                    <span
+                      aria-hidden
+                      className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                    >
+                      <ListChecks className="size-4" />
+                    </span>
+                    {dict.eservices.steps}
+                  </h2>
+                  <ol className="mt-4 space-y-4">
+                    {service.steps.map((step, index) => (
+                      <li
+                        key={step.title[lang]}
+                        className="flex gap-4 rounded-2xl border border-border bg-card p-5"
+                      >
+                        <span
+                          aria-hidden
+                          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-navy font-heading text-sm font-bold text-gold"
+                        >
+                          {index + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-foreground">
+                            {step.title[lang]}
+                          </h3>
+                          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                            {step.desc[lang]}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+
+                {/* Prerequisites + documents */}
+                <section className="grid gap-6 sm:grid-cols-2">
+                  {service.prerequisites.some(
+                    (item) => item.th !== "—" || item.en !== "—",
+                  ) && (
+                    <div className="rounded-2xl border border-border bg-card p-5">
+                      <h2 className="flex items-center gap-2 font-heading text-base font-bold text-foreground">
+                        <span
+                          aria-hidden
+                          className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                        >
+                          <BadgeCheck className="size-3.5" />
+                        </span>
+                        {dict.eservices.prerequisites}
+                      </h2>
+                      <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                        {service.prerequisites.map((item) => (
+                          <li key={item.en} className="flex gap-2">
+                            <span
+                              aria-hidden
+                              className="mt-1.5 size-1.5 shrink-0 rounded-full bg-gold"
+                            />
+                            {item[lang]}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {service.documents.some(
+                    (item) => item.th !== "—" || item.en !== "—",
+                  ) && (
+                    <div className="rounded-2xl border border-border bg-card p-5">
+                      <h2 className="flex items-center gap-2 font-heading text-base font-bold text-foreground">
+                        <span
+                          aria-hidden
+                          className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                        >
+                          <FileText className="size-3.5" />
+                        </span>
+                        {dict.eservices.documents}
+                      </h2>
+                      <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                        {service.documents.map((item) => (
+                          <li key={item.en} className="flex gap-2">
+                            <span
+                              aria-hidden
+                              className="mt-1.5 size-1.5 shrink-0 rounded-full bg-gold"
+                            />
+                            {item[lang]}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              {/* Sidebar */}
+              <aside className="lg:sticky lg:top-24 lg:self-start">
+                <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "rounded-full font-medium",
+                      STATUS_STYLES[service.status],
+                    )}
+                  >
+                    {dict.eservices.status[service.status]}
+                  </Badge>
+                  <dl className="mt-4 space-y-4">
+                    {meta.map((row) => {
+                      const Icon = row.icon;
+                      return (
+                        <div key={row.label} className="flex gap-3">
+                          <Icon
+                            className="mt-0.5 size-4 shrink-0 text-gold"
+                            aria-hidden
+                          />
+                          <div className="min-w-0">
+                            <dt className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                              {row.label}
+                            </dt>
+                            <dd className="mt-0.5 text-sm font-medium break-words text-foreground">
+                              {row.value}
+                            </dd>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </dl>
+
+                  <div className="mt-6 border-t border-border pt-5">
+                    {service.thaId ? (
+                      <ThaIdButton dict={dict} />
+                    ) : (
+                      <Button asChild size="lg" className="h-11 w-full rounded-full px-6">
+                        <a href={`tel:${SITE_CONFIG.contact.phone}`}>
+                          <Phone data-icon="inline-start" aria-hidden />
+                          {dict.eservices.contact}
+                        </a>
+                      </Button>
+                    )}
+                    <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                      {dict.eservices.contactHint}
+                    </p>
+                  </div>
+                </div>
+              </aside>
+            </div>
+
+            {/* Related services */}
+            {related.length > 0 && (
+              <section className="mt-16 border-t border-border pt-12">
+                <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+                  {dict.eservices.related}
+                </h2>
+                <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  {related.map((item) => (
+                    <EServiceCard
+                      key={item.id}
+                      service={item}
+                      dict={dict}
+                      lang={lang}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        </section>
+      </main>
+      <Footer dict={dict} lang={lang} />
+    </>
+  );
+}

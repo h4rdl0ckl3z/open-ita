@@ -72,3 +72,38 @@ export interface OrgStats {
   /** Latest ITA transparency score (0–100). */
   transparencyScore: number;
 }
+
+/** e-Service groups per the LAO e-Service menu structure. */
+export type EServiceCategory = "citizen" | "business" | "tracking";
+
+/** Delivery channel of an e-service (drives the status badge). */
+export type EServiceStatus = "online" | "inperson" | "hybrid";
+
+export interface EServiceStep {
+  title: LocalizedText;
+  desc: LocalizedText;
+}
+
+/** A public e-service offered on the portal (LAO menu structure). */
+export interface EService {
+  id: string;
+  /** URL slug, e.g. "tax-payment". */
+  slug: string;
+  title: LocalizedText;
+  /** One-line summary used on cards and previews. */
+  shortDesc: LocalizedText;
+  /** Longer introduction shown on the detail page. */
+  description: LocalizedText;
+  category: EServiceCategory;
+  status: EServiceStatus;
+  /** Target audience, e.g. citizens or businesses. */
+  audience: LocalizedText;
+  fees: LocalizedText;
+  processingTime: LocalizedText;
+  prerequisites: LocalizedText[];
+  steps: EServiceStep[];
+  /** Documents the applicant should prepare. */
+  documents: LocalizedText[];
+  /** Supports national digital ID (ThaID) sign-in. */
+  thaId: boolean;
+}

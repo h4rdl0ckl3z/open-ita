@@ -10,6 +10,7 @@ export interface NavLink {
 export function getNavLinks(lang: Locale, dict: Dictionary): NavLink[] {
   return [
     { href: `/${lang}#top`, label: dict.nav.home },
+    { href: `/${lang}/eservices`, label: dict.nav.eservices },
     { href: `/${lang}/ita`, label: dict.nav.ita },
     { href: `/${lang}#documents`, label: dict.nav.documents },
     { href: `/${lang}/news`, label: dict.nav.news },
