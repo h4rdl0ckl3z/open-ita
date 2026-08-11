@@ -41,6 +41,16 @@ export const SITE_CONFIG = {
       url: "https://itas.nacc.go.th",
     },
   },
+  /** Official social media channels (labels live in the dictionaries). */
+  social: {
+    facebook: { url: "https://www.facebook.com/thungsuktsao" },
+    line: { url: "https://line.me/R/ti/p/@thungsuktsao" },
+    youtube: { url: "https://www.youtube.com/@thungsuktsao" },
+    x: { url: "https://x.com/thungsuktsao" },
+  },
+  /** OpenStreetMap embed for the footer location map (no API key required). */
+  mapEmbedUrl:
+    "https://www.openstreetmap.org/export/embed.html?bbox=100.57%2C13.58%2C100.63%2C13.62&layer=mapnik&marker=13.599%2C100.597",
 } as const;
 
 export type SiteConfig = typeof SITE_CONFIG;

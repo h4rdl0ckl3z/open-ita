@@ -1,19 +1,77 @@
 import Link from "next/link";
-import { Clock, ExternalLink, Mail, MapPin, Phone } from "lucide-react";
+import {
+  Clock,
+  ExternalLink,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  type LucideIcon,
+} from "lucide-react";
 
 import { OrgLogo } from "./OrgLogo";
 import { SITE_CONFIG } from "@/lib/config";
+import { getOrgStats } from "@/lib/data-service";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
+
+// lucide-react 1.x removed brand icons, so social links use either a generic
+// icon (LINE → chat bubble) or a compact letter glyph badge.
+const SOCIAL_META: Record<
+  keyof typeof SITE_CONFIG.social,
+  { Icon?: LucideIcon; glyph?: string }
+> = {
+  facebook: { glyph: "f" },
+  line: { Icon: MessageCircle },
+  youtube: { glyph: "▶" },
+  x: { glyph: "X" },
+};
+
+/** Site statistics strip — pulls live figures via the data service. */
+async function FooterStats({ dict, lang }: { dict: Dictionary; lang: Locale }) {
+  const stats = await getOrgStats();
+  const nf = new Intl.NumberFormat(lang === "th" ? "th-TH" : "en-US");
+
+  const items = [
+    { label: dict.footer.stats.indicators, value: nf.format(stats.indicatorsTotal) },
+    { label: dict.footer.stats.documents, value: nf.format(stats.documentsTotal) },
+    { label: dict.footer.stats.downloads, value: nf.format(stats.downloadsTotal) },
+    { label: dict.footer.stats.score, value: `${nf.format(stats.transparencyScore)}/100` },
+  ];
+
+  return (
+    <div className="border-t border-white/10">
+      <dl className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-px px-4 py-8 sm:px-6 md:grid-cols-4">
+        {items.map((item) => (
+          <div key={item.label} className="px-4 py-2 text-center">
+            <dt className="text-[11px] font-medium tracking-wide text-white/70 uppercase">
+              {item.label}
+            </dt>
+            <dd className="mt-1 font-heading text-2xl font-bold text-gold">
+              {item.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
 
 export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
   const year = new Date().getFullYear();
   const links = [
     { href: `/${lang}#top`, label: dict.nav.home },
+    { href: `/${lang}/eservices`, label: dict.nav.eservices },
     { href: `/${lang}/ita`, label: dict.nav.ita },
     { href: `/${lang}#documents`, label: dict.nav.documents },
     { href: `/${lang}/news`, label: dict.nav.news },
     { href: `/${lang}#contact`, label: dict.nav.contact },
+  ];
+  const policyLinks = [
+    { href: `/${lang}/sitemap`, label: dict.footer.sitemap },
+    { href: `/${lang}/privacy`, label: dict.footer.privacy },
+    { href: `/${lang}/terms`, label: dict.footer.terms },
+    { href: `/${lang}/cookies`, label: dict.footer.cookies },
   ];
 
   return (
@@ -27,12 +85,38 @@ export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
             <OrgLogo />
             <div className="leading-tight">
               <p className="font-bold text-white">{SITE_CONFIG.orgShort[lang]}</p>
-              <p className="text-xs text-white/60">{SITE_CONFIG.orgName[lang]}</p>
+              <p className="text-xs text-white/70">{SITE_CONFIG.orgName[lang]}</p>
             </div>
           </div>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
             {dict.footer.aboutText}
           </p>
+          {/* Social media links */}
+          <ul className="mt-5 flex gap-2">
+            {(Object.keys(SITE_CONFIG.social) as (keyof typeof SITE_CONFIG.social)[]).map(
+              (key) => {
+                const { Icon, glyph } = SOCIAL_META[key];
+                return (
+                  <li key={key}>
+                    <a
+                      href={SITE_CONFIG.social[key].url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={dict.footer.social[key]}
+                      title={dict.footer.social[key]}
+                      className="inline-flex size-10 items-center justify-center rounded-full bg-white/10 font-heading text-sm font-bold text-white/80 transition-colors hover:bg-gold hover:text-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                    >
+                      {Icon ? (
+                        <Icon className="size-4" aria-hidden />
+                      ) : (
+                        <span aria-hidden>{glyph}</span>
+                      )}
+                    </a>
+                  </li>
+                );
+              },
+            )}
+          </ul>
         </div>
 
         {/* Quick links */}
@@ -80,7 +164,7 @@ export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
           </ul>
         </div>
 
-        {/* Contact */}
+        {/* Contact + location map */}
         <div>
           <h3 className="font-heading text-sm font-semibold tracking-wide text-gold">
             {dict.footer.contactTitle}
@@ -110,14 +194,36 @@ export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
               <span>{SITE_CONFIG.contact.hours[lang]}</span>
             </li>
           </ul>
+          {/* Location map (OpenStreetMap embed — no external trackers) */}
+          <div className="mt-5 overflow-hidden rounded-xl ring-1 ring-white/15">
+            <iframe
+              src={SITE_CONFIG.mapEmbedUrl}
+              title={dict.footer.map}
+              className="h-40 w-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          </div>
         </div>
       </div>
 
+      {/* Site statistics (Gov Web 3.0 homepage architecture) */}
+      <FooterStats dict={dict} lang={lang} />
+
       <div className="border-t border-white/10">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-white/50 sm:flex-row sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-white/70 sm:flex-row sm:px-6">
           <p>
             © {year} {SITE_CONFIG.orgName[lang]} — {dict.footer.rights}
           </p>
+          <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            {policyLinks.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="transition-colors hover:text-white">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
           <p>{dict.footer.credit}</p>
         </div>
       </div>
