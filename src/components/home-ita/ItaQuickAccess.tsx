@@ -13,7 +13,7 @@ const CATEGORY_ICONS: Record<ItaCategory, LucideIcon> = {
   budget: Wallet,
 };
 
-export function HomeQuickAccess({
+export function ItaQuickAccess({
   dict,
   lang,
   counts,

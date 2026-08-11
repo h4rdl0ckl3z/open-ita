@@ -1,6 +1,6 @@
 import type { Dictionary } from "@/i18n/request";
 
-export function HomeProcess({ dict }: { dict: Dictionary }) {
+export function ItaProcess({ dict }: { dict: Dictionary }) {
   return (
     <section id="process" className="bg-background">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:py-24">

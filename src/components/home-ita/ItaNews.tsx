@@ -8,7 +8,7 @@ import type { NewsItem } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
-export function HomeNews({
+export function ItaNews({
   dict,
   lang,
   news,

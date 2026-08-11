@@ -5,7 +5,7 @@ import { SITE_CONFIG } from "@/lib/config";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
-export function HomeCta({ dict, lang }: { dict: Dictionary; lang: Locale }) {
+export function ItaCta({ dict, lang }: { dict: Dictionary; lang: Locale }) {
   const chips = [
     {
       icon: Phone,

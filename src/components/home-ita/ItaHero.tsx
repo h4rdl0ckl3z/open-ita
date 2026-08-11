@@ -50,7 +50,7 @@ function ScoreRing({ score }: { score: number }) {
   );
 }
 
-export function HomeHero({
+export function ItaHero({
   dict,
   stats,
   lang,

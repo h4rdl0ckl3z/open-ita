@@ -9,7 +9,7 @@ import type { ItaDocument } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
-export function HomeDocuments({
+export function ItaDocuments({
   dict,
   lang,
   documents,

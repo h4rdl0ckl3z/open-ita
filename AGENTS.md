@@ -117,7 +117,7 @@ src/
 │   ├── Footer.tsx         # Navy footer (server)
 │   ├── Header.tsx         # Sticky header + desktop search box (server)
 │   ├── HeaderSheet.tsx    # Client mobile sheet (menu; closes on navigate)
-│   ├── Home*.tsx          # Homepage sections (server components)
+│   ├── Ita*.tsx           # Homepage sections (server components)
 │   ├── InlineScript.tsx   # Client pre-paint script helper (avoids React script-tag warning)
 │   ├── ItaFilterChips.tsx # ITA category chips (built on FilterChips)
 │   ├── LanguageSwitcher.tsx # TH/EN toggle ('use client')

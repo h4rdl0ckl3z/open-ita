@@ -45,7 +45,7 @@ function StatusBadge({ status, label }: { status: ItaStatus; label: string }) {
   );
 }
 
-export function HomeItaDashboard({
+export function ItaDashboard({
   dict,
   lang,
   indicators,

@@ -57,7 +57,7 @@ All routes are localized under `/[lang]` (`th` | `en`) and statically generated:
 | `/_not-found` | Localized 404 | Generic bilingual "page not found" |
 | `/sitemap.xml`, `/robots.txt` | SEO | Auto-generated from the data layer |
 
-Homepage sections live in `src/components/Home*.tsx` (server components).
+Homepage sections live in `src/components/Ita*.tsx` (server components).
 
 ---
 
@@ -89,7 +89,7 @@ src/
 │   ├── Footer.tsx              # Navy footer
 │   ├── Header.tsx              # Sticky header (server) + desktop search box
 │   ├── HeaderSheet.tsx         # Client mobile sheet (menu, closes on navigate)
-│   ├── Home*.tsx               # Homepage sections (server components)
+│   ├── Ita*.tsx                # Homepage sections (server components)
 │   ├── InlineScript.tsx        # Client pre-paint script helper (silences React script-tag warning)
 │   ├── ItaFilterChips.tsx      # ITA category chips built on FilterChips
 │   ├── LanguageSwitcher.tsx    # TH/EN toggle ('use client')
