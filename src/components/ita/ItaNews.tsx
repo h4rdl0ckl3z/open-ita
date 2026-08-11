@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
+import { navUrl, newsItemUrl } from "@/lib/nav-url";
 import type { NewsItem } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -35,7 +36,7 @@ export function ItaNews({
             </p>
           </div>
           <Button asChild variant="ghost" className="w-fit shrink-0 text-primary">
-            <Link href={`/${lang}/news`}>
+            <Link href={navUrl("news", lang)}>
               {dict.news.viewAll}
               <ArrowRight data-icon="inline-end" aria-hidden />
             </Link>
@@ -46,7 +47,7 @@ export function ItaNews({
           {items.map((item) => (
             <Link
               key={item.id}
-              href={`/${lang}/news/${item.id}`}
+              href={newsItemUrl(lang, item.id)}
               className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10"
             >
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-muted/40 px-5 py-3.5">

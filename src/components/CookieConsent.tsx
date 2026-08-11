@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Cookie } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { policyUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -98,7 +99,7 @@ export function CookieConsent({
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             {dict.consent.text}{" "}
             <Link
-              href={`/${lang}/cookies`}
+              href={policyUrl(lang, "cookies")}
               className="font-medium text-primary hover:underline"
             >
               {dict.consent.link}

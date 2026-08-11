@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Mail, Menu, Phone } from "lucide-react";
+import { ChevronDown, Mail, Menu, Phone } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,12 +21,14 @@ import { OrgLogo } from "./OrgLogo";
 import { ThemeToggle } from "./ThemeToggle";
 import { SITE_CONFIG } from "@/lib/config";
 import { cn } from "@/lib/utils";
-import { getNavLinks, isNavLinkActive } from "@/lib/nav";
+import { getNavLinks, isNavLinkActive } from "@/lib/nav-link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
 export function HeaderSheet({ dict, lang }: { dict: Dictionary; lang: Locale }) {
   const [open, setOpen] = useState(false);
+  // ITA submenu disclosure (mirrors the desktop dropdown on mobile).
+  const [itaOpen, setItaOpen] = useState(false);
   const pathname = usePathname();
 
   const links = getNavLinks(lang, dict);
@@ -60,7 +62,62 @@ export function HeaderSheet({ dict, lang }: { dict: Dictionary; lang: Locale }) 
         <nav aria-label="Mobile" className="flex flex-col gap-3 px-4">
           <div className="flex flex-col gap-1">
             {links.map((link) => {
-              const active = isNavLinkActive(link.href, pathname, lang);
+              const active = isNavLinkActive(link.href, pathname, lang, link.children);
+              // Links with children (the ITA item) render as an expandable
+              // submenu instead of a plain link.
+              if (link.children?.length) {
+                const childActive = link.children.some((child) =>
+                  isNavLinkActive(child.href, pathname, lang),
+                );
+                const expanded = itaOpen || childActive;
+                return (
+                  <div key={link.href} className="flex flex-col gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setItaOpen((value) => !value)}
+                      aria-expanded={expanded}
+                      className={cn(
+                        "flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-base font-medium transition-colors hover:bg-muted",
+                        active
+                          ? "bg-primary/5 text-primary"
+                          : "text-foreground",
+                      )}
+                    >
+                      {link.label}
+                      <ChevronDown
+                        className={cn(
+                          "size-4 shrink-0 transition-transform duration-200",
+                          expanded && "rotate-180",
+                        )}
+                        aria-hidden
+                      />
+                    </button>
+                    {expanded && (
+                      <div className="ml-4 flex flex-col gap-1 border-l border-border pl-3">
+                        {link.children.map((child) => {
+                          const childCurrent = isNavLinkActive(child.href, pathname, lang);
+                          return (
+                            <SheetClose key={child.href} asChild>
+                              <Link
+                                href={child.href}
+                                aria-current={childCurrent ? "page" : undefined}
+                                className={cn(
+                                  "rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted",
+                                  childCurrent
+                                    ? "bg-primary/5 text-primary"
+                                    : "text-foreground",
+                                )}
+                              >
+                                {child.label}
+                              </Link>
+                            </SheetClose>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
               return (
                 <SheetClose key={link.href} asChild>
                   <Link

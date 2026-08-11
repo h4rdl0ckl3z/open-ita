@@ -12,14 +12,12 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DemoBanner } from "@/components/DemoBanner";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
 import { ItaFilterChips, type ItaFilter } from "@/components/ItaFilterChips";
 import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 import { categoryLabel, isItaCategory, itaCodeSlug } from "@/lib/categories";
+import { itaDocUrl, navUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 import {
   getArchiveReports,
@@ -77,12 +75,9 @@ export default async function ItaPage({
 
   return (
     <>
-      <DemoBanner dict={dict} />
-      <Header dict={dict} lang={lang} />
-      <main id="main" className="flex-1">
-        <PageHeader
+      <PageHeader
           crumbs={[
-            { label: dict.nav.home, href: `/${lang}#top` },
+            { label: dict.nav.home, href: navUrl("home", lang) },
             { label: dict.nav.ita },
           ]}
           eyebrow={dict.itaPage.eyebrow}
@@ -99,7 +94,7 @@ export default async function ItaPage({
                   <span className="text-primary">“{query}”</span>
                 </p>
                 <Link
-                  href={`/${lang}/ita`}
+                  href={navUrl("ita", lang)}
                   className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <X className="size-3.5" aria-hidden />
@@ -139,7 +134,7 @@ export default async function ItaPage({
                   {query ? dict.itaPage.searchEmptyHint : dict.itaPage.emptyHint}
                 </p>
                 <Link
-                  href={query ? `/${lang}/ita` : `/${lang}#top`}
+                  href={query ? navUrl("ita", lang) : navUrl("home", lang)}
                   className="mt-6 text-sm font-medium text-primary hover:underline"
                 >
                   {query ? dict.itaPage.clearSearch : dict.itaPage.back}
@@ -177,8 +172,6 @@ export default async function ItaPage({
             </div>
           </section>
         )}
-      </main>
-      <Footer dict={dict} lang={lang} />
     </>
   );
 }
@@ -256,7 +249,7 @@ function DocumentRow({
 
   return (
     <Link
-      href={`/${lang}/ita/${itaCodeSlug(doc.itaCode)}`}
+      href={itaDocUrl(lang, itaCodeSlug(doc.itaCode))}
       className="group flex items-center gap-4 rounded-xl border border-border bg-card p-5 shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
     >
       <Badge

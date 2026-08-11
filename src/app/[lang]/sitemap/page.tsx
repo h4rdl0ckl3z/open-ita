@@ -2,14 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
-import { DemoBanner } from "@/components/DemoBanner";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
 import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale } from "@/i18n/request";
-import { getNavLinks } from "@/lib/nav";
+import { getNavLinks } from "@/lib/nav-link";
+import {
+  egpNoticeUrl,
+  egpUrl,
+  itaDocUrl,
+  navUrl,
+  newsItemUrl,
+  policyUrl,
+} from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
-import { getNews, getRecentDocuments } from "@/lib/data-service";
+import {
+  getNews,
+  getProcurementNotices,
+  getRecentDocuments,
+} from "@/lib/data-service";
 import { itaCodeSlug } from "@/lib/categories";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,9 +31,18 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-function SitemapLink({ href, label }: { href: string; label: string }) {
+function SitemapLink({
+  href,
+  label,
+  nested = false,
+}: {
+  href: string;
+  label: string;
+  /** Indent dropdown children under their parent item (keeps valid ul > li). */
+  nested?: boolean;
+}) {
   return (
-    <li>
+    <li className={nested ? "ml-4 border-l border-border pl-3" : undefined}>
       <Link
         href={href}
         className="inline-flex max-w-full items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
@@ -37,22 +55,20 @@ function SitemapLink({ href, label }: { href: string; label: string }) {
 }
 
 export default async function SitemapPage() {
-  const [dict, lang, recentDocuments, news] = await Promise.all([
+  const [dict, lang, recentDocuments, news, notices] = await Promise.all([
     getDictionary(),
     getLocale(),
     getRecentDocuments(6),
     getNews(),
+    getProcurementNotices(),
   ]);
   const mainLinks = getNavLinks(lang, dict);
 
   return (
     <>
-      <DemoBanner dict={dict} />
-      <Header dict={dict} lang={lang} />
-      <main id="main" className="flex-1">
-        <PageHeader
+      <PageHeader
           crumbs={[
-            { label: dict.nav.home, href: `/${lang}#top` },
+            { label: dict.nav.home, href: navUrl("home", lang) },
             { label: dict.footer.sitemap },
           ]}
           eyebrow={dict.sitemap.eyebrow}
@@ -68,13 +84,19 @@ export default async function SitemapPage() {
                   {dict.sitemap.main}
                 </h2>
                 <ul className="mt-4 space-y-2.5">
-                  {mainLinks.map((link) => (
-                    <SitemapLink
-                      key={link.href}
-                      href={link.href}
-                      label={link.label}
-                    />
-                  ))}
+                  {/* Dropdown children (the ITA submenu) are flattened as
+                      indented sibling items to keep valid ul > li nesting. */}
+                  {mainLinks.flatMap((link) => [
+                    <SitemapLink key={link.href} href={link.href} label={link.label} />,
+                    ...(link.children?.map((child) => (
+                      <SitemapLink
+                        key={child.href}
+                        href={child.href}
+                        label={child.label}
+                        nested
+                      />
+                    )) ?? []),
+                  ])}
                 </ul>
               </div>
 
@@ -84,13 +106,17 @@ export default async function SitemapPage() {
                 </h2>
                 <ul className="mt-4 space-y-2.5">
                   <SitemapLink
-                    href={`/${lang}/ita`}
-                    label={`${dict.nav.ita} (O1–O41)`}
+                    href={navUrl("ita", lang)}
+                    label={`${dict.nav.itaDocuments} (O1–O41)`}
+                  />
+                  <SitemapLink
+                    href={navUrl("itaPortal", lang)}
+                    label={dict.nav.itaPortal}
                   />
                   {recentDocuments.map((doc) => (
                     <SitemapLink
                       key={doc.id}
-                      href={`/${lang}/ita/${itaCodeSlug(doc.itaCode)}`}
+                      href={itaDocUrl(lang, itaCodeSlug(doc.itaCode))}
                       label={`${doc.itaCode} — ${doc.title[lang]}`}
                     />
                   ))}
@@ -105,7 +131,7 @@ export default async function SitemapPage() {
                   {news.map((item) => (
                     <SitemapLink
                       key={item.id}
-                      href={`/${lang}/news/${item.id}`}
+                      href={newsItemUrl(lang, item.id)}
                       label={item.title[lang]}
                     />
                   ))}
@@ -117,16 +143,40 @@ export default async function SitemapPage() {
                   {dict.sitemap.legal}
                 </h2>
                 <ul className="mt-4 space-y-2.5">
-                  <SitemapLink href={`/${lang}/privacy`} label={dict.footer.privacy} />
-                  <SitemapLink href={`/${lang}/terms`} label={dict.footer.terms} />
-                  <SitemapLink href={`/${lang}/cookies`} label={dict.footer.cookies} />
+                  <SitemapLink
+                    href={policyUrl(lang, "privacy")}
+                    label={dict.footer.privacy}
+                  />
+                  <SitemapLink
+                    href={policyUrl(lang, "terms")}
+                    label={dict.footer.terms}
+                  />
+                  <SitemapLink
+                    href={policyUrl(lang, "cookies")}
+                    label={dict.footer.cookies}
+                  />
                 </ul>
               </div>
             </div>
+
+            {/* e-GP procurement announcements */}
+            <div className="mt-12 border-t border-border pt-8">
+              <h2 className="font-heading text-sm font-semibold tracking-wide text-gold-foreground uppercase">
+                {dict.sitemap.egp}
+              </h2>
+              <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                <SitemapLink href={egpUrl(lang)} label={dict.egp.title} />
+                {notices.map((notice) => (
+                  <SitemapLink
+                    key={notice.id}
+                    href={egpNoticeUrl(lang, notice.id)}
+                    label={`${notice.refNo[lang]} — ${notice.title[lang]}`}
+                  />
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
-      </main>
-      <Footer dict={dict} lang={lang} />
     </>
   );
 }

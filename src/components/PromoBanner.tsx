@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { siteUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -70,9 +71,10 @@ export function PromoBanner({
 
   return (
     <section
+      id="top"
       aria-roledescription="carousel"
       aria-label={dict.promo.label}
-      className="bg-background"
+      className="bg-background pt-8 sm:pt-10"
     >
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <div
@@ -103,7 +105,7 @@ export function PromoBanner({
                   {slide.desc}
                 </p>
                 <Link
-                  href={`/${lang}${slide.href}`}
+                  href={siteUrl(slide.href, lang)}
                   className="group mt-5 inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-navy shadow-lg shadow-gold/20 transition-colors hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                 >
                   {slide.cta}

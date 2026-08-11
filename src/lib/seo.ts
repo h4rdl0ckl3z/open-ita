@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { SITE_CONFIG } from "./config";
+import { newsItemUrl, siteUrl } from "./nav-url";
 import type { Locale } from "@/i18n/config";
 
 const OG_IMAGE = "/og-image.png";
@@ -36,7 +37,7 @@ export function buildMetadata({
   const route = `/${path}`.replace(/\/{2,}/g, "/");
   // Self-referential canonical for this locale version (never an unprefixed URL,
   // which would 307-redirect back here via the locale proxy).
-  const selfUrl = absolute(`/${lang}${route}`);
+  const selfUrl = absolute(siteUrl(route, lang));
   const imageUrl = absolute(image);
 
   return {
@@ -76,7 +77,7 @@ export function orgJsonLd(lang: Locale) {
     "@type": "GovernmentOrganization",
     name: SITE_CONFIG.orgName[lang],
     alternateName: SITE_CONFIG.orgShort[lang],
-    url: absolute(`/${lang}`),
+    url: absolute(siteUrl("", lang)),
     email: SITE_CONFIG.contact.email,
     telephone: SITE_CONFIG.contact.phone,
     address: {
@@ -103,11 +104,11 @@ export function newsArticleJsonLd(lang: Locale, newsId: string, data: {
     dateModified: data.datePublished,
     articleSection: data.category,
     inLanguage: lang,
-    mainEntityOfPage: absolute(`/${lang}/news/${newsId}`),
+    mainEntityOfPage: absolute(newsItemUrl(lang, newsId)),
     publisher: {
       "@type": "GovernmentOrganization",
       name: SITE_CONFIG.orgName[lang],
-      url: absolute(`/${lang}`),
+      url: absolute(siteUrl("", lang)),
     },
   };
 }

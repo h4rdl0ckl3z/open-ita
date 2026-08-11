@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { categoryLabel, itaCodeSlug } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
+import { itaDocUrl, navUrl } from "@/lib/nav-url";
 import type { ItaDocument } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -36,7 +37,7 @@ export function ItaDocuments({
             </p>
           </div>
           <Button asChild variant="ghost" className="w-fit shrink-0 text-primary">
-            <Link href={`/${lang}/ita`}>
+            <Link href={navUrl("ita", lang)}>
               {dict.documents.viewAll}
               <ArrowRight data-icon="inline-end" aria-hidden />
             </Link>
@@ -50,7 +51,7 @@ export function ItaDocuments({
               className="grid grid-cols-1 items-center gap-3 p-5 transition-colors hover:bg-muted/50 sm:grid-cols-[1fr_auto] sm:gap-6 sm:p-6"
             >
               <Link
-                href={`/${lang}/ita/${itaCodeSlug(doc.itaCode)}`}
+                href={itaDocUrl(lang, itaCodeSlug(doc.itaCode))}
                 className="group/mini flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <Badge

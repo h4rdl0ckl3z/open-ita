@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  FolderOpen,
   Home,
   Landmark,
   MonitorSmartphone,
@@ -12,17 +11,17 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { getNavLinks, isNavLinkActive } from "@/lib/nav";
+import { getNavLinks, isNavLinkActive } from "@/lib/nav-link";
+import { navUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
 function iconFor(href: string, lang: Locale): LucideIcon {
-  if (href === `/${lang}#top`) return Home;
-  if (href === `/${lang}/eservices`) return MonitorSmartphone;
-  if (href === `/${lang}/ita`) return Landmark;
-  if (href === `/${lang}#documents`) return FolderOpen;
-  if (href === `/${lang}/news`) return Newspaper;
+  if (href === navUrl("home", lang)) return Home;
+  if (href === navUrl("eservices", lang)) return MonitorSmartphone;
+  if (href === navUrl("ita", lang)) return Landmark;
+  if (href === navUrl("news", lang)) return Newspaper;
   return Phone;
 }
 
@@ -44,7 +43,8 @@ export function BottomNav({ dict, lang }: { dict: Dictionary; lang: Locale }) {
       <div className="flex items-stretch border-t border-border/70 bg-background/90 pb-safe backdrop-blur-md">
         {links.map((link) => {
           const Icon = iconFor(link.href, lang);
-          const active = isNavLinkActive(link.href, pathname, lang);
+          // Pass children so the ITA item also lights up on /ita-portal.
+          const active = isNavLinkActive(link.href, pathname, lang, link.children);
           return (
             <Link
               key={link.href}

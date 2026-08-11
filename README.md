@@ -48,10 +48,13 @@ All routes are localized under `/[lang]` (`th` | `en`) and statically generated:
 
 | Route | Page | Notes |
 | --- | --- | --- |
-| `/` | Homepage | Hero (ITA score), **e-Services preview**, promo carousel (WCAG play/pause), quick-access categories, ITA dashboard, latest documents, news, process, CTA, footer — plus a **mobile bottom nav** (all pages, < `lg`) |
+| `/` | Homepage | Gov Web 3.0 **Standard Homepage Architecture**: Hero / First Fold (promo carousel with WCAG play/pause + e-Services quick access) → Main Content (public news → **e-GP procurement announcements** → **job openings** → contact CTA). The ITA transparency sections live on `/ita-portal`. Plus a **mobile bottom nav** (all pages, < `lg`) |
+| `/ita-portal` | ITA transparency portal | The ITA sections that previously lived on the homepage: assessment-score hero, document-category quick access, the **41-indicator dashboard** (status filter + search), latest documents, disclosure process — reachable from the header's **ITA dropdown** |
 | `/eservices` | e-Services hub | LAO menu structure: Citizen / Business / Tracking & Support groups, delivery status badges (online / in-person / hybrid) |
 | `/eservices/[slug]` | e-Service guide | e.g. `/eservices/tax-payment` — steps, prerequisites, fees, processing time, required documents, ThaID sign-in (demo placeholder), related services (18 SSG detail pages) |
-| `/ita` | ITA documents hub | URL-driven category filter chips (`?category=…`) + search (`?q=…` by title/code/category), result count, empty state, fiscal-year report archive |
+| `/e-gp` | e-GP hub | Procurement announcements under the e-GP system — newest first, method/budget/deadline cards, each linking to its detail page (reachable from the homepage “view all” link) |
+| `/e-gp/[id]` | Notice detail | e.g. `/e-gp/egp-01` — full announcement text, meta sidebar (method, department, budget, dates), notice PDF download, other notices (8 SSG detail pages) |
+| `/ita` | ITA documents hub | URL-driven category filter chips (`?category=…`) + search (`?q=…` by title/code/category), result count, empty state, fiscal-year report archive — one of two entries in the header **ITA dropdown** |
 | — | **Full O1–O41 coverage** | All 41 ITA indicators have a dashboard card **and** a downloadable document (41 mock docs, 82 SSG detail pages) |
 | `/ita/[code]` | Document detail | e.g. `/ita/o33` — breadcrumb, meta sidebar, download, related documents + related news (cross-links) |
 | `/news` | News list | Data-driven category filter chips + search (`?q=…` by title/category), news cards |
@@ -61,7 +64,7 @@ All routes are localized under `/[lang]` (`th` | `en`) and statically generated:
 | `/_not-found` | Localized 404 | Generic bilingual "page not found" |
 | `/sitemap.xml`, `/robots.txt` | SEO | Auto-generated from the data layer |
 
-Homepage sections live in `src/components/Ita*.tsx` (server components).
+The ITA sections (`ItaHero`, `ItaQuickAccess`, `ItaDashboard`, `ItaDocuments`, `ItaProcess`) live in `src/components/ita/` (server components) and are composed on `/ita-portal`; the homepage composes `PromoBanner`, `EServicesPreview`, `ItaNews`, `HomeAnnouncements` and `ItaCta`.
 
 ---
 
@@ -71,9 +74,11 @@ Homepage sections live in `src/components/Ita*.tsx` (server components).
 src/
 ├── app/
 │   ├── [lang]/
-│   │   ├── layout.tsx          # ONLY root layout (<html> & <body>, fonts, SEO metadata, org JSON-LD, theme/a11y/consent init scripts)
-│   │   ├── page.tsx            # Localized homepage (hero → EServicesPreview → PromoBanner → …)
+│   │   ├── layout.tsx          # ONLY root layout — <html> & <body>, fonts, SEO metadata, org JSON-LD, init scripts, AND the shared page chrome (DemoBanner, Header, <main id="main">, Footer)
+│   │   ├── page.tsx            # Homepage per Standard Homepage Architecture (PromoBanner → EServicesPreview → ItaNews → HomeAnnouncements → ItaCta)
 │   │   ├── not-found.tsx       # Localized 404
+│   │   ├── ita-portal/
+│   │   │   └── page.tsx        # ITA transparency portal (score hero, quick access, dashboard, documents, process)
 │   │   ├── ita/
 │   │   │   ├── page.tsx        # ITA documents hub (category filters)
 │   │   │   └── [code]/page.tsx # Document detail
@@ -82,6 +87,8 @@ src/
 │   │   │   └── [id]/page.tsx   # News article detail
 │   │   ├── eservices/
 │   │   │   ├── page.tsx        # e-Services hub (LAO menu groups)
+│   │   │   ├── e-gp/page.tsx   # e-GP procurement announcements hub
+│   │   │   ├── e-gp/[id]/page.tsx # e-GP notice detail (meta sidebar, PDF, other notices)
 │   │   │   └── [slug]/page.tsx # Service guide (steps, prerequisites, fees, ThaID)
 │   │   ├── privacy/  terms/  cookies/   # Legal pages (PolicyPage shell)
 │   │   └── sitemap/             # HTML sitemap page
@@ -100,8 +107,9 @@ src/
 │   │   ├── EServicesPreview.tsx     # Homepage quick-access grid (above the fold)
 │   │   └── ThaIdButton.tsx          # ThaID SSO demo placeholder ('use client')
 │   ├── FilterChips.tsx         # Generic URL-driven filter chip row (server)
-│   ├── FloatingActions.tsx     # Floating buttons: report shortcut (→ /ita/o39) + scroll-to-top (client)
+│   ├── FloatingActions.tsx     # Floating buttons: report shortcut (→ /eservices/requests-complaints) + scroll-to-top (client)
 │   ├── Footer.tsx              # Navy footer + site stats + social links + OSM map
+│   ├── HomeAnnouncements.tsx   # Homepage Main Content band: e-GP procurement + job openings (two panels)
 │   ├── Header.tsx              # Sticky header (server) + desktop search box + a11y controls
 │   ├── HeaderSheet.tsx         # Client mobile sheet (menu, closes on navigate)
 │   ├── Ita*.tsx                # Homepage sections (server components)
@@ -130,6 +138,8 @@ src/
 │   ├── data-service.ts         # Data layer with DB/mock fallback
 │   ├── eservices.ts            # EServiceCategory order, type guard, localized labels
 │   ├── format.ts               # Locale-aware date formatting (Buddhist Era for Thai)
+│   ├── nav-link.ts             # NavLink, getNavLinks(), isNavLinkActive() — shared nav structure & active states
+│   ├── nav-url.ts              # NAV_PATHS + navUrl()/siteUrl()/itaDocUrl()/newsItemUrl()/eserviceUrl()/egpUrl()/egpNoticeUrl()/policyUrl() — single source of every site URL
 │   ├── search.ts               # matchesQuery()/normalizeSearch() — shared ?q= matching
 │   ├── seo.ts                  # buildMetadata(), orgJsonLd(), newsArticleJsonLd()
 │   ├── theme.ts                # Theme storage key + pre-paint init script (shared server/client)
@@ -191,7 +201,7 @@ Client components that need the locale (e.g. `LanguageSwitcher`) receive it as a
 
 ### 2. Single Root Layout
 
-`<html>` and `<body>` exist **only** in `src/app/[lang]/layout.tsx`. Do **not** create a root `src/app/layout.tsx` outside `[lang]` — it causes fatal hydration mismatch errors. The layout defines fonts, `generateMetadata`, viewport/themeColor, the skip link, and the `GovernmentOrganization` JSON-LD script.
+`<html>` and `<body>` exist **only** in `src/app/[lang]/layout.tsx`. Do **not** create a root `src/app/layout.tsx` outside `[lang]` — it causes fatal hydration mismatch errors. The layout defines fonts, `generateMetadata`, viewport/themeColor, the skip link, and the `GovernmentOrganization` JSON-LD script. It also renders the **shared page chrome** — `DemoBanner`, `Header`, `<main id="main">` and `Footer` — around `{children}`, so every page returns only its own content (the skip link targets `#main`).
 
 ### 3. Locale Redirect via `src/proxy.ts`
 
@@ -212,6 +222,8 @@ List pages (`/ita`, `/news`) filter via `searchParams` (`?category=…`) using p
 The header search box (client `SearchBox`) navigates to `/{lang}/ita?q=…` or `/{lang}/news?q=…`; the list pages also match `?q=…` case-insensitively against titles, document codes (`O33`), and category labels via `src/lib/search.ts`. A search query hides the category chips and shows a results banner with a clear-search action.
 
 The search box reads the URL `?q=` via `useSearchParams`, so it **shows the active query** (and re-syncs on submit, back/forward, filter chips, and language switches). It lives in `Header` wrapped in `<Suspense>` with a space-reserving fallback (per the Next 16 `useSearchParams` docs, so static routes stay prerendered); state is keyed by `pathname + ?q=` and resets via remount — no `setState` in effects or render. It also has a segmented documents/news toggle (replacing the old `<select>`), Esc-to-clear, and `enterKeyHint="search"` on mobile keyboards.
+
+**Navigation & URL centralization:** every link on the site is built from the single source **`src/lib/nav-url.ts`** — `NAV_PATHS` (home, eservices, ita, ita-portal, news, contact) + `navUrl()` for the main nav, and `siteUrl()`, `itaDocUrl()`, `newsItemUrl()`, `eserviceUrl()`, `policyUrl()` for detail/policy pages. Never hardcode `/${lang}/…` strings (the XML `sitemap.ts` and `seo.ts` use the same helpers). The link *structure* lives in **`src/lib/nav-link.ts`** — `NavLink`, `getNavLinks()`, `isNavLinkActive()` — shared by the desktop header, the mobile sheet, the bottom nav, the footer and the sitemap. The **ITA header item is a dropdown** (desktop: radix menu with hover/click/keyboard; mobile sheet: expandable disclosure) containing `/ita` (documents) and `/ita-portal` (portal); `isNavLinkActive` keeps the parent highlighted while any child route is active.
 
 ### 7. e-Services, accessibility & consent
 
@@ -237,7 +249,7 @@ For the e-Service module, Gov Web 3.0 features and the pre-paint init scripts, s
 - **Dark mode:** a navy-based `.dark` palette is defined in `globals.css`. The header **dark-mode toggle** (`ThemeToggle`) persists the choice to `localStorage` (`openita-theme`); an inline pre-paint script in the root layout applies the stored or system preference before first paint (no flash), and a `useSyncExternalStore` keeps multiple toggles in sync.
 - **Typography:** Noto Sans Thai for UI/body, Noto Serif Thai for display headings (`font-heading`), Geist Mono for code.
 - **Primitives:** shadcn v5 components in `src/components/ui/` (Button, Badge, Card, Tabs, Input, Sheet) with the `radix` base library.
-- **Responsive & adaptive:** mobile-first breakpoints across every section — the sticky header is a compact `h-14` row on phones with a dedicated search row below `lg`; the ITA dashboard tabs scroll horizontally on small screens (`snap-x`, scrollbar hidden via the `no-scrollbar` utility in `globals.css`); `/ita` archive rows stack their download button under the text on phones; long breadcrumb titles truncate below `sm` (`max-w-[13rem] truncate sm:max-w-none`); hero/section spacing tightens below `sm` (`py-16 sm:py-20 lg:py-24`, hero `gap-10 sm:gap-14`). A **mobile bottom nav** (`BottomNav`, mounted in the root layout) shows the main links below `lg` — fixed to the bottom with `pb-safe` for the home indicator, pathname-based active state, and the footer reserves its height (`pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))]`). A **floating action group** (`FloatingActions`, mounted in the layout) adds a persistent red "report misconduct" shortcut (→ `/ita/o39`, the whistleblowing-channels indicator) plus a scroll-to-top button that appears after ~300px — it clears the bottom nav on mobile via the same `env(safe-area-inset-bottom)` clearance, and honours `prefers-reduced-motion` for its smooth scroll. The **cookie-consent banner** floats above the bottom nav on phones with the same clearance. Touch targets follow the ~44px guideline (`h-10`/`size-10` search & icon buttons, `min-h-9` small buttons). A global `prefers-reduced-motion` block in `globals.css` neutralizes decorative transitions, hover lifts and smooth scrolling when the OS setting is on (WCAG 2.1 SC 2.3.3).
+- **Responsive & adaptive:** mobile-first breakpoints across every section — the sticky header is a compact `h-14` row on phones with a dedicated search row below `lg`; the ITA dashboard tabs scroll horizontally on small screens (`snap-x`, scrollbar hidden via the `no-scrollbar` utility in `globals.css`); `/ita` archive rows stack their download button under the text on phones; long breadcrumb titles truncate below `sm` (`max-w-[13rem] truncate sm:max-w-none`); hero/section spacing tightens below `sm` (`py-16 sm:py-20 lg:py-24`, hero `gap-10 sm:gap-14`). A **mobile bottom nav** (`BottomNav`, mounted in the root layout) shows the main links below `lg` — fixed to the bottom with `pb-safe` for the home indicator, pathname-based active state, and the footer reserves its height (`pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))]`). A **floating action group** (`FloatingActions`, mounted in the layout) adds a persistent red "report" shortcut (→ `/eservices/requests-complaints`, the General Requests & Complaints e-Service) plus a scroll-to-top button that appears after ~300px — it clears the bottom nav on mobile via the same `env(safe-area-inset-bottom)` clearance, and honours `prefers-reduced-motion` for its smooth scroll. The **cookie-consent banner** floats above the bottom nav on phones with the same clearance. Touch targets follow the ~44px guideline (`h-10`/`size-10` search & icon buttons, `min-h-9` small buttons). A global `prefers-reduced-motion` block in `globals.css` neutralizes decorative transitions, hover lifts and smooth scrolling when the OS setting is on (WCAG 2.1 SC 2.3.3).
 
 ---
 
@@ -290,9 +302,34 @@ export interface ArchiveReport {
   publishDate: string;    // ISO YYYY-MM-DD
   score: number;          // 0–100 transparency score for that year
 }
+
+export interface ProcurementNotice {
+  id: string;
+  title: LocalizedText;
+  refNo: LocalizedText;   // announcement reference, e.g. "ฉ. 12/2569"
+  method: LocalizedText;  // e.g. "ประกวดราคาอิเล็กทรอนิกส์ (e-bidding)"
+  department: LocalizedText; // owning division
+  budget: LocalizedText;  // approved budget
+  description: LocalizedText; // detail-page introduction (paragraphs split on blank lines)
+  publishDate: string;    // ISO YYYY-MM-DD
+  deadline?: string;      // bid submission deadline (optional)
+  fileUrl: string;
+  fileSize: string;
+}
+
+export interface JobOpening {
+  id: string;
+  title: LocalizedText;
+  department: LocalizedText;
+  type: LocalizedText;    // employment type, e.g. "พนักงานจ้างตามภารกิจ"
+  publishDate: string;    // ISO YYYY-MM-DD
+  deadline: string;       // application deadline
+  fileUrl?: string;
+  fileSize?: string;
+}
 ```
 
-`NewsItem.body` holds the full bilingual article text — the `/news/[id]` page splits it on blank lines into paragraphs (and feeds the `NewsArticle` JSON-LD), while `excerpt` is shown on list cards and the homepage. Detail pages cross-link content: `/ita/[code]` shows related news and `/news/[id]` shows related documents (matched via a document-category ↔ news-category map in `data-service.ts`). The `/ita` page renders an **archive section** of `ArchiveReport`s (annual ITA assessment reports, newest fiscal year first, direct PDF downloads). Also defined: `ItaIndicator` (code, title, group, status, score), `ItaStatus`, `ItaGroup`, `OrgStats`.
+`NewsItem.body` holds the full bilingual article text — the `/news/[id]` page splits it on blank lines into paragraphs (and feeds the `NewsArticle` JSON-LD), while `excerpt` is shown on list cards and the homepage. Detail pages cross-link content: `/ita/[code]` shows related news and `/news/[id]` shows related documents (matched via a document-category ↔ news-category map in `data-service.ts`). The `/ita` page renders an **archive section** of `ArchiveReport`s (annual ITA assessment reports, newest fiscal year first, direct PDF downloads). Also defined: `ItaIndicator` (code, title, group, status, score), `ItaStatus`, `ItaGroup`, `OrgStats`, `ProcurementNotice` and `JobOpening`. **Job announcements (`ประกาศรับสมัครงาน`) are `NewsItem`s under the `ประชาสัมพันธ์` category** — they appear at `/news?category=ประชาสัมพันธ์` with a downloadable PDF (`fileUrl`/`fileSize`) on the detail page, and the homepage jobs panel in `HomeAnnouncements` derives from the same items via `getJobOpenings()` in `data-service.ts`. The `/e-gp` hub + detail pages are fed by `getProcurementNotices()` / `getProcurementNoticeById()` / `getRelatedProcurementNotices()`.
 
 **e-Services** follow the LAO e-Service menu structure (Citizen / Business / Tracking & Support):
 
@@ -331,7 +368,7 @@ With `SITE_CONFIG.isDemoMode = true` the site renders the bundled mock dataset a
 ## 🗓️ Roadmap
 
 - Real **ThaID** (national digital ID) OAuth integration (Better Auth plan in `AUTH.md`)
-- Procurement hub & bidding details page (e-GP)
+- e-GP integration with the real national system (the announcement hub + detail pages already ship in demo mode)
 - Complaints / whistleblowing channel
 - Open government data (open data portal / API) integration
 - Server-side session handling & timed forms (adjustable timing) if interactive services are added

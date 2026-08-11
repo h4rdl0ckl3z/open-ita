@@ -6,6 +6,7 @@ import { Search, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { navUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -74,7 +75,7 @@ function SearchBoxInner({
     event.preventDefault();
     const q = query.trim();
     if (!q) return;
-    router.push(`/${lang}/${target}?q=${encodeURIComponent(q)}`);
+    router.push(`${navUrl(target, lang)}?q=${encodeURIComponent(q)}`);
   }
 
   function handleClear() {
@@ -82,7 +83,7 @@ function SearchBoxInner({
     // it — otherwise the results stay filtered with no visible query. When the
     // box holds only a draft (no URL query), just reset the draft in place.
     if (initialQuery !== "") {
-      router.push(`/${lang}/${target}`);
+      router.push(navUrl(target, lang));
       return;
     }
     setQuery("");

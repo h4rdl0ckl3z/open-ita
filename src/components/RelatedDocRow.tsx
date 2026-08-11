@@ -3,13 +3,14 @@ import { ChevronRight } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { itaCodeSlug } from "@/lib/categories";
+import { itaDocUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { ItaDocument } from "@/types/open-ita";
 
 export function RelatedDocRow({ doc, lang }: { doc: ItaDocument; lang: Locale }) {
   return (
     <Link
-      href={`/${lang}/ita/${itaCodeSlug(doc.itaCode)}`}
+      href={itaDocUrl(lang, itaCodeSlug(doc.itaCode))}
       className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:border-primary/30 hover:shadow-sm"
     >
       <Badge

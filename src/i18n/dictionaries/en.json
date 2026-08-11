@@ -15,9 +15,11 @@
   "nav": {
     "home": "Home",
     "eservices": "e-Services",
-    "ita": "ITA Data",
-    "documents": "Documents",
+    "ita": "ITA",
+    "itaDocuments": "ITA Documents",
+    "itaPortal": "ITA Portal",
     "news": "News",
+    "egp": "e-GP",
     "contact": "Contact",
     "main": "Main menu",
     "menu": "Open menu",
@@ -80,7 +82,7 @@
         "title": "ITA report FY 2026 published",
         "desc": "The full Integrity and Transparency Assessment report and all O1–O41 disclosures are now available for download.",
         "cta": "Browse ITA data",
-        "href": "/ita"
+        "href": "/ita-portal"
       },
       {
         "tag": "News",
@@ -253,7 +255,8 @@
     "main": "Main pages",
     "documents": "Documents",
     "news": "News & announcements",
-    "legal": "Policies"
+    "legal": "Policies",
+    "egp": "Procurement announcements"
   },
   "fab": {
     "report": "File a complaint",
@@ -343,6 +346,34 @@
       "emptyHint": "Try clearing the filters or changing your search."
     }
   },
+  "itaPortal": {
+    "title": "ITA Transparency Portal",
+    "subtitle": "The organisation's transparency hub — assessment scores, document categories, disclosure progress across all O1–O41 indicators, and our working process."
+  },
+  "egp": {
+    "eyebrow": "Procurement (e-GP)",
+    "title": "Procurement announcements",
+    "subtitle": "All procurement announcements under the e-GP system — project details, approved budgets and bid deadlines.",
+    "count": "notices",
+    "about": {
+      "title": "What is e-GP?",
+      "badge": "B2G — Business to Government",
+      "desc": "e-GP (Electronic Government Procurement) is a specialized system for government agencies and the business sector or suppliers (B2G). It is used to prepare purchase requisitions, publish procurement and award announcements, and manage contracts."
+    },
+    "method": "Method",
+    "department": "Owning division",
+    "budget": "Budget",
+    "published": "Published",
+    "deadline": "Bid deadline",
+    "download": "Download notice",
+    "viewDetail": "View details",
+    "back": "Back to all notices",
+    "details": "Notice details",
+    "other": "Other notices",
+    "noDeadline": "Not specified",
+    "empty": "No procurement announcements right now",
+    "emptyHint": "Check back later, or follow announcements directly on the e-GP system."
+  },
   "documents": {
     "eyebrow": "Disclosed documents",
     "title": "Latest documents",
@@ -359,6 +390,28 @@
     "subtitle": "Follow the activities, projects and key announcements of Thung Suk TSAO here.",
     "viewAll": "View all news",
     "readMore": "Read more"
+  },
+  "notices": {
+    "eyebrow": "Announcements",
+    "title": "Procurement & job openings",
+    "subtitle": "Follow public procurement notices under the e-GP system and current job vacancies, with downloadable announcements.",
+    "egp": {
+      "title": "Procurement announcements (e-GP)",
+      "viewAll": "View all notices",
+      "refNo": "Notice number",
+      "published": "Published",
+      "deadline": "Bid deadline",
+      "download": "Download notice"
+    },
+    "jobs": {
+      "title": "Job openings",
+      "viewAll": "View all postings",
+      "department": "Division",
+      "type": "Type",
+      "published": "Published",
+      "applyBy": "Apply by",
+      "download": "Download posting"
+    }
   },
   "newsPage": {
     "all": "All",
@@ -379,6 +432,8 @@
     "category": "Category",
     "related": "Related news",
     "relatedDocs": "Related documents",
+    "attachment": "Attachment",
+    "attachmentDownload": "Download attachment",
     "notFoundTitle": "News not found"
   },
   "process": {

@@ -2,19 +2,14 @@ import Link from "next/link";
 import { FileQuestion, Home } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { DemoBanner } from "@/components/DemoBanner";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
 import { getDictionary, getLocale } from "@/i18n/request";
+import { navUrl } from "@/lib/nav-url";
 
 export default async function NotFound() {
   const [dict, lang] = await Promise.all([getDictionary(), getLocale()]);
 
   return (
-    <>
-      <DemoBanner dict={dict} />
-      <Header dict={dict} lang={lang} />
-      <main id="main" className="flex flex-1 flex-col items-center justify-center bg-background px-4 py-24">
+    <div className="flex h-full min-h-[70vh] flex-col items-center justify-center bg-background px-4 py-24">
         <span className="inline-flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <FileQuestion className="size-8" aria-hidden />
         </span>
@@ -28,13 +23,11 @@ export default async function NotFound() {
           {dict.common.notFoundDesc}
         </p>
         <Button asChild className="mt-8">
-          <Link href={`/${lang}#top`}>
+          <Link href={navUrl("home", lang)}>
             <Home data-icon="inline-start" aria-hidden />
             {dict.nav.home}
           </Link>
         </Button>
-      </main>
-      <Footer dict={dict} lang={lang} />
-    </>
+    </div>
   );
 }

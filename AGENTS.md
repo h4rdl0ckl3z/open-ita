@@ -17,7 +17,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## 1. Context & Objectives
 
 * **Project:** OpenITA (Community Edition) — a bilingual (Thai/English) transparency portal for Thai local government agencies, structured around the NACC Integrity and Transparency Assessment (ITA, indicators O1–O41).
-* **Current scope:** a statically-generated localized portal (`/th`, `/en`) with a homepage, an ITA documents hub (`/ita` + `/ita/[code]`), a news section (`/news` + `/news/[id]`), an **e-Services module** (`/eservices` + `/eservices/[slug]`), policy pages (`/privacy`, `/terms`, `/cookies`) and an HTML sitemap page (`/sitemap`), a localized 404, Gov Web 3.0 compliance (security headers, PDPA cookie consent, accessibility controls), and built-in SEO.
+* **Current scope:** a statically-generated localized portal (`/th`, `/en`) with a homepage (Gov Web 3.0 Standard Homepage Architecture: hero/first-fold promo carousel + e-Services quick access, main-content news, **e-GP procurement announcements and job openings**), an **ITA transparency portal** (`/ita-portal`), an ITA documents hub (`/ita` + `/ita/[code]`), a news section (`/news` + `/news/[id]`), an **e-Services module** (`/eservices` + `/eservices/[slug]`) with an **e-GP procurement hub** (`/e-gp` + `/e-gp/[id]`), policy pages (`/privacy`, `/terms`, `/cookies`) and an HTML sitemap page (`/sitemap`), a localized 404, Gov Web 3.0 compliance (security headers, PDPA cookie consent, accessibility controls), and built-in SEO.
 * **ITA 41 coverage:** the mock dataset must always include **all 41 indicators (O1–O41)** — one `ItaIndicator` (dashboard) **and** one `ItaDocument` per code across the four groups (`basic` O1–O9, `procurement` O10–O17, `hr` O18–O26, `integrity` O27–O41). When editing `mock-data.ts`, keep every O-code present in both arrays and add the matching placeholder PDF under `public/downloads/` (copy an existing one) — the `/ita` list, homepage dashboard counts, `getCategoryCounts`, the sitemap and the SSG detail pages all derive from these arrays.
 * **Stack:** Next.js 16.3 (App Router, Turbopack), React 19, TypeScript (strict), Tailwind CSS v4, Shadcn UI v5 (`radix` base, Nova preset), Lucide React.
 
@@ -56,6 +56,7 @@ export async function getDictionary() {
 
 * `<html>` and `<body>` exist **only** in `src/app/[lang]/layout.tsx`.
 * ❌ Never create a root `src/app/layout.tsx` outside `[lang]` — fatal hydration mismatch.
+* The layout also renders the **shared page chrome** — `DemoBanner`, `Header`, `<main id="main" className="flex-1">` and `Footer` — around `{children}`. Pages return only their own content (the skip link targets `#main`). Keep the chrome here when adding new pages — do not re-mount it per page.
 
 ### 3.3 Locale redirect via `src/proxy.ts` (not middleware)
 
@@ -78,15 +79,17 @@ export async function getDictionary() {
 * Filter chips are rendered by the shared server component **`FilterChips`** (`src/components/FilterChips.tsx`) — props `items: { label, href, count, active }[]`, `ariaLabel`, optional `className`; the active chip carries `aria-current="page"`. **`ItaFilterChips`** wraps it with the ITA category order + localized labels/counts; the news page passes data-driven categories directly. Reuse `FilterChips` for any new filter UI — do not hand-roll chip markup.
 * The header **`SearchBox`** (`'use client'`, in `src/components/SearchBox.tsx`) navigates to `/{lang}/ita?q=…` or `/{lang}/news?q=…`. Both list pages match `?q=…` case-insensitively against titles, document codes (`O33`) and category labels via `src/lib/search.ts` (`matchesQuery`). A query hides the category chips and shows a search-results banner with a clear action.
 * `SearchBox` reads the URL query via **`useSearchParams`** — it must stay wrapped in a `<Suspense>` boundary (with a space-reserving fallback) wherever it is rendered, or static routes bail out of prerendering. State (query + target) is keyed by `pathname + ?q=` on an inner component and resets by **remount** — never sync URL→state with `setState` in effects or during render (fails the `react-hooks/set-state-*` lint rules). It uses a segmented documents/news toggle (`aria-pressed`), Esc-to-clear, and `enterKeyHint="search"`; the `×` button also drops an active `?q=` from the URL. The Header renders **two** instances: a desktop pill (`hidden w-64 lg:flex xl:w-80`) and a full-width mobile row (`lg:hidden`) — both inside their own Suspense boundary.
-* **Active nav states:** desktop nav (**`HeaderNav`**, `'use client'`, `src/components/HeaderNav.tsx`), the mobile sheet and the bottom nav all share **`isNavLinkActive()`** in `src/lib/nav.ts` (exact path or child path; home link matches only the exact locale root; `#` anchors never highlight) and set `aria-current="page"` on the active link. Reuse it for any new nav — do not hand-roll pathname matching.
-* Mobile: the sheet lives in the client `src/components/HeaderSheet.tsx` (so it can close after `router.push`); keep it client — the header itself stays a server component. The homepage ITA dashboard (`ItaDashboard`) is also `'use client'` with its own **client-side status filter + indicator search** (see §5).
+* **Navigation & URL centralization:** all links are built from the single source **`src/lib/nav-url.ts`** — `NAV_PATHS` (`home`, `eservices`, `ita`, `itaPortal`, `news`, `contact`) + `navUrl(key, lang)`, plus `siteUrl()`, `itaDocUrl()`, `newsItemUrl()`, `eserviceUrl()` and `policyUrl()` for detail/policy pages. ❌ Never hardcode `/${lang}/…` strings in components or pages — the XML `sitemap.ts` and `seo.ts` (canonical/JSON-LD) use the same helpers. The link *structure* lives in **`src/lib/nav-link.ts`** — `NavLink`, `getNavLinks()`, `isNavLinkActive()` — shared by the desktop header, the mobile sheet, the bottom nav, the footer and the sitemap.
+* **ITA header dropdown:** the ITA nav entry carries `children` (`/ita` documents + `/ita-portal` portal). Desktop **`HeaderNav`** renders it as a radix `DropdownMenu` (click to open, Esc/outside click to close, arrow keys to navigate, `sideOffset={0}` so the menu stays flush with the trigger); the mobile sheet renders it as an expandable disclosure; `BottomNav` and `Footer` flatten the children; the sitemap lists both entries. Keep at least the two ITA entries in sync with `NAV_PATHS`.
+* **Active nav states:** desktop nav (**`HeaderNav`**, `'use client'`, `src/components/HeaderNav.tsx`), the mobile sheet and the bottom nav all share **`isNavLinkActive()`** in `src/lib/nav-link.ts` (exact path or child path; home link matches only the exact locale root; `#` anchors never highlight; a parent with `children` highlights when any child route is active, so ITA stays lit on `/ita`, `/ita/o33` and `/ita-portal`) and set `aria-current="page"` on the active link. Reuse it for any new nav — do not hand-roll pathname matching.
+* Mobile: the sheet lives in the client `src/components/HeaderSheet.tsx` (so it can close after `router.push`); keep it client — the header itself stays a server component. The ITA portal dashboard (`ItaDashboard`) is also `'use client'` with its own **client-side status filter + indicator search** (see §5).
 
 ### 3.7 SEO
 
 * Every page exports `generateMetadata` built through **`src/lib/seo.ts`** `buildMetadata()` — sets canonical URL, hreflang alternates (`th`/`en`/`x-default`), Open Graph and Twitter cards.
 * The canonical origin is `SITE_CONFIG.siteUrl` (placeholder — change before deploying).
 * JSON-LD: `GovernmentOrganization` lives in the root layout; `NewsArticle` on news detail pages.
-* `src/app/sitemap.ts` lists **all** static URLs (including every e-Service detail page and the policy pages) — add new routes there. `src/app/robots.ts` references it.
+* `src/app/sitemap.ts` lists **all** static URLs (including every e-Service detail page, the e-GP hub + every notice, and the policy pages) — add new routes there. `src/app/robots.ts` references it.
 * When adding public assets, keep the `src/proxy.ts` matcher exclusion list in sync (it must exclude `xml` so `sitemap.xml` is served directly).
 * Regenerate `public/og-image.png` with `node scripts/generate-og-image.mjs` if the brand changes.
 
@@ -98,12 +101,14 @@ export async function getDictionary() {
 * **`ThaIdButton`** (`src/components/eservices/ThaIdButton.tsx`) is a **demo placeholder** for national digital ID SSO (e-Service guideline #4) — it toggles an explanatory notice. The real ThaID OAuth flow is not implemented; see `AUTH.md` for the planned Better Auth architecture.
 * Service UI strings (status labels, `sso`, etc.) live in the `eservices` dictionary block — add to **both** `th.json` and `en.json`.
 * The homepage renders the e-Services quick-access grid (`EServicesPreview`) directly under the hero to keep services above the fold (e-Service Design Guideline #1).
+* **e-GP procurement hub:** `/e-gp` lists all `ProcurementNotice`s (newest first) and `/e-gp/[id]` is the notice detail page. Data only via `getProcurementNotices()` / `getProcurementNoticeById()` / `getRelatedProcurementNotices()`; URLs via `egpUrl()` / `egpNoticeUrl()` in `nav-url.ts`. The homepage announcements band links here (its “view all” action and per-notice titles). Keep mock notices — and their placeholder PDFs in `public/downloads/` — in sync.
+* **Job announcements** (`ประกาศรับสมัครงาน`) are `NewsItem`s in the `ประชาสัมพันธ์` category — they appear at `/news?category=ประชาสัมพันธ์` (list + detail pages, with a downloadable PDF via `fileUrl`/`fileSize` on the detail page), and the homepage jobs panel derives from the same items through `getJobOpenings()` — never a separate dataset. Keep their `job-*.pdf` placeholders in `public/downloads/` in sync with the news items.
 
 ### 3.9 Gov Web 3.0: security headers & policy pages
 
 * `next.config.ts` ships `headers()` with Gov Web 3.0 security headers (HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`). Keep them when touching the config; only add new headers if you understand the trade-offs.
 * Legal pages (`/privacy`, `/terms`, `/cookies`) are dictionary-driven and share the server shell **`PolicyPage`** (`src/components/PolicyPage.tsx`) — props: `crumbs`, `eyebrow`, `title`, `subtitle`, `intro?`, `sections: { title, body, bullets? }[]`. Do not hand-roll a separate layout for each policy page.
-* The `/sitemap` page (`src/app/[lang]/sitemap/page.tsx`) renders a human-readable HTML sitemap from `getNavLinks` + the data layer — don't confuse it with `src/app/sitemap.ts` (the XML route). Keep both in sync with new routes.
+* The `/sitemap` page (`src/app/[lang]/sitemap/page.tsx`) renders a human-readable HTML sitemap from `getNavLinks()` (`src/lib/nav-link.ts`) + the data layer — don't confuse it with `src/app/sitemap.ts` (the XML route). Keep both in sync with new routes.
 * Footer policy links come from the `footer` dictionary block (`sitemap`, `privacy`, `terms`, `cookies`).
 
 ### 3.10 Accessibility & cookie consent (pre-paint init scripts)
@@ -118,9 +123,11 @@ export async function getDictionary() {
 src/
 ├── app/
 │   ├── [lang]/
-│   │   ├── layout.tsx     # ONLY root layout (<html>, <body>, fonts, metadata, org JSON-LD, theme/a11y/consent init scripts)
-│   │   ├── page.tsx       # Homepage composition (hero → EServicesPreview → PromoBanner → …)
+│   │   ├── layout.tsx     # ONLY root layout — <html>, <body>, fonts, metadata, org JSON-LD, theme/a11y/consent init scripts + shared page chrome (DemoBanner, Header, <main>, Footer)
+│   │   ├── page.tsx       # Homepage per Standard Homepage Architecture (PromoBanner → EServicesPreview → ItaNews → HomeAnnouncements → ItaCta)
 │   │   ├── not-found.tsx  # Localized 404
+│   │   ├── ita-portal/
+│   │   │   └── page.tsx   # ITA transparency portal (hero score, quick access, 41-indicator dashboard, documents, process)
 │   │   ├── ita/
 │   │   │   ├── page.tsx        # ITA documents hub (category filters)
 │   │   │   └── [code]/page.tsx # Document detail + related docs
@@ -129,6 +136,8 @@ src/
 │   │   │   └── [id]/page.tsx   # News article + NewsArticle JSON-LD
 │   │   ├── eservices/
 │   │   │   ├── page.tsx        # e-Services hub (LAO menu groups: citizen/business/tracking)
+│   │   │   ├── e-gp/page.tsx        # e-GP procurement announcements hub
+│   │   │   ├── e-gp/[id]/page.tsx   # e-GP notice detail (meta sidebar, PDF, other notices)
 │   │   │   └── [slug]/page.tsx # Service guide: steps, prerequisites, fees, ThaID button
 │   │   ├── privacy/
 │   │   │   └── page.tsx        # Privacy policy (PolicyPage shell)
@@ -155,10 +164,11 @@ src/
 │   ├── FilterChips.tsx    # Generic URL-driven filter chip row (server)
 │   ├── FloatingActions.tsx # Floating buttons: report shortcut (→ /eservices/requests-complaints) + scroll-to-top (client)
 │   ├── Footer.tsx         # Navy footer + utility bar + stats strip + social + map (server)
+│   ├── HomeAnnouncements.tsx # Homepage e-GP + job openings band (Main Content; two panels)
 │   ├── Header.tsx         # Two-tier sticky header: utility bar (lg+) + brand/nav/search + mobile search row (server)
 │   ├── HeaderNav.tsx      # Desktop nav (lg+; 'use client', active state via isNavLinkActive)
 │   ├── HeaderSheet.tsx    # Client mobile sheet (menu; closes on navigate)
-│   ├── Ita*.tsx           # Homepage sections — incl. ItaDashboard ('use client' status filter + search)
+│   ├── Ita*.tsx           # ITA portal sections (ItaHero, ItaQuickAccess, ItaDashboard ['use client' status filter + search], ItaDocuments, ItaProcess) + homepage ItaNews/ItaCta
 │   ├── InlineScript.tsx   # Client pre-paint script helper (avoids React script-tag warning)
 │   ├── ItaFilterChips.tsx # ITA category chips (built on FilterChips)
 │   ├── LanguageSwitcher.tsx # TH/EN toggle ('use client'; `variant="navy"` for footer)
@@ -182,6 +192,8 @@ src/
 │   ├── data-service.ts    # Data layer with DB/mock fallback
 │   ├── eservices.ts       # EServiceCategory order, guard, localized labels
 │   ├── format.ts          # formatDate() — Buddhist Era for Thai
+│   ├── nav-link.ts        # NavLink, getNavLinks(), isNavLinkActive() — shared nav structure & active states
+│   ├── nav-url.ts         # NAV_PATHS + navUrl()/siteUrl()/itaDocUrl()/newsItemUrl()/eserviceUrl()/egpUrl()/egpNoticeUrl()/policyUrl() — single source of every site URL
 │   ├── search.ts          # matchesQuery()/normalizeSearch() — shared ?q= matching
 │   ├── seo.ts             # buildMetadata(), orgJsonLd(), newsArticleJsonLd()
 │   ├── theme.ts           # Theme storage key + pre-paint init script (shared server/client)
@@ -202,7 +214,7 @@ scripts/
 * Fonts: Noto Sans Thai (body), Noto Serif Thai (headings via `font-heading`), Geist Mono — all defined in the root layout.
 * Prefer shadcn v5 primitives (`@/components/ui/*`) + Lucide icons (`lucide-react`).
 * **Responsive & adaptive:** build mobile-first with Tailwind breakpoints. Conventions: the **two-tier header** stacks as `h-11` utility bar (lg+, a11y/theme/language) + `h-14`/`h-16` main bar + a full-width search row on mobile (`lg:hidden`) — anchored sections use `scroll-mt-28` so nav/hero anchors clear the taller sticky header (update it if the header height changes); horizontally-scrollable tab lists use `no-scrollbar snap-x` with `snap-start` triggers (the `no-scrollbar` utility is defined in `globals.css`); rows with a trailing action (e.g. the `/ita` archive rows) stack on phones (`flex-col sm:flex-row`, button `w-full sm:w-auto`); long breadcrumb titles truncate below `sm` (`max-w-[13rem] truncate sm:max-w-none`); section padding is `py-16 sm:py-20 lg:py-24`. The **mobile bottom nav** (`src/components/BottomNav.tsx`) is mounted once in the root layout — it's `fixed bottom-0 z-40 lg:hidden`, reuses `getNavLinks`, marks the active route with `aria-current="page"` via `isNavLinkActive` (exact/child path matching for `/ita` and `/news`; only the exact home route for the home link), and uses `pb-safe` for the home indicator. Any fixed footer UI must reserve space: the `Footer` keeps `pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0` so the bar never covers the copyright row — keep this in sync if the bar's height changes. The **floating action group** (`src/components/FloatingActions.tsx`, mounted in the layout) is `z-40` and uses `bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:bottom-6` so it clears the bottom nav on mobile; its scroll-to-top button appears via a scroll listener (call `setState` only inside the listener callback, never in the effect body — `react-hooks/set-state-in-effect`) and its `window.scrollTo` respects `prefers-reduced-motion`. If you add or move fixed bottom-right UI, keep the clearance values consistent with `BottomNav`/`Footer`. The global `prefers-reduced-motion` block in `globals.css` disables transitions and smooth scrolling for reduced-motion users — account for it when adding new animations (don't rely on `scroll-behavior` or long `transition-duration`s).
-* **Homepage ITA dashboard (`ItaDashboard`, `'use client'`):** a status filter (`aria-pressed` chips) + live indicator search filter the 41-indicator grid on the homepage (no URL sync — this is an in-page convenience; the `/ita` hub keeps URL-driven `?category=`). Progress bars use the disclosure score via `scoreBarClass()` (green ≥80, gold ≥60, amber below). Summary cards render counts with a share-of-total mini progress bar (`role="progressbar"`).
+* **ITA portal dashboard (`ItaDashboard`, `'use client'`, composed on `/ita-portal`):** a status filter (`aria-pressed` chips) + live indicator search filter the 41-indicator grid (no URL sync — this is an in-page convenience; the `/ita` hub keeps URL-driven `?category=`). Progress bars use the disclosure score via `scoreBarClass()` (green ≥80, gold ≥60, amber below). Summary cards render counts with a share-of-total mini progress bar (`role="progressbar"`).
 * **Dark mode:** the `.dark` class on `<html>` activates the navy palette (`@custom-variant dark`). The root layout renders the **pre-paint init script** (`src/lib/theme.ts` `themeInitScript`) in `<head>` via the **`InlineScript`** client component (`src/components/InlineScript.tsx`) and sets `suppressHydrationWarning` on `<html>` — keep both when touching the layout. ❌ Never render a raw `<script dangerouslySetInnerHTML>` in a component: React warns "Encountered a script tag while rendering React component" in dev. `InlineScript` renders `type="text/javascript"` on the server (executes during HTML parse) and `type="text/plain"` on the client (inert, no warning). `ThemeToggle` persists to `localStorage` under `THEME_STORAGE_KEY` and reads the class via `useSyncExternalStore` (icons are CSS-switched with `dark:hidden`/`hidden dark:block` — no state-dependent icon rendering). Do not switch to `useState`-in-`useEffect` syncing (fails the `react-hooks/set-state-in-effect` lint rule).
 * **Accessibility controls (Gov Web 3.0):** `AccessibilityControls` (header utility bar `lg+`, footer utility bar, mobile sheet) offers text size A−/A/A+ (`data-font-scale` on `<html>`; the rem-based rules in `globals.css` rescale all text) and a high-contrast toggle (`.high-contrast` overrides deepen muted text and brighten low-opacity white text on navy). On the navy footer pass `variant="navy"` so the idle buttons stay readable on dark. Preferences persist under `A11Y_STORAGE_KEY` and apply pre-paint. Touch targets follow the ~44px guideline — the search box and icon buttons are `h-10`/`size-10`, small buttons use `min-h-9`; keep new interactive controls in that range.
 * **Cookie consent (PDPA):** the banner (`CookieConsent`, mounted in the root layout) floats above the bottom nav on mobile (`bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 lg:max-w-2xl`) — keep the clearance consistent with `BottomNav`/`FloatingActions`. The homepage **promo carousel** (`PromoBanner`) auto-rotates with explicit Play/Pause controls and disables auto-play for `prefers-reduced-motion` users (WCAG 2.1 SC 2.3.3), pausing on hover/focus.
@@ -235,6 +247,13 @@ export interface NewsItem {
   body: LocalizedText;    // paragraphs separated by blank lines
   category: LocalizedText;
   publishDate: string;
+  fileUrl?: string;       // optional downloadable attachment (e.g. job posting PDF)
+  fileSize?: string;
+  jobMeta?: {             // present ⇒ this item is a job announcement
+    department: LocalizedText;
+    type: LocalizedText;  // employment type, e.g. "พนักงานจ้างตามภารกิจ"
+    deadline: string;     // ISO YYYY-MM-DD
+  };
 }
 
 export interface ArchiveReport {

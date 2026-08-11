@@ -13,6 +13,7 @@ import {
   mockEServices,
   mockIndicators,
   mockNews,
+  mockProcurementNotices,
   mockStats,
 } from "@/data/mock-data";
 import type {
@@ -22,8 +23,10 @@ import type {
   ItaCategory,
   ItaDocument,
   ItaIndicator,
+  JobOpening,
   NewsItem,
   OrgStats,
+  ProcurementNotice,
 } from "@/types/open-ita";
 
 const IS_DEMO_MODE = SITE_CONFIG.isDemoMode;
@@ -68,6 +71,66 @@ export async function getNews(): Promise<NewsItem[]> {
 export async function getNewsById(id: string): Promise<NewsItem | undefined> {
   const news = await getNews();
   return news.find((item) => item.id === id);
+}
+
+/** Public procurement (e-GP) announcements — homepage Main Content + /e-gp hub, newest first. */
+export async function getProcurementNotices(
+  limit?: number,
+): Promise<ProcurementNotice[]> {
+  if (IS_DEMO_MODE) {
+    const sorted = [...mockProcurementNotices].sort((a, b) =>
+      b.publishDate.localeCompare(a.publishDate),
+    );
+    return limit ? sorted.slice(0, limit) : sorted;
+  }
+  // TODO: replace with a real query (database / API) when available.
+  return [];
+}
+
+/** Single procurement notice for the /e-gp/[id] detail page. */
+export async function getProcurementNoticeById(
+  id: string,
+): Promise<ProcurementNotice | undefined> {
+  const notices = await getProcurementNotices();
+  return notices.find((notice) => notice.id === id);
+}
+
+/** Other procurement notices, newest first (detail-page “other notices”). */
+export async function getRelatedProcurementNotices(
+  notice: ProcurementNotice,
+  limit = 3,
+): Promise<ProcurementNotice[]> {
+  const notices = await getProcurementNotices();
+  return notices
+    .filter((candidate) => candidate.id !== notice.id)
+    .slice(0, limit);
+}
+
+/**
+ * Job vacancies for the homepage Main Content. Job announcements are
+ * NewsItems under the ประชาสัมพันธ์ category (so they also appear at
+ * /news?category=ประชาสัมพันธ์); the panel view is derived from them to
+ * keep both surfaces in sync.
+ */
+export async function getJobOpenings(limit = 4): Promise<JobOpening[]> {
+  const news = await getNews();
+  return news
+    .filter(
+      (item): item is NewsItem & { jobMeta: NonNullable<NewsItem["jobMeta"]> } =>
+        Boolean(item.jobMeta),
+    )
+    .sort((a, b) => b.publishDate.localeCompare(a.publishDate))
+    .slice(0, limit)
+    .map((item) => ({
+      id: item.id,
+      title: item.title,
+      department: item.jobMeta.department,
+      type: item.jobMeta.type,
+      publishDate: item.publishDate,
+      deadline: item.jobMeta.deadline,
+      fileUrl: item.fileUrl,
+      fileSize: item.fileSize,
+    }));
 }
 
 export async function getRelatedNews(

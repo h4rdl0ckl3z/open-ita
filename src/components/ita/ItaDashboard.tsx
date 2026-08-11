@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { itaCodeSlug } from "@/lib/categories";
+import { itaDocUrl, navUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
 import type { ItaGroup, ItaIndicator, ItaStatus } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
@@ -58,7 +59,7 @@ export function ItaDashboard({
     pending: dict.ita.pending,
   };
 
-  // ── Client-side filter + search (stays on the homepage) ────────────────
+  // ── Client-side filter + search (lives on the /ita-portal page) ────────
   const [statusFilter, setStatusFilter] = useState<ItaStatus | "all">("all");
   const [query, setQuery] = useState("");
 
@@ -139,7 +140,7 @@ export function ItaDashboard({
             </p>
           </div>
           <Button asChild variant="outline" className="w-fit shrink-0">
-            <Link href={`/${lang}/ita`}>
+            <Link href={navUrl("ita", lang)}>
               <FileDown data-icon="inline-start" aria-hidden />
               {dict.ita.cta}
             </Link>
@@ -341,7 +342,7 @@ function IndicatorCard({
 }) {
   return (
     <Link
-      href={`/${lang}/ita/${itaCodeSlug(indicator.code)}`}
+      href={itaDocUrl(lang, itaCodeSlug(indicator.code))}
       className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card p-5 shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10"
     >
       {/* Gold accent line on hover — matches the e-Service cards */}

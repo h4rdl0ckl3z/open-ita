@@ -11,6 +11,7 @@ import type {
   ItaIndicator,
   NewsItem,
   OrgStats,
+  ProcurementNotice,
 } from "@/types/open-ita";
 
 export const mockDocuments: ItaDocument[] = [
@@ -555,7 +556,198 @@ export const mockNews: NewsItem[] = [
     category: { th: "กิจกรรม", en: "Events" },
     publishDate: "2026-06-05",
   },
+  // Job announcements (ประกาศรับสมัครงาน) — NewsItems under the
+  // ประชาสัมพันธ์ category so they appear at /news?category=ประชาสัมพันธ์.
+  // The homepage jobs panel derives from these via getJobOpenings(); keep
+  // their job-*.pdf placeholders in public/downloads/ in sync.
+  {
+    id: "news-06",
+    title: {
+      th: "ประกาศรับสมัครงาน นักวิชาการเงินและบัญชีปฏิบัติการ",
+      en: "Job announcement: Accountant (professional level)",
+    },
+    excerpt: {
+      th: "กองคลัง ประกาศรับสมัครบุคคลเพื่อจัดจ้างเป็นพนักงานจ้างตามภารกิจ ตำแหน่งนักวิชาการเงินและบัญชีปฏิบัติการ ยื่นใบสมัครได้ถึงวันที่ 28 สิงหาคม 2569",
+      en: "The Finance Division invites applications for a mission-based contract Accountant (professional level). Applications close 28 August 2026.",
+    },
+    body: {
+      th: "องค์การบริหารส่วนตำบลทุ่งสุข มีความประสงค์จะรับสมัครบุคคลเพื่อจัดจ้างเป็นพนักงานจ้างตามภารกิจ ตำแหน่ง นักวิชาการเงินและบัญชีปฏิบัติการ สังกัดกองคลัง จำนวน 1 อัตรา\n\nผู้สมัครต้องสำเร็จการศึกษาระดับปริญญาตรี สาขาบัญชี การเงิน หรือสาขาที่เกี่ยวข้อง และมีคุณสมบัติทั่วไปตามมาตรา 51 แห่งพระราชบัญญัติระเบียบบริหารงานบุคคลส่วนท้องถิ่น พ.ศ. 2542\n\nผู้สนใจสามารถยื่นใบสมัครพร้อมเอกสารหลักฐานได้ที่สำนักงาน อบต. ทุ่งสุข หรือดาวน์โหลดใบสมัครและรายละเอียดเพิ่มเติมได้จากประกาศแนบท้ายข่าวนี้ ตั้งแต่บัดนี้จนถึงวันที่ 28 สิงหาคม 2569 ภายในเวลาราชการ",
+      en: "Thung Suk Subdistrict Administrative Organization invites applications for one (1) mission-based contract position of Accountant (professional level), attached to the Finance Division.\n\nApplicants must hold a bachelor's degree in accounting, finance or a related field, and meet the general qualifications under Section 51 of the Local Personnel Administration Act B.E. 2542.\n\nInterested candidates may submit applications with supporting documents at the TSAO office, or download the application form and full details from the attached announcement, from now until 28 August 2026 during office hours.",
+    },
+    category: { th: "ประชาสัมพันธ์", en: "Public notice" },
+    publishDate: "2026-08-05",
+    fileUrl: "/downloads/job-accountant.pdf",
+    fileSize: "480 KB",
+    jobMeta: {
+      department: { th: "กองคลัง", en: "Finance Division" },
+      type: { th: "พนักงานจ้างตามภารกิจ", en: "Mission-based contract employee" },
+      deadline: "2026-08-28",
+    },
+  },
+  {
+    id: "news-07",
+    title: {
+      th: "ประกาศรับสมัครงาน นักจัดการงานทั่วไปปฏิบัติการ",
+      en: "Job announcement: General administration officer",
+    },
+    excerpt: {
+      th: "สำนักงานปลัด ประกาศรับสมัครบุคคลเพื่อจัดจ้างเป็นพนักงานจ้างตามภารกิจ ตำแหน่งนักจัดการงานทั่วไปปฏิบัติการ ยื่นใบสมัครได้ถึงวันที่ 28 สิงหาคม 2569",
+      en: "The Office of the Permanent Secretary invites applications for a mission-based contract General Administration Officer. Applications close 28 August 2026.",
+    },
+    body: {
+      th: "องค์การบริหารส่วนตำบลทุ่งสุข มีความประสงค์จะรับสมัครบุคคลเพื่อจัดจ้างเป็นพนักงานจ้างตามภารกิจ ตำแหน่ง นักจัดการงานทั่วไปปฏิบัติการ สังกัดสำนักงานปลัด จำนวน 1 อัตรา\n\nผู้สมัครต้องสำเร็จการศึกษาระดับปริญญาตรี สาขารัฐประศาสนศาสตร์ บริหารธุรกิจ หรือสาขาที่เกี่ยวข้อง และมีความรู้ความสามารถเหมาะสมกับตำแหน่ง\n\nผู้สนใจสามารถยื่นใบสมัครพร้อมเอกสารหลักฐานได้ที่สำนักงาน อบต. ทุ่งสุข หรือดาวน์โหลดใบสมัครและรายละเอียดเพิ่มเติมได้จากประกาศแนบท้ายข่าวนี้ ตั้งแต่บัดนี้จนถึงวันที่ 28 สิงหาคม 2569 ภายในเวลาราชการ",
+      en: "Thung Suk Subdistrict Administrative Organization invites applications for one (1) mission-based contract position of General Administration Officer, attached to the Office of the Permanent Secretary.\n\nApplicants must hold a bachelor's degree in public administration, business administration or a related field, and be suitably qualified for the position.\n\nInterested candidates may submit applications with supporting documents at the TSAO office, or download the application form and full details from the attached announcement, from now until 28 August 2026 during office hours.",
+    },
+    category: { th: "ประชาสัมพันธ์", en: "Public notice" },
+    publishDate: "2026-08-06",
+    fileUrl: "/downloads/job-general-affairs.pdf",
+    fileSize: "510 KB",
+    jobMeta: {
+      department: { th: "สำนักงานปลัด", en: "Office of the Permanent Secretary" },
+      type: { th: "พนักงานจ้างตามภารกิจ", en: "Mission-based contract employee" },
+      deadline: "2026-08-28",
+    },
+  },
+  {
+    id: "news-08",
+    title: {
+      th: "ประกาศรับสมัครงาน พนักงานขับรถยนต์ (รถบรรทุกน้ำเอนกประสงค์)",
+      en: "Job announcement: Vehicle driver (multipurpose water truck)",
+    },
+    excerpt: {
+      th: "กองช่าง ประกาศรับสมัครบุคคลเพื่อจัดจ้างเป็นพนักงานจ้างทั่วไป ตำแหน่งพนักงานขับรถยนต์ (รถบรรทุกน้ำเอนกประสงค์) ยื่นใบสมัครได้ถึงวันที่ 2 กันยายน 2569",
+      en: "The Public Works Division invites applications for a general contract Vehicle Driver (multipurpose water truck). Applications close 2 September 2026.",
+    },
+    body: {
+      th: "องค์การบริหารส่วนตำบลทุ่งสุข มีความประสงค์จะรับสมัครบุคคลเพื่อจัดจ้างเป็นพนักงานจ้างทั่วไป ตำแหน่ง พนักงานขับรถยนต์ (รถบรรทุกน้ำเอนกประสงค์) สังกัดกองช่าง จำนวน 1 อัตรา\n\nผู้สมัครต้องมีอายุไม่ต่ำกว่า 18 ปีบริบูรณ์ มีใบอนุญาตขับขี่รถยนต์ประเภทที่ 2 ขึ้นไป และสามารถปฏิบัติงานนอกเวลาราชการได้ตามความจำเป็น\n\nผู้สนใจสามารถยื่นใบสมัครพร้อมเอกสารหลักฐานได้ที่สำนักงาน อบต. ทุ่งสุข หรือดาวน์โหลดใบสมัครและรายละเอียดเพิ่มเติมได้จากประกาศแนบท้ายข่าวนี้ ตั้งแต่บัดนี้จนถึงวันที่ 2 กันยายน 2569 ภายในเวลาราชการ",
+      en: "Thung Suk Subdistrict Administrative Organization invites applications for one (1) general contract position of Vehicle Driver (multipurpose water truck), attached to the Public Works Division.\n\nApplicants must be at least 18 years of age, hold a driver's licence (type 2 or above), and be able to work outside office hours when required.\n\nInterested candidates may submit applications with supporting documents at the TSAO office, or download the application form and full details from the attached announcement, from now until 2 September 2026 during office hours.",
+    },
+    category: { th: "ประชาสัมพันธ์", en: "Public notice" },
+    publishDate: "2026-08-10",
+    fileUrl: "/downloads/job-driver.pdf",
+    fileSize: "390 KB",
+    jobMeta: {
+      department: { th: "กองช่าง", en: "Public Works Division" },
+      type: { th: "พนักงานจ้างทั่วไป", en: "General contract employee" },
+      deadline: "2026-09-02",
+    },
+  },
+  {
+    id: "news-09",
+    title: {
+      th: "ประกาศรับสมัครงาน นักวิชาการสาธารณสุขปฏิบัติการ",
+      en: "Job announcement: Public health technical officer",
+    },
+    excerpt: {
+      th: "กองสาธารณสุขและสิ่งแวดล้อม ประกาศรับสมัครบุคคลเพื่อจัดจ้างเป็นพนักงานจ้างตามภารกิจ ตำแหน่งนักวิชาการสาธารณสุขปฏิบัติการ ยื่นใบสมัครได้ถึงวันที่ 4 กันยายน 2569",
+      en: "The Public Health & Environment Division invites applications for a mission-based contract Public Health Technical Officer. Applications close 4 September 2026.",
+    },
+    body: {
+      th: "องค์การบริหารส่วนตำบลทุ่งสุข มีความประสงค์จะรับสมัครบุคคลเพื่อจัดจ้างเป็นพนักงานจ้างตามภารกิจ ตำแหน่ง นักวิชาการสาธารณสุขปฏิบัติการ สังกัดกองสาธารณสุขและสิ่งแวดล้อม จำนวน 1 อัตรา\n\nผู้สมัครต้องสำเร็จการศึกษาระดับปริญญาตรี สาขาสาธารณสุขศาสตร์ หรือสาขาที่เกี่ยวข้อง และมีคุณสมบัติเหมาะสมกับตำแหน่ง\n\nผู้สนใจสามารถยื่นใบสมัครพร้อมเอกสารหลักฐานได้ที่สำนักงาน อบต. ทุ่งสุข หรือดาวน์โหลดใบสมัครและรายละเอียดเพิ่มเติมได้จากประกาศแนบท้ายข่าวนี้ ตั้งแต่บัดนี้จนถึงวันที่ 4 กันยายน 2569 ภายในเวลาราชการ",
+      en: "Thung Suk Subdistrict Administrative Organization invites applications for one (1) mission-based contract position of Public Health Technical Officer, attached to the Public Health & Environment Division.\n\nApplicants must hold a bachelor's degree in public health or a related field, and be suitably qualified for the position.\n\nInterested candidates may submit applications with supporting documents at the TSAO office, or download the application form and full details from the attached announcement, from now until 4 September 2026 during office hours.",
+    },
+    category: { th: "ประชาสัมพันธ์", en: "Public notice" },
+    publishDate: "2026-08-11",
+    fileUrl: "/downloads/job-public-health.pdf",
+    fileSize: "560 KB",
+    jobMeta: {
+      department: { th: "กองสาธารณสุขและสิ่งแวดล้อม", en: "Public Health & Environment Division" },
+      type: { th: "พนักงานจ้างตามภารกิจ", en: "Mission-based contract employee" },
+      deadline: "2026-09-04",
+    },
+  },
 ];
+
+/**
+ * Public procurement (e-GP) announcements — shown in the homepage Main
+ * Content band alongside job openings (Gov Web 3.0 homepage architecture).
+ */
+export const mockProcurementNotices: ProcurementNotice[] = [
+  {
+    id: "egp-01",
+    title: {
+      th: "ประกวดราคาโครงการปรับปรุงถนนสายทุ่งสุข 3",
+      en: "E-bidding: Thung Suk Road 3 improvement project",
+    },
+    refNo: { th: "ประกาศเลขที่ ฉ. 12/2569", en: "Notice No. 12/2026" },
+    method: {
+      th: "ประกวดราคาอิเล็กทรอนิกส์ (e-bidding)",
+      en: "Electronic bidding (e-bidding)",
+    },
+    department: { th: "กองช่าง", en: "Public Works Division" },
+    budget: { th: "5,800,000 บาท", en: "THB 5,800,000" },
+    description: {
+      th: "องค์การบริหารส่วนตำบลทุ่งสุข มีความประสงค์จะประกวดราคาจ้างเหมาก่อสร้างโครงการปรับปรุงถนนสายทุ่งสุข 3 ด้วยวิธีประกวดราคาอิเล็กทรอนิกส์ (e-bidding) ตามพระราชบัญญัติการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560\n\nผู้ยื่นข้อเสนอต้องมีคุณสมบัติตรงตามเงื่อนไขที่กำหนดในเอกสารประกวดราคา โดยยื่นข้อเสนอทางระบบจัดซื้อจัดจ้างภาครัฐด้วยอิเล็กทรอนิกส์ (e-GP) ภายในกำหนดเวลาที่ประกาศ",
+      en: "Thung Suk Subdistrict Administrative Organization intends to procure road improvement works for Thung Suk Road 3 through electronic bidding (e-bidding), in accordance with the Public Procurement and Supplies Administration Act B.E. 2560 (2017).\n\nBidders must meet the qualifications set out in the bidding documents and must submit their proposals through the Electronic Government Procurement system (e-GP) within the announced deadline.",
+    },
+    publishDate: "2026-07-20",
+    deadline: "2026-08-20",
+    fileUrl: "/downloads/egp-road-3.pdf",
+    fileSize: "1.9 MB",
+  },
+  {
+    id: "egp-02",
+    title: {
+      th: "ประกวดราคาจัดซื้อเครื่องคอมพิวเตอร์พร้อมอุปกรณ์ประกอบ",
+      en: "E-bidding: computer equipment procurement",
+    },
+    refNo: { th: "ประกาศเลขที่ ฉ. 15/2569", en: "Notice No. 15/2026" },
+    method: {
+      th: "ประกวดราคาอิเล็กทรอนิกส์ (e-bidding)",
+      en: "Electronic bidding (e-bidding)",
+    },
+    department: { th: "กองคลัง", en: "Finance Division" },
+    budget: { th: "950,000 บาท", en: "THB 950,000" },
+    description: {
+      th: "กองคลัง องค์การบริหารส่วนตำบลทุ่งสุข มีความประสงค์จะประกวดราคาจัดซื้อเครื่องคอมพิวเตอร์พร้อมอุปกรณ์ประกอบ จำนวน 12 ชุด เพื่อใช้ในงานปฏิบัติราชการประจำวัน\n\nผู้ยื่นข้อเสนอต้องจัดทำเอกสารเสนอราคาและยื่นผ่านระบบ e-GP ตามเงื่อนไขในเอกสารประกวดราคาโดยเคร่งครัด",
+      en: "The Finance Division of Thung Suk Subdistrict Administrative Organization intends to procure 12 sets of computers with accessories for day-to-day official work.\n\nBidders must prepare their proposals and submit them through the e-GP system, strictly following the conditions in the bidding documents.",
+    },
+    publishDate: "2026-07-28",
+    deadline: "2026-08-25",
+    fileUrl: "/downloads/egp-computers.pdf",
+    fileSize: "640 KB",
+  },
+  {
+    id: "egp-03",
+    title: {
+      th: "ประกาศเชิญชวนก่อสร้างอาคารเอนกประสงค์ หมู่ 5",
+      en: "Invitation to bid: multipurpose building, Moo 5",
+    },
+    refNo: { th: "ประกาศเลขที่ ฉ. 18/2569", en: "Notice No. 18/2026" },
+    method: { th: "สอบราคา", en: "Price quotation" },
+    department: { th: "กองช่าง", en: "Public Works Division" },
+    budget: { th: "2,400,000 บาท", en: "THB 2,400,000" },
+    description: {
+      th: "องค์การบริหารส่วนตำบลทุ่งสุข ขอเชิญผู้รับเหมาที่มีคุณสมบัติครบถ้วน ยื่นข้อเสนอราคาจ้างก่อสร้างอาคารเอนกประสงค์ หมู่ที่ 5 ขนาดกว้าง 12 เมตร ยาว 24 เมตร พร้อมอุปกรณ์ประกอบ\n\nกำหนดรับฟังคำชี้แจงและยื่นซองสอบราคา ณ งานพัสดุ กองคลัง ภายในเวลาราชการ ตามวันเวลาที่ระบุในประกาศ",
+      en: "Thung Suk Subdistrict Administrative Organization invites qualified contractors to submit price quotations for the construction of a multipurpose building at Moo 5 (12 m × 24 m) with associated works.\n\nA pre-bid clarification session will be held and sealed quotation envelopes must be submitted at the Supplies Section, Finance Division, during office hours on the dates specified in the notice.",
+    },
+    publishDate: "2026-08-03",
+    deadline: "2026-08-30",
+    fileUrl: "/downloads/egp-multipurpose-building.pdf",
+    fileSize: "2.1 MB",
+  },
+  {
+    id: "egp-04",
+    title: {
+      th: "ประกาศจัดซื้อครุภัณฑ์สำนักงาน (โต๊ะ–เก้าอี้ปฏิบัติงาน)",
+      en: "Procurement of office furniture (desks & chairs)",
+    },
+    refNo: { th: "ประกาศเลขที่ ฉ. 20/2569", en: "Notice No. 20/2026" },
+    method: { th: "วิธีเฉพาะเจาะจง", en: "Specific method" },
+    department: { th: "สำนักปลัด", en: "Office of the Clerk" },
+    budget: { th: "480,000 บาท", en: "THB 480,000" },
+    description: {
+      th: "สำนักปลัด องค์การบริหารส่วนตำบลทุ่งสุข มีความประสงค์จะจัดซื้อครุภัณฑ์สำนักงาน ได้แก่ โต๊ะและเก้าอี้ปฏิบัติงาน จำนวน 30 ชุด เพื่อทดแทนของเดิมที่ชำรุดและจัดให้เพียงพอต่อบุคลากร\n\nการจัดซื้อครั้งนี้ใช้วิธีเฉพาะเจาะจง ตามระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560",
+      en: "The Office of the Clerk of Thung Suk Subdistrict Administrative Organization intends to purchase 30 sets of office desks and chairs to replace worn-out furniture and ensure adequate provision for staff.\n\nThis purchase follows the specific method under the Ministry of Finance regulations on public procurement and supplies administration B.E. 2560 (2017).",
+    },
+    publishDate: "2026-08-10",
+    deadline: "2026-09-05",
+    fileUrl: "/downloads/egp-office-furniture.pdf",
+    fileSize: "980 KB",
+  },
+];
+
+
 
 export const mockArchiveReports: ArchiveReport[] = [
   {

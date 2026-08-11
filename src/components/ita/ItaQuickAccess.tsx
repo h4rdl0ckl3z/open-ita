@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, FileText, Scale, Users, Wallet, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { navUrl } from "@/lib/nav-url";
 import type { ItaCategory } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -50,7 +51,7 @@ export function ItaQuickAccess({
             return (
               <Link
                 key={category.key}
-                href={`/${lang}/ita?category=${category.key}`}
+                href={`${navUrl("ita", lang)}?category=${category.key}`}
                 className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10"
               >
                 <span

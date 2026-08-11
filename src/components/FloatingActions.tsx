@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUp, MessageSquareWarning } from "lucide-react";
 
+import { eserviceUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -58,7 +59,7 @@ export function FloatingActions({
           {dict.fab.report}
         </span>
         <Link
-          href={`/${lang}/eservices/requests-complaints`}
+          href={eserviceUrl(lang, "requests-complaints")}
           aria-label={dict.fab.report}
           className="flex size-11 shrink-0 items-center justify-center rounded-full bg-destructive text-white shadow-lg shadow-destructive/25 transition-all duration-200 hover:scale-105 hover:bg-destructive/90 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >

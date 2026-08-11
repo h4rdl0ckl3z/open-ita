@@ -15,14 +15,12 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DemoBanner } from "@/components/DemoBanner";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
 import { PageHeader } from "@/components/PageHeader";
 import { EServiceCard } from "@/components/eservices/EServiceCard";
 import { ThaIdButton } from "@/components/eservices/ThaIdButton";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { SITE_CONFIG } from "@/lib/config";
+import { navUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 import {
   getEServiceBySlug,
@@ -93,13 +91,10 @@ export default async function EServiceDetailPage({
 
   return (
     <>
-      <DemoBanner dict={dict} />
-      <Header dict={dict} lang={lang} />
-      <main id="main" className="flex-1">
-        <PageHeader
+      <PageHeader
           crumbs={[
-            { label: dict.nav.home, href: `/${lang}#top` },
-            { label: dict.nav.eservices, href: `/${lang}/eservices` },
+            { label: dict.nav.home, href: navUrl("home", lang) },
+            { label: dict.nav.eservices, href: navUrl("eservices", lang) },
             { label: service.title[lang] },
           ]}
           eyebrow={eserviceCategoryLabel(dict, service.category)}
@@ -110,7 +105,7 @@ export default async function EServiceDetailPage({
         <section className="bg-background">
           <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-16">
             <Link
-              href={`/${lang}/eservices`}
+              href={navUrl("eservices", lang)}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               <ArrowLeft className="size-4" aria-hidden />
@@ -302,8 +297,6 @@ export default async function EServiceDetailPage({
             )}
           </div>
         </section>
-      </main>
-      <Footer dict={dict} lang={lang} />
     </>
   );
 }

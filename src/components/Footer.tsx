@@ -15,6 +15,8 @@ import { OrgLogo } from "./OrgLogo";
 import { ThemeToggle } from "./ThemeToggle";
 import { SITE_CONFIG } from "@/lib/config";
 import { getOrgStats } from "@/lib/data-service";
+import { getNavLinks } from "@/lib/nav-link";
+import { policyUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -62,19 +64,17 @@ async function FooterStats({ dict, lang }: { dict: Dictionary; lang: Locale }) {
 
 export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
   const year = new Date().getFullYear();
-  const links = [
-    { href: `/${lang}#top`, label: dict.nav.home },
-    { href: `/${lang}/eservices`, label: dict.nav.eservices },
-    { href: `/${lang}/ita`, label: dict.nav.ita },
-    { href: `/${lang}#documents`, label: dict.nav.documents },
-    { href: `/${lang}/news`, label: dict.nav.news },
-    { href: `/${lang}#contact`, label: dict.nav.contact },
-  ];
+  // Quick links come from the shared nav (single source of truth) — dropdown
+  // children (the ITA submenu) are flattened so every destination is listed:
+  // Home, e-Services, ITA Documents, ITA Portal, News, Contact.
+  const links = getNavLinks(lang, dict).flatMap((link) =>
+    link.children?.length ? link.children : [link],
+  );
   const policyLinks = [
-    { href: `/${lang}/sitemap`, label: dict.footer.sitemap },
-    { href: `/${lang}/privacy`, label: dict.footer.privacy },
-    { href: `/${lang}/terms`, label: dict.footer.terms },
-    { href: `/${lang}/cookies`, label: dict.footer.cookies },
+    { href: policyUrl(lang, "sitemap"), label: dict.footer.sitemap },
+    { href: policyUrl(lang, "privacy"), label: dict.footer.privacy },
+    { href: policyUrl(lang, "terms"), label: dict.footer.terms },
+    { href: policyUrl(lang, "cookies"), label: dict.footer.cookies },
   ];
 
   return (

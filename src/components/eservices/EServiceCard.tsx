@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Clock, Wallet } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { eserviceUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
 import type { EService, EServiceStatus } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
@@ -27,7 +28,7 @@ export function EServiceCard({
 }) {
   return (
     <Link
-      href={`/${lang}/eservices/${service.slug}`}
+      href={eserviceUrl(lang, service.slug)}
       className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10"
     >
       <span

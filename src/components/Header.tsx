@@ -9,6 +9,7 @@ import { HeaderSheet } from "./HeaderSheet";
 import { SearchBox } from "./SearchBox";
 import { ThemeToggle } from "./ThemeToggle";
 import { SITE_CONFIG } from "@/lib/config";
+import { navUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -36,7 +37,7 @@ export function Header({ dict, lang }: { dict: Dictionary; lang: Locale }) {
         <div className="flex h-14 items-center justify-between gap-4 lg:h-16">
           {/* Brand */}
           <Link
-            href={`/${lang}#top`}
+            href={navUrl("home", lang)}
             className="group flex min-w-0 items-center gap-3"
           >
             <OrgLogo className="transition-transform duration-300 group-hover:scale-105" />

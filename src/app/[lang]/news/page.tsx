@@ -3,14 +3,12 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, Newspaper, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { DemoBanner } from "@/components/DemoBanner";
 import { FilterChips } from "@/components/FilterChips";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
 import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 import { getNews } from "@/lib/data-service";
+import { navUrl, newsItemUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 import { formatDate } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
@@ -63,13 +61,13 @@ export default async function NewsPage({
     : [
         {
           label: dict.newsPage.all,
-          href: `/${lang}/news`,
+          href: navUrl("news", lang),
           count: news.length,
           active: active === "all",
         },
         ...categories.map((category) => ({
           label: category,
-          href: `/${lang}/news?category=${encodeURIComponent(category)}`,
+          href: `${navUrl("news", lang)}?category=${encodeURIComponent(category)}`,
           count: news.filter((item) => item.category[lang] === category).length,
           active: active === category,
         })),
@@ -77,12 +75,9 @@ export default async function NewsPage({
 
   return (
     <>
-      <DemoBanner dict={dict} />
-      <Header dict={dict} lang={lang} />
-      <main id="main" className="flex-1">
-        <PageHeader
+      <PageHeader
           crumbs={[
-            { label: dict.nav.home, href: `/${lang}#top` },
+            { label: dict.nav.home, href: navUrl("home", lang) },
             { label: dict.nav.news },
           ]}
           eyebrow={dict.news.eyebrow}
@@ -99,7 +94,7 @@ export default async function NewsPage({
                   <span className="text-primary">“{query}”</span>
                 </p>
                 <Link
-                  href={`/${lang}/news`}
+                  href={navUrl("news", lang)}
                   className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <X className="size-3.5" aria-hidden />
@@ -109,7 +104,7 @@ export default async function NewsPage({
             ) : (
               <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                 <FilterChips items={chips} ariaLabel={dict.newsPage.filterLabel} />
-                <p className="shrink-0 text-sm font-medium text-muted-foreground">
+                <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">
                   {sorted.length} {dict.newsPage.result}
                 </p>
               </div>
@@ -139,7 +134,7 @@ export default async function NewsPage({
                   {query ? dict.newsPage.searchEmptyHint : dict.newsPage.emptyHint}
                 </p>
                 <Link
-                  href={query ? `/${lang}/news` : `/${lang}#top`}
+                  href={query ? navUrl("news", lang) : navUrl("home", lang)}
                   className="mt-6 text-sm font-medium text-primary hover:underline"
                 >
                   {query ? dict.newsPage.clearSearch : dict.newsPage.back}
@@ -148,8 +143,6 @@ export default async function NewsPage({
             )}
           </div>
         </section>
-      </main>
-      <Footer dict={dict} lang={lang} />
     </>
   );
 }
@@ -165,7 +158,7 @@ function NewsCard({
 }) {
   return (
     <Link
-      href={`/${lang}/news/${item.id}`}
+      href={newsItemUrl(lang, item.id)}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-muted/40 px-5 py-3.5">

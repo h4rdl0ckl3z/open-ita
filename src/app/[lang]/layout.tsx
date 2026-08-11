@@ -7,7 +7,10 @@ import { notFound } from "next/navigation";
 import "../globals.css";
 import { BottomNav } from "@/components/BottomNav";
 import { CookieConsent, consentInitScript } from "@/components/CookieConsent";
+import { DemoBanner } from "@/components/DemoBanner";
 import { FloatingActions } from "@/components/FloatingActions";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
 import { InlineScript } from "@/components/InlineScript";
 import { getDictionary } from "@/i18n/request";
 import { isLocale } from "@/i18n/config";
@@ -117,7 +120,12 @@ export default async function RootLayout({
             __html: JSON.stringify(orgJsonLd(currentLang)),
           }}
         />
-        {children}
+        {/* Shared page chrome (Gov Web 3.0): every page renders only its own
+            content — the demo banner, header, main and footer live here. */}
+        <DemoBanner dict={dict} />
+        <Header dict={dict} lang={currentLang} />
+        <main id="main" className="flex-1">{children}</main>
+        <Footer dict={dict} lang={currentLang} />
         {/* Mobile-only bottom navigation (hidden at lg+) */}
         <BottomNav dict={dict} lang={currentLang} />
         {/* Floating action buttons (report shortcut + scroll to top) */}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { PolicyPage, type PolicySection } from "@/components/PolicyPage";
 import { getDictionary, getLocale } from "@/i18n/request";
+import { navUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,10 +26,8 @@ export default async function CookiesPage() {
 
   return (
     <PolicyPage
-      dict={dict}
-      lang={lang}
       crumbs={[
-        { label: dict.nav.home, href: `/${lang}#top` },
+        { label: dict.nav.home, href: navUrl("home", lang) },
         { label: dict.footer.cookies },
       ]}
       eyebrow={dict.cookies.eyebrow}

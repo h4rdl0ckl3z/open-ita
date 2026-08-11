@@ -2,12 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Script from "next/script";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, ChevronRight } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronRight, Download, FileText } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { DemoBanner } from "@/components/DemoBanner";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
 import { PageHeader } from "@/components/PageHeader";
 import { RelatedDocRow } from "@/components/RelatedDocRow";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n/request";
@@ -20,6 +17,7 @@ import {
 } from "@/lib/data-service";
 import { buildMetadata, newsArticleJsonLd } from "@/lib/seo";
 import { formatDate } from "@/lib/format";
+import { navUrl, newsItemUrl } from "@/lib/nav-url";
 import type { NewsItem } from "@/types/open-ita";
 
 export async function generateStaticParams() {
@@ -72,8 +70,6 @@ export default async function NewsDetailPage({
 
   return (
     <>
-      <DemoBanner dict={dict} />
-      <Header dict={dict} lang={lang} />
       <Script
         id="news-article-jsonld"
         type="application/ld+json"
@@ -88,11 +84,10 @@ export default async function NewsDetailPage({
           ),
         }}
       />
-      <main id="main" className="flex-1">
-        <PageHeader
+      <PageHeader
           crumbs={[
-            { label: dict.nav.home, href: `/${lang}#top` },
-            { label: dict.nav.news, href: `/${lang}/news` },
+            { label: dict.nav.home, href: navUrl("home", lang) },
+            { label: dict.nav.news, href: navUrl("news", lang) },
             { label: item.title[lang] },
           ]}
           eyebrow={dict.newsDetail.eyebrow}
@@ -103,7 +98,7 @@ export default async function NewsDetailPage({
         <section className="bg-background">
           <div className="mx-auto w-full max-w-4xl px-4 py-14 sm:px-6 lg:py-16">
             <Link
-              href={`/${lang}/news`}
+              href={navUrl("news", lang)}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
             >
               <ArrowLeft className="size-4" aria-hidden />
@@ -133,6 +128,34 @@ export default async function NewsDetailPage({
                   </p>
                 ))}
               </div>
+
+              {item.fileUrl && (
+                <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-border bg-muted/40 p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <FileText className="size-5" aria-hidden />
+                    </span>
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground">
+                        {dict.newsDetail.attachment}
+                      </p>
+                      {item.fileSize && (
+                        <p className="mt-0.5 text-sm font-semibold text-foreground">
+                          PDF · {item.fileSize}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <a
+                    href={item.fileUrl}
+                    download
+                    className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto"
+                  >
+                    <Download className="size-4" aria-hidden />
+                    {dict.newsDetail.attachmentDownload}
+                  </a>
+                </div>
+              )}
             </article>
 
             {related.length > 0 && (
@@ -163,8 +186,6 @@ export default async function NewsDetailPage({
             )}
           </div>
         </section>
-      </main>
-      <Footer dict={dict} lang={lang} />
     </>
   );
 }
@@ -180,7 +201,7 @@ function RelatedCard({
 }) {
   return (
     <Link
-      href={`/${lang}/news/${item.id}`}
+      href={newsItemUrl(lang, item.id)}
       className="group flex flex-col rounded-xl border border-border bg-card p-5 transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:border-primary/30 hover:shadow-md"
     >
       <div className="flex items-center gap-2">

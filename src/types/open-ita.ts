@@ -40,6 +40,17 @@ export interface NewsItem {
   category: LocalizedText;
   /** ISO date, YYYY-MM-DD */
   publishDate: string;
+  /** Optional downloadable announcement attachment (e.g. a job posting PDF). */
+  fileUrl?: string;
+  fileSize?: string;
+  /** Optional structured job-vacancy meta — marks the item as a job announcement. */
+  jobMeta?: {
+    department: LocalizedText;
+    /** Employment type, e.g. "พนักงานจ้างตามภารกิจ". */
+    type: LocalizedText;
+    /** ISO date by which applications must be received, YYYY-MM-DD */
+    deadline: string;
+  };
 }
 
 export interface ItaIndicator {
@@ -82,6 +93,43 @@ export type EServiceStatus = "online" | "inperson" | "hybrid";
 export interface EServiceStep {
   title: LocalizedText;
   desc: LocalizedText;
+}
+
+/** A public procurement (e-GP) announcement — homepage Main Content + /e-gp hub. */
+export interface ProcurementNotice {
+  id: string;
+  title: LocalizedText;
+  /** Announcement reference number, e.g. "ฉ. 12/2569". */
+  refNo: LocalizedText;
+  /** Procurement method, e.g. "ประกวดราคาอิเล็กทรอนิกส์ (e-bidding)". */
+  method: LocalizedText;
+  /** Owning division, e.g. "กองช่าง". */
+  department: LocalizedText;
+  /** Approved budget for the project. */
+  budget: LocalizedText;
+  /** Longer introduction shown on the notice detail page. */
+  description: LocalizedText;
+  /** ISO date, YYYY-MM-DD */
+  publishDate: string;
+  /** ISO date by which bids must be submitted, YYYY-MM-DD (optional). */
+  deadline?: string;
+  fileUrl: string;
+  fileSize: string;
+}
+
+/** A public job vacancy — homepage Main Content. */
+export interface JobOpening {
+  id: string;
+  title: LocalizedText;
+  department: LocalizedText;
+  /** Employment type, e.g. "พนักงานจ้างตามภารกิจ". */
+  type: LocalizedText;
+  /** ISO date, YYYY-MM-DD */
+  publishDate: string;
+  /** ISO date by which applications must be received, YYYY-MM-DD */
+  deadline: string;
+  fileUrl?: string;
+  fileSize?: string;
 }
 
 /** A public e-service offered on the portal (LAO menu structure). */

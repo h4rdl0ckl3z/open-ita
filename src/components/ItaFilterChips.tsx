@@ -1,4 +1,5 @@
 import { CATEGORY_ORDER } from "@/lib/categories";
+import { navUrl } from "@/lib/nav-url";
 import { FilterChips } from "./FilterChips";
 import type { ItaCategory } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
@@ -22,13 +23,13 @@ export function ItaFilterChips({
   const items = [
     {
       label: dict.itaPage.all,
-      href: `/${lang}/ita`,
+      href: navUrl("ita", lang),
       count: total,
       active: active === "all",
     },
     ...CATEGORY_ORDER.map((category) => ({
       label: dict.quick[category].title,
-      href: `/${lang}/ita?category=${category}`,
+      href: `${navUrl("ita", lang)}?category=${category}`,
       count: counts[category],
       active: active === category,
     })),

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { navUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 import type { OrgStats } from "@/types/open-ita";
@@ -100,7 +101,7 @@ export function ItaHero({
                 size="lg"
                 className="h-11 rounded-full border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
               >
-                <Link href={`/${lang}/ita`}>
+                <Link href={navUrl("ita", lang)}>
                   <Download data-icon="inline-start" aria-hidden />
                   {dict.hero.ctaSecondary}
                 </Link>

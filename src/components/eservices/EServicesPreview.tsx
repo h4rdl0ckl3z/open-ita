@@ -3,6 +3,7 @@ import { ArrowRight, Briefcase, Radar, Users, type LucideIcon } from "lucide-rea
 
 import { Button } from "@/components/ui/button";
 import { ESERVICE_CATEGORY_ORDER } from "@/lib/eservices";
+import { navUrl } from "@/lib/nav-url";
 import type { EServiceCategory } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -42,7 +43,7 @@ export function EServicesPreview({
             </p>
           </div>
           <Button asChild variant="outline" className="shrink-0 self-start lg:self-auto">
-            <Link href={`/${lang}/eservices`}>
+            <Link href={navUrl("eservices", lang)}>
               {dict.eservices.viewAll}
               <ArrowRight data-icon="inline-end" aria-hidden />
             </Link>
@@ -55,7 +56,7 @@ export function EServicesPreview({
             return (
               <Link
                 key={category}
-                href={`/${lang}/eservices#${category}`}
+                href={`${navUrl("eservices", lang)}#${category}`}
                 className="group flex h-full flex-col rounded-2xl border border-border bg-card p-6 shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10"
               >
                 <span className="mb-5 inline-flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors duration-300 group-hover:bg-primary group-hover:text-primary-foreground">

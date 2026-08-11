@@ -1,26 +1,18 @@
 import type { Metadata } from "next";
 
-import { DemoBanner } from "@/components/DemoBanner";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
+import { HomeAnnouncements } from "@/components/HomeAnnouncements";
 import { PromoBanner } from "@/components/PromoBanner";
 import { EServicesPreview } from "@/components/eservices/EServicesPreview";
 import { ItaCta } from "@/components/ita/ItaCta";
-import { ItaDashboard } from "@/components/ita/ItaDashboard";
-import { ItaDocuments } from "@/components/ita/ItaDocuments";
-import { ItaHero } from "@/components/ita/ItaHero";
 import { ItaNews } from "@/components/ita/ItaNews";
-import { ItaProcess } from "@/components/ita/ItaProcess";
-import { ItaQuickAccess } from "@/components/ita/ItaQuickAccess";
 import { getDictionary, getLocale } from "@/i18n/request";
+import { navUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 import {
-  getCategoryCounts,
   getEServiceCategoryCounts,
-  getIndicators,
+  getJobOpenings,
   getNews,
-  getOrgStats,
-  getRecentDocuments,
+  getProcurementNotices,
 } from "@/lib/data-service";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,45 +25,49 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+/**
+ * Homepage following the Gov Web 3.0 Standard Homepage Architecture:
+ * 1. Header — brand, language, accessibility, search, primary nav.
+ * 2. Hero / First Fold — promotional banners (WCAG play/pause) and
+ *    quick-access buttons for top e-Services.
+ * 3. Main Content — e-service hubs, public news, procurement announcements
+ *    (e-GP) and job openings.
+ * 4. Footer — contact, map, social, stats, policies.
+ * The ITA transparency sections live on the dedicated /ita-portal page.
+ */
 export default async function Page() {
-  const [
-    dict,
-    lang,
-    recentDocuments,
-    news,
-    indicators,
-    stats,
-    categoryCounts,
-    eserviceCounts,
-  ] = await Promise.all([
+  const [dict, lang, news, eserviceCounts, notices, jobs] = await Promise.all([
     getDictionary(),
     getLocale(),
-    getRecentDocuments(5),
     getNews(),
-    getIndicators(),
-    getOrgStats(),
-    getCategoryCounts(),
     getEServiceCategoryCounts(),
+    getProcurementNotices(),
+    getJobOpenings(),
   ]);
+
+  // Job announcements live in the news section under the localized
+  // ประชาสัมพันธ์ (Public notice) category — the homepage jobs panel links there.
+  const jobsCategory = news.find((item) => item.jobMeta)?.category[lang];
+  const jobsViewAllHref = jobsCategory
+    ? `${navUrl("news", lang)}?category=${encodeURIComponent(jobsCategory)}`
+    : undefined;
 
   return (
     <>
-      <DemoBanner dict={dict} />
-      <Header dict={dict} lang={lang} />
-      <main id="main" className="flex-1">
-        <ItaHero dict={dict} stats={stats} lang={lang} />
-        {/* e-Services above the fold (e-Service Design Guideline #1) */}
-        <EServicesPreview dict={dict} lang={lang} counts={eserviceCounts} />
-        {/* Promotional banners with WCAG play/pause controls */}
+      {/* Hero / First Fold — promotional banners + quick-access e-Services */}
         <PromoBanner dict={dict} lang={lang} />
-        <ItaQuickAccess dict={dict} lang={lang} counts={categoryCounts} />
-        <ItaDashboard dict={dict} lang={lang} indicators={indicators} />
-        <ItaDocuments dict={dict} lang={lang} documents={recentDocuments} />
+        <EServicesPreview dict={dict} lang={lang} counts={eserviceCounts} />
+        {/* Main Content — public news, procurement (e-GP) + job openings,
+            then agency contact */}
         <ItaNews dict={dict} lang={lang} news={news} />
-        <ItaProcess dict={dict} />
+        <HomeAnnouncements
+          dict={dict}
+          lang={lang}
+          notices={notices}
+          jobs={jobs}
+          jobsViewAllHref={jobsViewAllHref}
+        />
         <ItaCta dict={dict} lang={lang} />
-      </main>
-      <Footer dict={dict} lang={lang} />
     </>
   );
 }

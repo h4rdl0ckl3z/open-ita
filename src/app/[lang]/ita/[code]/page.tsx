@@ -12,13 +12,11 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DemoBanner } from "@/components/DemoBanner";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
 import { PageHeader } from "@/components/PageHeader";
 import { RelatedDocRow } from "@/components/RelatedDocRow";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { categoryLabel, itaCodeSlug } from "@/lib/categories";
+import { navUrl, newsItemUrl } from "@/lib/nav-url";
 import {
   getDocumentByCode,
   getDocuments,
@@ -79,13 +77,10 @@ export default async function ItaDetailPage({
 
   return (
     <>
-      <DemoBanner dict={dict} />
-      <Header dict={dict} lang={lang} />
-      <main id="main" className="flex-1">
-        <PageHeader
+      <PageHeader
           crumbs={[
-            { label: dict.nav.home, href: `/${lang}#top` },
-            { label: dict.nav.ita, href: `/${lang}/ita` },
+            { label: dict.nav.home, href: navUrl("home", lang) },
+            { label: dict.nav.ita, href: navUrl("ita", lang) },
             { label: `ITA ${doc.itaCode}` },
           ]}
           eyebrow={dict.docDetail.eyebrow}
@@ -99,7 +94,7 @@ export default async function ItaDetailPage({
         <section className="bg-background">
           <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-16">
             <Link
-              href={`/${lang}/ita`}
+              href={navUrl("ita", lang)}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
             >
               <ArrowLeft className="size-4" aria-hidden />
@@ -201,8 +196,6 @@ export default async function ItaDetailPage({
             )}
           </div>
         </section>
-      </main>
-      <Footer dict={dict} lang={lang} />
     </>
   );
 }
@@ -210,7 +203,7 @@ export default async function ItaDetailPage({
 function RelatedNewsRow({ item, lang }: { item: NewsItem; lang: Locale }) {
   return (
     <Link
-      href={`/${lang}/news/${item.id}`}
+      href={newsItemUrl(lang, item.id)}
       className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:border-primary/30 hover:shadow-sm"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
