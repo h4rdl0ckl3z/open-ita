@@ -14,6 +14,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { AccessibilityControls } from "./AccessibilityControls";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { OrgLogo } from "./OrgLogo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -33,7 +34,7 @@ export function HeaderSheet({ dict, lang }: { dict: Dictionary; lang: Locale }) 
         <Button
           variant="outline"
           size="icon"
-          className="lg:hidden"
+          className="size-10 xl:hidden"
           aria-label={dict.nav.menu}
         >
           <Menu />
@@ -66,9 +67,12 @@ export function HeaderSheet({ dict, lang }: { dict: Dictionary; lang: Locale }) 
               </SheetClose>
             ))}
           </div>
-          <div className="mt-3 flex items-center justify-center gap-3 border-t border-border pt-4">
-            <ThemeToggle dict={dict} />
-            <LanguageSwitcher currentLang={lang} dict={dict} />
+          <div className="mt-3 flex flex-col items-center gap-4 border-t border-border pt-4">
+            <AccessibilityControls dict={dict} />
+            <div className="flex items-center gap-3">
+              <ThemeToggle dict={dict} />
+              <LanguageSwitcher currentLang={lang} dict={dict} />
+            </div>
           </div>
         </nav>
         <SheetFooter className="border-t border-border">

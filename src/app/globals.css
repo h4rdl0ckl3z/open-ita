@@ -69,7 +69,8 @@
   --secondary: oklch(0.952 0.02 262);
   --secondary-foreground: oklch(0.34 0.09 262);
   --muted: oklch(0.961 0.008 90);
-  --muted-foreground: oklch(0.52 0.03 258);
+  /* Darkened for a ≥ 4.5:1 contrast ratio on the warm paper background (WCAG 2.1 AA). */
+  --muted-foreground: oklch(0.47 0.035 258);
   /* Soft gold tint for hover surfaces */
   --accent: oklch(0.957 0.03 90);
   --accent-foreground: oklch(0.42 0.09 84);
@@ -156,6 +157,43 @@
      unreliable in WebKit). Do not switch it back to `type="search"`, and do
      not add `::-webkit-search-cancel-button` rules here — the minifier drops
      them. */
+}
+
+/* ── Accessibility controls ────────────────────────────────────────────────
+   Font scale: the whole UI is rem-based (Tailwind), so scaling <html>
+   font-size resizes all text proportionally (Gov Web 3.0 font size
+   adjustment). `md` is the default and needs no rule. */
+html[data-font-scale="sm"] {
+  font-size: 87.5%; /* 14px */
+}
+
+html[data-font-scale="lg"] {
+  font-size: 118.75%; /* 19px */
+}
+
+/* High contrast mode: brightens low-opacity white text on navy surfaces and
+   deepens muted text on light surfaces. Applied via `.high-contrast` on
+   <html> by the accessibility controls (see src/lib/accessibility.ts). */
+html.high-contrast {
+  --muted-foreground: oklch(0.4 0.04 258);
+  --border: oklch(0.55 0.02 262);
+  --gold-foreground: oklch(0.32 0.06 84);
+}
+
+html.high-contrast [class*="text-white/"] {
+  color: #ffffff !important;
+}
+
+html.high-contrast [class*="text-gold"]:not([class*="text-gold-foreground"]) {
+  color: #ffd75e !important;
+}
+
+html.high-contrast [class*="border-white/"] {
+  border-color: rgb(255 255 255 / 60%) !important;
+}
+
+html.high-contrast .dark {
+  --muted-foreground: oklch(0.86 0.01 90);
 }
 
 /* Hide the scrollbar on horizontally-scrollable tab lists (mobile) while

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { AccessibilityControls } from "./AccessibilityControls";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { OrgLogo } from "./OrgLogo";
 import { HeaderSheet } from "./HeaderSheet";
@@ -53,11 +54,16 @@ export function Header({ dict, lang }: { dict: Dictionary; lang: Locale }) {
                 later `block` would collapse the pill's row layout on desktop. */}
             <Suspense
               fallback={
-                <div className="hidden h-8 w-52 lg:flex xl:w-72" aria-hidden />
+                <div className="hidden h-10 w-52 lg:flex" aria-hidden />
               }
             >
-              <SearchBox dict={dict} className="hidden w-52 lg:flex xl:w-72" />
+              <SearchBox dict={dict} className="hidden w-52 lg:flex" />
             </Suspense>
+            {/* Accessibility controls (text size + high contrast) — desktop;
+                also available in the mobile sheet below xl. */}
+            <div className="hidden xl:flex">
+              <AccessibilityControls dict={dict} />
+            </div>
             <ThemeToggle dict={dict} />
             {/* Hidden on phones — it's also in the mobile sheet. */}
             <div className="hidden sm:block">
@@ -70,7 +76,7 @@ export function Header({ dict, lang }: { dict: Dictionary; lang: Locale }) {
         {/* Mobile search row — always visible below lg */}
         <div className="pb-2.5 lg:hidden">
           <Suspense
-            fallback={<div className="h-8 w-full" aria-hidden />}
+            fallback={<div className="h-10 w-full" aria-hidden />}
           >
             <SearchBox dict={dict} className="w-full" />
           </Suspense>

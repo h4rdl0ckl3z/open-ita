@@ -102,7 +102,9 @@ function SearchBoxInner({
       role="search"
       onSubmit={handleSubmit}
       className={cn(
-        "flex h-8 items-center overflow-hidden rounded-full border border-border bg-card/90 shadow-sm transition-colors hover:border-primary/40 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25",
+        // h-10 (40px) keeps the interactive control close to the 44px touch
+        // target guideline for mobile (Gov Web 3.0 / WCAG 2.1).
+        "flex h-10 items-center overflow-hidden rounded-full border border-border bg-card/90 shadow-sm transition-colors hover:border-primary/40 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25",
         className,
       )}
     >

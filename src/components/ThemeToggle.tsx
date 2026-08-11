@@ -84,7 +84,7 @@ export function ThemeToggle({ dict }: { dict: Dictionary }) {
       aria-pressed={dark}
       aria-label={dark ? dict.theme.dark : dict.theme.light}
       title={dark ? dict.theme.dark : dict.theme.light}
-      className="shrink-0"
+      className="size-10 shrink-0"
     >
       <Sun className="hidden size-4 dark:block" aria-hidden />
       <Moon className="size-4 dark:hidden" aria-hidden />

@@ -28,7 +28,7 @@ export function PageHeader({
 
       <div className="relative mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-16">
         <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-1.5 text-sm text-white/60">
+          <ol className="flex flex-wrap items-center gap-1.5 text-sm text-white/75">
             {crumbs.map((crumb, index) => (
               <li
                 key={`${crumb.label}-${index}`}

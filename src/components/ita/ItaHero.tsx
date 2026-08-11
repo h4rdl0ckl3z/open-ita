@@ -42,7 +42,7 @@ function ScoreRing({ score }: { score: number }) {
         <span className="font-heading text-4xl font-bold text-white">
           {score}
         </span>
-        <span className="text-[10px] font-medium tracking-widest text-white/60 uppercase">
+        <span className="text-[10px] font-medium tracking-widest text-white/75 uppercase">
           / 100
         </span>
       </div>
@@ -131,7 +131,7 @@ export function ItaHero({
               <div className="mt-6 flex justify-center">
                 <ScoreRing score={stats.transparencyScore} />
               </div>
-              <p className="mt-4 text-center text-xs text-white/60">
+              <p className="mt-4 text-center text-xs text-white/75">
                 {dict.hero.scoreYear}
               </p>
               <div className="mt-6 border-t border-white/10 pt-5">
@@ -167,7 +167,7 @@ export function ItaHero({
               key={stat.label}
               className="bg-navy/60 px-6 py-5 text-center sm:text-left"
             >
-              <dt className="text-xs font-medium tracking-wide text-white/60 uppercase">
+              <dt className="text-xs font-medium tracking-wide text-white/75 uppercase">
                 {stat.label}
               </dt>
               <dd className="mt-1 font-heading text-2xl font-bold text-gold sm:text-3xl">

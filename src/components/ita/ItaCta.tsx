@@ -78,7 +78,7 @@ export function ItaCta({ dict, lang }: { dict: Dictionary; lang: Locale }) {
                 const Icon = chip.icon;
                 const content = (
                   <>
-                    <dt className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-white/60 uppercase">
+                    <dt className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-white/75 uppercase">
                       <Icon className="size-3.5 text-gold" aria-hidden />
                       {chip.label}
                     </dt>
