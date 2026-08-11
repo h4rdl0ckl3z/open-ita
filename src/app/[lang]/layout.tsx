@@ -6,10 +6,12 @@ import { notFound } from "next/navigation";
 
 import "../globals.css";
 import { BottomNav } from "@/components/BottomNav";
+import { CookieConsent, consentInitScript } from "@/components/CookieConsent";
 import { FloatingActions } from "@/components/FloatingActions";
 import { InlineScript } from "@/components/InlineScript";
 import { getDictionary } from "@/i18n/request";
 import { isLocale } from "@/i18n/config";
+import { a11yInitScript } from "@/lib/accessibility";
 import { SITE_CONFIG } from "@/lib/config";
 import { orgJsonLd } from "@/lib/seo";
 import { themeInitScript } from "@/lib/theme";
@@ -96,6 +98,10 @@ export default async function RootLayout({
       <head>
         {/* Runs pre-paint to apply the saved/system theme (see lib/theme.ts). */}
         <InlineScript id="theme-init" html={themeInitScript} />
+        {/* Runs pre-paint to apply saved accessibility preferences (see lib/accessibility.ts). */}
+        <InlineScript id="a11y-init" html={a11yInitScript} />
+        {/* Runs pre-paint to hide the consent banner when a choice was stored. */}
+        <InlineScript id="consent-init" html={consentInitScript} />
       </head>
       <body className="flex min-h-svh flex-col bg-background text-foreground">
         <a
@@ -116,6 +122,8 @@ export default async function RootLayout({
         <BottomNav dict={dict} lang={currentLang} />
         {/* Floating action buttons (report shortcut + scroll to top) */}
         <FloatingActions dict={dict} lang={currentLang} />
+        {/* Cookie-consent banner (Gov Web 3.0 / PDPA) — hidden after a choice */}
+        <CookieConsent dict={dict} lang={currentLang} />
       </body>
     </html>
   );
