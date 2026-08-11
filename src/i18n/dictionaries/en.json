@@ -1,0 +1,245 @@
+{
+  "common": {
+    "skipToContent": "Skip to main content",
+    "notFoundTitle": "Page not found",
+    "notFoundDesc": "The page you are looking for could not be found. Please check the URL and try again, or return to the homepage."
+  },
+  "meta": {
+    "siteName": "TSAO Thung Suk",
+    "title": "TSAO Thung Suk — ITA Transparency Portal",
+    "description": "The open-data and transparency portal of Thung Suk Subdistrict Administrative Organization, aligned with the Office of the NACC Integrity and Transparency Assessment (ITA) indicators O1–O41."
+  },
+  "demo": {
+    "banner": "Demo mode — all data on this page is sample data only"
+  },
+  "nav": {
+    "home": "Home",
+    "ita": "ITA Data",
+    "documents": "Documents",
+    "news": "News",
+    "contact": "Contact",
+    "menu": "Open menu",
+    "close": "Close menu",
+    "bottom": "Bottom navigation"
+  },
+  "language": {
+    "label": "Language",
+    "thai": "ไทย",
+    "english": "EN"
+  },
+  "search": {
+    "placeholder": "Search documents or news…",
+    "label": "Search documents or news",
+    "targetLabel": "Search in",
+    "documents": "ITA documents",
+    "news": "News",
+    "tabDocuments": "Docs",
+    "tabNews": "News",
+    "submit": "Start search",
+    "clear": "Clear search"
+  },
+  "theme": {
+    "dark": "Dark mode",
+    "light": "Light mode"
+  },
+  "fab": {
+    "report": "Report misconduct",
+    "scrollTop": "Scroll to top"
+  },
+  "hero": {
+    "badge": "Open disclosure across all ITA indicators O1–O41",
+    "title": "Transparency begins with",
+    "titleAccent": "open data",
+    "subtitle": "Thung Suk TSAO is committed to disclosing public information across every indicator of the NACC Integrity and Transparency Assessment (ITA) — from basic information, policy and budgets to anti-corruption.",
+    "ctaPrimary": "Explore ITA data",
+    "ctaSecondary": "Download documents",
+    "scoreLabel": "Transparency score",
+    "scoreYear": "Latest assessment",
+    "rating": "AA rating",
+    "trust1": "All indicators O1–O41 covered",
+    "trust2": "WCAG 2.1 accessible",
+    "trust3": "Regularly updated disclosures",
+    "statIndicators": "ITA indicators",
+    "statDocuments": "Documents disclosed",
+    "statDownloads": "Total downloads",
+    "statScore": "Transparency score"
+  },
+  "quick": {
+    "eyebrow": "Data hub",
+    "title": "Every category, one place",
+    "subtitle": "All official documents and open data of the organisation gathered in one place — easy to browse, easy to understand, ready for every citizen.",
+    "docs": "documents",
+    "policy": {
+      "title": "Policy & Plans",
+      "desc": "Local development plans, executive policies, announcements and strategy."
+    },
+    "procurement": {
+      "title": "Procurement",
+      "desc": "Procurement plans, estimated prices and bidding results under O10–O17."
+    },
+    "hr": {
+      "title": "Human Resources",
+      "desc": "Personnel data, staffing and work manuals under O18–O26."
+    },
+    "budget": {
+      "title": "Budget & Finance",
+      "desc": "Expenditure budgets, receipts & expenditure reports and spending plans."
+    }
+  },
+  "ita": {
+    "eyebrow": "Indicators O1–O41",
+    "title": "ITA disclosure progress",
+    "subtitle": "Track disclosure status across the NACC Integrity and Transparency Assessment — all 41 indicators covered.",
+    "cta": "Download the full report",
+    "published": "Published",
+    "preparing": "In progress",
+    "pending": "Pending",
+    "groups": {
+      "basic": {
+        "label": "Basic Information",
+        "range": "O1–O9",
+        "desc": "Organizational structure, executives, development plans and financial reports."
+      },
+      "procurement": {
+        "label": "Procurement",
+        "range": "O10–O17",
+        "desc": "Procurement plans, estimated prices and procurement results."
+      },
+      "hr": {
+        "label": "Human Resources",
+        "range": "O18–O26",
+        "desc": "Staffing, personnel, work manuals and risk management."
+      },
+      "integrity": {
+        "label": "Anti-Corruption",
+        "range": "O27–O41",
+        "desc": "Ethics, participation, whistleblowing and corruption prevention."
+      }
+    },
+    "summary": {
+      "published": "Published",
+      "preparing": "In progress",
+      "pending": "Pending",
+      "avgScore": "Average score",
+      "count": "items"
+    }
+  },
+  "documents": {
+    "eyebrow": "Disclosed documents",
+    "title": "Latest documents",
+    "subtitle": "The most recently published official documents, ready to download — every file is officially reviewed and announced.",
+    "viewAll": "View all documents",
+    "download": "Download",
+    "downloads": "downloads",
+    "size": "Size",
+    "published": "Published"
+  },
+  "news": {
+    "eyebrow": "News & announcements",
+    "title": "Latest news",
+    "subtitle": "Follow the activities, projects and key announcements of Thung Suk TSAO here.",
+    "viewAll": "View all news",
+    "readMore": "Read more"
+  },
+  "newsPage": {
+    "all": "All",
+    "filterLabel": "Filter by category",
+    "result": "stories",
+    "empty": "No news in this category yet",
+    "emptyHint": "Try another category, or check back later.",
+    "back": "Back to home",
+    "searchResultsFor": "Search results for",
+    "searchEmpty": "No news matches your search",
+    "searchEmptyHint": "Try a different keyword or topic.",
+    "clearSearch": "Clear search"
+  },
+  "newsDetail": {
+    "eyebrow": "News & announcements",
+    "back": "Back to the news list",
+    "published": "Published",
+    "category": "Category",
+    "related": "Related news",
+    "relatedDocs": "Related documents",
+    "notFoundTitle": "News not found"
+  },
+  "process": {
+    "eyebrow": "How we work",
+    "title": "Open disclosure, done systematically",
+    "subtitle": "Our process for disclosing information to the public — from collection to continuous improvement.",
+    "steps": [
+      {
+        "title": "Collect",
+        "desc": "Departments gather information and documents across every ITA indicator category."
+      },
+      {
+        "title": "Verify",
+        "desc": "The secretariat checks completeness, accuracy and currency before publication."
+      },
+      {
+        "title": "Publish",
+        "desc": "Disclosure on the organisation website and the NACC's ITAS portal, transparently."
+      },
+      {
+        "title": "Improve",
+        "desc": "Assessment results and feedback are used for continuous development."
+      }
+    ]
+  },
+  "cta": {
+    "eyebrow": "Contact us",
+    "title": "Questions or need more information?",
+    "subtitle": "Our team is happy to provide public information during office hours.",
+    "primary": "Call us",
+    "secondary": "Email us",
+    "phoneLabel": "Phone",
+    "emailLabel": "Email",
+    "addressLabel": "Address",
+    "hoursLabel": "Office hours"
+  },
+  "itaPage": {
+    "eyebrow": "Open data hub",
+    "title": "ITA disclosure documents (O1–O41)",
+    "subtitle": "All official documents disclosed under the Integrity and Transparency Assessment indicators, organized by category and ready to download.",
+    "all": "All",
+    "filterLabel": "Filter by category",
+    "result": "items",
+    "empty": "No documents in this category yet",
+    "emptyHint": "Try another category, or check back later.",
+    "back": "Back to home",
+    "searchResultsFor": "Search results for",
+    "searchEmpty": "No documents match your search",
+    "searchEmptyHint": "Try searching by document name or indicator code, e.g. O33.",
+    "clearSearch": "Clear search",
+    "archive": {
+      "eyebrow": "Archive",
+      "title": "ITA assessment reports by fiscal year",
+      "subtitle": "Download past NACC Integrity and Transparency Assessment reports by fiscal year, from FY 2023 onwards.",
+      "score": "Score",
+      "download": "Download report"
+    }
+  },
+  "docDetail": {
+    "eyebrow": "Document details",
+    "back": "Back to the document list",
+    "category": "Category",
+    "published": "Published",
+    "size": "File size",
+    "downloads": "Downloads",
+    "download": "Download document",
+    "about": "This open document is published by Thung Suk Subdistrict Administrative Organization under the NACC Integrity and Transparency Assessment (ITA) framework, freely available for public review and download.",
+    "related": "Related documents",
+    "relatedNews": "Related news",
+    "notFoundTitle": "Document not found"
+  },
+  "footer": {
+    "aboutTitle": "About us",
+    "aboutText": "The transparency portal of Thung Suk TSAO, built to disclose public information under the NACC Integrity and Transparency Assessment (ITA).",
+    "linksTitle": "Quick links",
+    "resourcesTitle": "Related links",
+    "contactTitle": "Contact",
+    "rights": "All rights reserved",
+    "credit": "Built with OpenITA Community Edition",
+    "nacc": "Office of the NACC",
+    "itas": "ITAS Portal"
+  }
+}

@@ -1,0 +1,195 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, CalendarDays, Newspaper, X } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { DemoBanner } from "@/components/DemoBanner";
+import { FilterChips } from "@/components/FilterChips";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
+import { PageHeader } from "@/components/PageHeader";
+import { getDictionary, getLocale, type Dictionary } from "@/i18n/request";
+import type { Locale } from "@/i18n/config";
+import { getNews } from "@/lib/data-service";
+import { buildMetadata } from "@/lib/seo";
+import { formatDate } from "@/lib/format";
+import { matchesQuery } from "@/lib/search";
+import type { NewsItem } from "@/types/open-ita";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [dict, lang] = await Promise.all([getDictionary(), getLocale()]);
+  return buildMetadata({
+    lang,
+    path: "/news",
+    title: dict.news.title,
+    description: dict.news.subtitle,
+  });
+}
+
+export default async function NewsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string | string[]; q?: string | string[] }>;
+}) {
+  const [dict, lang, news] = await Promise.all([
+    getDictionary(),
+    getLocale(),
+    getNews(),
+  ]);
+  const params = await searchParams;
+  const raw = Array.isArray(params.category) ? params.category[0] : params.category;
+  const rawQuery = Array.isArray(params.q) ? params.q[0] : params.q;
+  const query = rawQuery?.trim() ?? "";
+
+  // searchParams values are already URL-decoded by Next.js.
+  const categories = [...new Set(news.map((item) => item.category[lang]))].sort();
+  const active = raw && categories.includes(raw) ? raw : "all";
+
+  const sorted = [...news]
+    // When a search query is active the category chips are hidden, so a
+    // leftover ?category= must not silently narrow the results.
+    .filter((item) => query || active === "all" || item.category[lang] === active)
+    .filter((item) =>
+      matchesQuery(
+        [item.title.th, item.title.en, item.category.th, item.category.en],
+        query,
+      ),
+    )
+    .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
+
+  // Chips are only rendered in browse mode — skip the count work while searching.
+  const chips = query
+    ? []
+    : [
+        {
+          label: dict.newsPage.all,
+          href: `/${lang}/news`,
+          count: news.length,
+          active: active === "all",
+        },
+        ...categories.map((category) => ({
+          label: category,
+          href: `/${lang}/news?category=${encodeURIComponent(category)}`,
+          count: news.filter((item) => item.category[lang] === category).length,
+          active: active === category,
+        })),
+      ];
+
+  return (
+    <>
+      <DemoBanner dict={dict} />
+      <Header dict={dict} lang={lang} />
+      <main id="main" className="flex-1">
+        <PageHeader
+          crumbs={[
+            { label: dict.nav.home, href: `/${lang}#top` },
+            { label: dict.nav.news },
+          ]}
+          eyebrow={dict.news.eyebrow}
+          title={dict.news.title}
+          subtitle={dict.news.subtitle}
+        />
+
+        <section className="bg-background">
+          <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-16">
+            {query ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/5 px-4 py-3">
+                <p className="text-sm font-semibold text-foreground">
+                  {dict.newsPage.searchResultsFor}{" "}
+                  <span className="text-primary">“{query}”</span>
+                </p>
+                <Link
+                  href={`/${lang}/news`}
+                  className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <X className="size-3.5" aria-hidden />
+                  {dict.newsPage.clearSearch}
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                <FilterChips items={chips} ariaLabel={dict.newsPage.filterLabel} />
+                <p className="shrink-0 text-sm font-medium text-muted-foreground">
+                  {sorted.length} {dict.newsPage.result}
+                </p>
+              </div>
+            )}
+
+            {query && (
+              <p className="mt-4 text-sm font-medium text-muted-foreground">
+                {sorted.length} {dict.newsPage.result}
+              </p>
+            )}
+
+            {sorted.length > 0 ? (
+              <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {sorted.map((item) => (
+                  <NewsCard key={item.id} item={item} dict={dict} lang={lang} />
+                ))}
+              </div>
+            ) : (
+              <div className="mt-6 flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
+                <span className="inline-flex size-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                  <Newspaper className="size-6" aria-hidden />
+                </span>
+                <h2 className="mt-4 font-heading text-lg font-semibold text-foreground">
+                  {query ? dict.newsPage.searchEmpty : dict.newsPage.empty}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {query ? dict.newsPage.searchEmptyHint : dict.newsPage.emptyHint}
+                </p>
+                <Link
+                  href={query ? `/${lang}/news` : `/${lang}#top`}
+                  className="mt-6 text-sm font-medium text-primary hover:underline"
+                >
+                  {query ? dict.newsPage.clearSearch : dict.newsPage.back}
+                </Link>
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
+      <Footer dict={dict} lang={lang} />
+    </>
+  );
+}
+
+function NewsCard({
+  item,
+  dict,
+  lang,
+}: {
+  item: NewsItem;
+  dict: Dictionary;
+  lang: Locale;
+}) {
+  return (
+    <Link
+      href={`/${lang}/news/${item.id}`}
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-5 py-3.5">
+        <Badge variant="secondary">{item.category[lang]}</Badge>
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <CalendarDays className="size-3.5" aria-hidden />
+          {formatDate(item.publishDate, lang)}
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col gap-2.5 p-5">
+        <h2 className="font-heading text-base leading-snug font-semibold text-foreground transition-colors group-hover:text-primary">
+          {item.title[lang]}
+        </h2>
+        <p className="text-sm leading-relaxed text-muted-foreground line-clamp-3">
+          {item.excerpt[lang]}
+        </p>
+        <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-medium text-primary">
+          {dict.news.readMore}
+          <ArrowRight
+            className="size-4 transition-transform duration-300 group-hover:translate-x-1"
+            aria-hidden
+          />
+        </span>
+      </div>
+    </Link>
+  );
+}

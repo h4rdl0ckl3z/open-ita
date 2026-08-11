@@ -1,0 +1,122 @@
+import type { Metadata, Viewport } from "next";
+import Script from "next/script";
+import { Geist_Mono, Noto_Sans_Thai, Noto_Serif_Thai } from "next/font/google";
+import { lang } from "next/root-params";
+import { notFound } from "next/navigation";
+
+import "../globals.css";
+import { BottomNav } from "@/components/BottomNav";
+import { FloatingActions } from "@/components/FloatingActions";
+import { InlineScript } from "@/components/InlineScript";
+import { getDictionary } from "@/i18n/request";
+import { isLocale } from "@/i18n/config";
+import { SITE_CONFIG } from "@/lib/config";
+import { orgJsonLd } from "@/lib/seo";
+import { themeInitScript } from "@/lib/theme";
+
+const notoSansThai = Noto_Sans_Thai({
+  variable: "--font-noto-sans-thai",
+  subsets: ["latin", "thai"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const notoSerifThai = Noto_Serif_Thai({
+  variable: "--font-noto-serif-thai",
+  subsets: ["latin", "thai"],
+  weight: ["500", "600", "700"],
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export async function generateStaticParams() {
+  return [{ lang: "th" }, { lang: "en" }];
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const dict = await getDictionary();
+  const baseTitle = dict.meta.title;
+  const description = dict.meta.description;
+
+  // Page-level generateMetadata (via lib/seo.ts buildMetadata) overrides the
+  // locale-aware Open Graph fields per route; the layout provides the base.
+  return {
+    metadataBase: new URL(SITE_CONFIG.siteUrl),
+    title: {
+      default: baseTitle,
+      template: `%s | ${dict.meta.siteName}`,
+    },
+    description,
+    keywords: [
+      "ITA",
+      "ความโปร่งใส",
+      "อบต.",
+      "องค์กรปกครองส่วนท้องถิ่น",
+      "transparency",
+      "Thai local government",
+    ],
+    robots: {
+      index: true,
+      follow: true,
+    },
+    icons: {
+      icon: "/icon.svg",
+    },
+  };
+}
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbfaf7" },
+    { media: "(prefers-color-scheme: dark)", color: "#131f45" },
+  ],
+};
+
+export default async function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const currentLang = await lang();
+  if (!isLocale(currentLang)) notFound();
+  const dict = await getDictionary();
+
+  return (
+    <html
+      lang={currentLang}
+      // The inline script below sets the theme class before React hydrates,
+      // so suppress the (unavoidable) class attribute mismatch on <html>.
+      suppressHydrationWarning
+      className={`${notoSansThai.variable} ${notoSerifThai.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      <head>
+        {/* Runs pre-paint to apply the saved/system theme (see lib/theme.ts). */}
+        <InlineScript id="theme-init" html={themeInitScript} />
+      </head>
+      <body className="flex min-h-svh flex-col bg-background text-foreground">
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+        >
+          {dict.common.skipToContent}
+        </a>
+        <Script
+          id="org-jsonld"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(orgJsonLd(currentLang)),
+          }}
+        />
+        {children}
+        {/* Mobile-only bottom navigation (hidden at lg+) */}
+        <BottomNav dict={dict} lang={currentLang} />
+        {/* Floating action buttons (report shortcut + scroll to top) */}
+        <FloatingActions dict={dict} lang={currentLang} />
+      </body>
+    </html>
+  );
+}

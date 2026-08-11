@@ -1,0 +1,50 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+
+import { cn } from "@/lib/utils";
+import { locales, type Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/request";
+
+export function LanguageSwitcher({
+  currentLang,
+  dict,
+}: {
+  currentLang: Locale;
+  dict: Dictionary;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  function switchTo(next: Locale) {
+    if (next === currentLang) return;
+    const segments = pathname.split("/");
+    segments[1] = next;
+    router.push(segments.join("/") || `/${next}`);
+  }
+
+  return (
+    <div
+      role="group"
+      aria-label={dict.language.label}
+      className="inline-flex items-center rounded-full border border-border bg-background p-0.5 text-xs font-semibold shadow-sm"
+    >
+      {locales.map((locale) => (
+        <button
+          key={locale}
+          type="button"
+          onClick={() => switchTo(locale)}
+          aria-pressed={locale === currentLang}
+          className={cn(
+            "rounded-full px-2.5 py-1 uppercase transition-colors duration-200",
+            locale === currentLang
+              ? "bg-primary text-primary-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {locale === "th" ? dict.language.thai : dict.language.english}
+        </button>
+      ))}
+    </div>
+  );
+}

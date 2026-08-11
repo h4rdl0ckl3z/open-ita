@@ -1,0 +1,95 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Mail, Menu, Phone } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { OrgLogo } from "./OrgLogo";
+import { ThemeToggle } from "./ThemeToggle";
+import { SITE_CONFIG } from "@/lib/config";
+import { getNavLinks } from "@/lib/nav";
+import type { Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/request";
+
+export function HeaderSheet({ dict, lang }: { dict: Dictionary; lang: Locale }) {
+  const [open, setOpen] = useState(false);
+
+  const links = getNavLinks(lang, dict);
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button
+          variant="outline"
+          size="icon"
+          className="lg:hidden"
+          aria-label={dict.nav.menu}
+        >
+          <Menu />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="right" className="w-80" closeLabel={dict.nav.close}>
+        <SheetHeader>
+          <div className="flex items-center gap-3">
+            <OrgLogo className="size-9" />
+            <div>
+              <SheetTitle className="text-left">
+                {SITE_CONFIG.orgShort[lang]}
+              </SheetTitle>
+              <p className="text-xs text-muted-foreground">
+                {SITE_CONFIG.orgName[lang]}
+              </p>
+            </div>
+          </div>
+        </SheetHeader>
+        <nav aria-label="Mobile" className="flex flex-col gap-3 px-4">
+          <div className="flex flex-col gap-1">
+            {links.map((link) => (
+              <SheetClose key={link.href} asChild>
+                <Link
+                  href={link.href}
+                  className="rounded-lg px-3 py-2.5 text-base font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  {link.label}
+                </Link>
+              </SheetClose>
+            ))}
+          </div>
+          <div className="mt-3 flex items-center justify-center gap-3 border-t border-border pt-4">
+            <ThemeToggle dict={dict} />
+            <LanguageSwitcher currentLang={lang} dict={dict} />
+          </div>
+        </nav>
+        <SheetFooter className="border-t border-border">
+          <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+            <a
+              href={`tel:${SITE_CONFIG.contact.phone}`}
+              className="flex items-center gap-2 hover:text-foreground"
+            >
+              <Phone className="size-4 text-primary" aria-hidden />
+              {SITE_CONFIG.contact.phone}
+            </a>
+            <a
+              href={`mailto:${SITE_CONFIG.contact.email}`}
+              className="flex items-center gap-2 hover:text-foreground"
+            >
+              <Mail className="size-4 text-primary" aria-hidden />
+              {SITE_CONFIG.contact.email}
+            </a>
+          </div>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}
