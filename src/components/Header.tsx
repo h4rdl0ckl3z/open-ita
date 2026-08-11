@@ -47,13 +47,16 @@ export function Header({ dict, lang }: { dict: Dictionary; lang: Locale }) {
           {/* Actions */}
           <div className="flex shrink-0 items-center gap-2">
             {/* Suspense: SearchBox reads ?q= via useSearchParams — the boundary
-                keeps static routes prerendered and the fallback reserves space. */}
+                keeps static routes prerendered and the fallback reserves space.
+                NOTE: must stay `lg:flex`, not `lg:block` — tailwind-merge drops
+                SearchBox's base `flex` when a bare `hidden` is present, and a
+                later `block` would collapse the pill's row layout on desktop. */}
             <Suspense
               fallback={
-                <div className="hidden h-8 w-52 lg:block xl:w-72" aria-hidden />
+                <div className="hidden h-8 w-52 lg:flex xl:w-72" aria-hidden />
               }
             >
-              <SearchBox dict={dict} className="hidden w-52 lg:block xl:w-72" />
+              <SearchBox dict={dict} className="hidden w-52 lg:flex xl:w-72" />
             </Suspense>
             <ThemeToggle dict={dict} />
             {/* Hidden on phones — it's also in the mobile sheet. */}

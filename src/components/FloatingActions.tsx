@@ -45,8 +45,8 @@ export function FloatingActions({
   }
 
   return (
-    // bottom-[calc(6rem+env(...))] clears the mobile bottom nav + home
-    // indicator (mirrors the footer's clearance); lg+ has no bottom nav.
+    // The group clears the mobile bottom nav + home indicator (mirrors the
+    // footer's clearance); lg+ has no bottom nav, so it drops to bottom-6.
     <div className="fixed right-4 bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] z-40 flex flex-col items-end gap-3 sm:right-6 lg:bottom-6">
       {/* Report misconduct — ITA O39 whistleblowing channels */}
       <Link

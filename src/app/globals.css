@@ -150,10 +150,12 @@
   ::selection {
     background-color: oklch(0.77 0.13 84 / 35%);
   }
-  /* Note: the native WebKit search clear (×) is hidden with the Tailwind
-     `appearance-none` utility on the search input in SearchBox.tsx — the
-     minifier drops custom `::-webkit-search-cancel-button` rules, so do not
-     reintroduce them here. */
+  /* Note: the native search clear (×) is avoided by using `type="text"` on
+     the search input in SearchBox.tsx (a text input has no native clear
+     button in any browser; `appearance-none` on `type="search"` proved
+     unreliable in WebKit). Do not switch it back to `type="search"`, and do
+     not add `::-webkit-search-cancel-button` rules here — the minifier drops
+     them. */
 }
 
 /* Hide the scrollbar on horizontally-scrollable tab lists (mobile) while

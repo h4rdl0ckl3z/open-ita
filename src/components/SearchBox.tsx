@@ -137,7 +137,12 @@ function SearchBoxInner({
 
       <input
         ref={inputRef}
-        type="search"
+        // Deliberately `type="text"`, not `type="search"`: browsers render a
+        // native clear (×) button on search inputs that `appearance: none`
+        // can't reliably suppress everywhere (WebKit). Text inputs never get
+        // one — the custom clear button below is the only ×. `enterKeyHint`
+        // still gives mobile keyboards the search key.
+        type="text"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={handleKeyDown}
@@ -146,9 +151,7 @@ function SearchBoxInner({
         autoComplete="off"
         spellCheck={false}
         enterKeyHint="search"
-        // appearance-none removes the native WebKit search styling and its
-        // built-in clear (×) button — the custom clear button handles that.
-        className="h-full min-w-0 flex-1 appearance-none bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+        className="h-full min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground"
       />
 
       {query && (

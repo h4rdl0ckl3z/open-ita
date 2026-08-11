@@ -129,13 +129,20 @@ export function HomeItaDashboard({
         <Tabs defaultValue="basic" className="mt-10">
           <TabsList
             variant="line"
-            className="no-scrollbar h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl border border-border/70 bg-background p-1.5 snap-x"
+            className="no-scrollbar h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl border border-border/70 bg-muted px-3 py-2 snap-x"
           >
             {GROUP_KEYS.map((group) => (
               <TabsTrigger
                 key={group}
                 value={group}
-                className="h-auto min-w-36 snap-start flex-col gap-0.5 rounded-lg px-4 py-2.5"
+                // shrink-0: tabs never compress below their content, so the
+                // labels can't overflow the box border at any viewport
+                // (min-w-fit relies on fit-content support). data-[state=active]
+                // is Radix's real active attribute — the shadcn data-active:*
+                // base classes never match the DOM, which is why the selected
+                // tab used to look identical to the others. We restyle it as a
+                // raised white chip on the muted list.
+                className="h-auto shrink-0 snap-start flex-col gap-0.5 rounded-lg px-5 py-2.5 group-data-[variant=default]/tabs-list:data-[state=active]:border-border/80 group-data-[variant=default]/tabs-list:data-[state=active]:bg-card group-data-[variant=default]/tabs-list:data-[state=active]:text-foreground group-data-[variant=default]/tabs-list:data-[state=active]:shadow-sm dark:group-data-[variant=default]/tabs-list:data-[state=active]:border-border/80 dark:group-data-[variant=default]/tabs-list:data-[state=active]:bg-card dark:group-data-[variant=default]/tabs-list:data-[state=active]:text-foreground"
               >
                 <span className="text-sm font-semibold">
                   {dict.ita.groups[group].label}
