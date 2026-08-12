@@ -1,0 +1,447 @@
+export interface Dictionary {
+  common: {
+    skipToContent: string;
+    notFoundTitle: string;
+    notFoundDesc: string;
+  };
+  meta: {
+    siteName: string;
+    title: string;
+    description: string;
+  };
+  demo: {
+    banner: string;
+  };
+  nav: {
+    home: string;
+    eservices: string;
+    ita: string;
+    itaDocuments: string;
+    itaPortal: string;
+    itaReports: string;
+    news: string;
+    egp: string;
+    contact: string;
+    main: string;
+    menu: string;
+    close: string;
+    bottom: string;
+  };
+  language: {
+    label: string;
+    thai: string;
+    english: string;
+  };
+  search: {
+    placeholder: string;
+    label: string;
+    targetLabel: string;
+    documents: string;
+    news: string;
+    tabDocuments: string;
+    tabNews: string;
+    submit: string;
+    clear: string;
+  };
+  theme: {
+    dark: string;
+    light: string;
+  };
+  a11y: {
+    label: string;
+    small: string;
+    default: string;
+    large: string;
+    contrastOn: string;
+    contrastOff: string;
+  };
+  consent: {
+    title: string;
+    text: string;
+    link: string;
+    acceptAll: string;
+    essential: string;
+  };
+  promo: {
+    label: string;
+    slide: string;
+    of: string;
+    prev: string;
+    next: string;
+    play: string;
+    pause: string;
+    slides: Array<{
+      tag: string;
+      title: string;
+      desc: string;
+      cta: string;
+      href: string;
+    }>;
+  };
+  eservices: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    details: string;
+    viewAll: string;
+    back: string;
+    related: string;
+    notFoundTitle: string;
+    notFoundHint: string;
+    count: string;
+    status: {
+      online: string;
+      inperson: string;
+      hybrid: string;
+    };
+    audience: string;
+    fees: string;
+    processing: string;
+    prerequisites: string;
+    documents: string;
+    steps: string;
+    about: string;
+    contact: string;
+    contactHint: string;
+    sso: string;
+    ssoNote: string;
+    ssoClose: string;
+    citizen: {
+      title: string;
+      desc: string;
+    };
+    business: {
+      title: string;
+      desc: string;
+    };
+    tracking: {
+      title: string;
+      desc: string;
+    };
+    preview: {
+      eyebrow: string;
+      title: string;
+      subtitle: string;
+    };
+  };
+  privacy: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    intro: string;
+    sections: Array<{
+      title: string;
+      body: string;
+    }>;
+  };
+  terms: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    intro: string;
+    sections: Array<{
+      title: string;
+      body: string;
+    }>;
+  };
+  cookies: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    intro: string;
+    sections: Array<{
+      title: string;
+      body: string;
+      bullets?: Array<string>;
+    }>;
+  };
+  sitemap: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    main: string;
+    documents: string;
+    news: string;
+    legal: string;
+    egp: string;
+  };
+  fab: {
+    report: string;
+    scrollTop: string;
+  };
+  hero: {
+    badge: string;
+    title: string;
+    titleAccent: string;
+    subtitle: string;
+    ctaPrimary: string;
+    ctaSecondary: string;
+    scoreLabel: string;
+    scoreYear: string;
+    rating: string;
+    trust1: string;
+    trust2: string;
+    trust3: string;
+    statIndicators: string;
+    statDocuments: string;
+    statDownloads: string;
+    statScore: string;
+  };
+  quick: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    docs: string;
+    policy: {
+      title: string;
+      desc: string;
+    };
+    procurement: {
+      title: string;
+      desc: string;
+    };
+    hr: {
+      title: string;
+      desc: string;
+    };
+    budget: {
+      title: string;
+      desc: string;
+    };
+  };
+  ita: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    cta: string;
+    published: string;
+    preparing: string;
+    pending: string;
+    groups: {
+      basic: {
+        label: string;
+        range: string;
+        desc: string;
+      };
+      procurement: {
+        label: string;
+        range: string;
+        desc: string;
+      };
+      hr: {
+        label: string;
+        range: string;
+        desc: string;
+      };
+      integrity: {
+        label: string;
+        range: string;
+        desc: string;
+      };
+    };
+    summary: {
+      published: string;
+      preparing: string;
+      pending: string;
+      avgScore: string;
+      count: string;
+      all: string;
+      filterLabel: string;
+      searchPlaceholder: string;
+      searchClear: string;
+      empty: string;
+      emptyHint: string;
+    };
+  };
+  itaPortal: {
+    title: string;
+    subtitle: string;
+  };
+  itaReports: {
+    title: string;
+    subtitle: string;
+    eyebrow: string;
+    score: string;
+    download: string;
+    published: string;
+    empty: string;
+    all: string;
+    filterLabel: string;
+    count: string;
+  };
+  egp: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    count: string;
+    all: string;
+    filterLabel: string;
+    about: {
+      title: string;
+      badge: string;
+      desc: string;
+    };
+    method: string;
+    department: string;
+    budget: string;
+    published: string;
+    deadline: string;
+    download: string;
+    viewDetail: string;
+    back: string;
+    details: string;
+    other: string;
+    noDeadline: string;
+    empty: string;
+    emptyHint: string;
+    searchResultsFor: string;
+    searchEmpty: string;
+    searchEmptyHint: string;
+    clearSearch: string;
+  };
+  documents: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    viewAll: string;
+    download: string;
+    downloads: string;
+    size: string;
+    published: string;
+  };
+  news: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    viewAll: string;
+    readMore: string;
+  };
+  notices: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    egp: {
+      title: string;
+      viewAll: string;
+      refNo: string;
+      published: string;
+      deadline: string;
+      download: string;
+    };
+    jobs: {
+      title: string;
+      viewAll: string;
+      department: string;
+      type: string;
+      published: string;
+      applyBy: string;
+      download: string;
+    };
+  };
+  newsPage: {
+    all: string;
+    filterLabel: string;
+    result: string;
+    empty: string;
+    emptyHint: string;
+    back: string;
+    searchResultsFor: string;
+    searchEmpty: string;
+    searchEmptyHint: string;
+    clearSearch: string;
+  };
+  newsDetail: {
+    eyebrow: string;
+    back: string;
+    published: string;
+    category: string;
+    related: string;
+    relatedDocs: string;
+    attachment: string;
+    attachmentDownload: string;
+    notFoundTitle: string;
+  };
+  process: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    steps: Array<{
+      title: string;
+      desc: string;
+    }>;
+  };
+  cta: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    primary: string;
+    secondary: string;
+    phoneLabel: string;
+    emailLabel: string;
+    addressLabel: string;
+    hoursLabel: string;
+  };
+  itaPage: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    all: string;
+    filterLabel: string;
+    result: string;
+    empty: string;
+    emptyHint: string;
+    back: string;
+    searchResultsFor: string;
+    searchEmpty: string;
+    searchEmptyHint: string;
+    clearSearch: string;
+    archive: {
+      eyebrow: string;
+      title: string;
+      subtitle: string;
+      score: string;
+      download: string;
+    };
+  };
+  docDetail: {
+    eyebrow: string;
+    back: string;
+    category: string;
+    published: string;
+    size: string;
+    downloads: string;
+    download: string;
+    about: string;
+    related: string;
+    relatedNews: string;
+    notFoundTitle: string;
+  };
+  footer: {
+    aboutTitle: string;
+    aboutText: string;
+    linksTitle: string;
+    resourcesTitle: string;
+    contactTitle: string;
+    rights: string;
+    credit: string;
+    map: string;
+    sitemap: string;
+    privacy: string;
+    terms: string;
+    cookies: string;
+    social: {
+      facebook: string;
+      line: string;
+      youtube: string;
+      x: string;
+    };
+    stats: {
+      indicators: string;
+      documents: string;
+      downloads: string;
+      score: string;
+    };
+    nacc: string;
+    itas: string;
+  };
+}

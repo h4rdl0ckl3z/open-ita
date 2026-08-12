@@ -18,6 +18,7 @@
     "ita": "ITA",
     "itaDocuments": "ITA Documents",
     "itaPortal": "ITA Portal",
+    "itaReports": "ITA Reports",
     "news": "News",
     "egp": "e-GP",
     "contact": "Contact",
@@ -349,6 +350,18 @@
   "itaPortal": {
     "title": "ITA Transparency Portal",
     "subtitle": "The organisation's transparency hub — assessment scores, document categories, disclosure progress across all O1–O41 indicators, and our working process."
+  },
+  "itaReports": {
+    "title": "ITA Assessment Reports",
+    "subtitle": "Annual Integrity and Transparency Assessment (ITA) reports for the organization.",
+    "eyebrow": "ITA Reports",
+    "score": "Score",
+    "download": "Download Report",
+    "published": "Published on",
+    "empty": "No reports available",
+    "all": "All years",
+    "filterLabel": "Filter by year",
+    "count": "reports"
   },
   "egp": {
     "eyebrow": "Procurement (e-GP)",

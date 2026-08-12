@@ -14,6 +14,7 @@ export const NAV_PATHS = {
   eservices: "/eservices",
   ita: "/ita",
   itaPortal: "/ita-portal",
+  itaReports: "/ita-reports",
   egp: "/e-gp",
   news: "/news",
   /** Homepage contact section anchor. */

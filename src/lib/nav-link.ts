@@ -28,6 +28,7 @@ export function getNavLinks(lang: Locale, dict: Dictionary): NavLink[] {
       children: [
         { href: navUrl("itaPortal", lang), label: dict.nav.itaPortal },
         { href: navUrl("ita", lang), label: dict.nav.itaDocuments },
+        { href: navUrl("itaReports", lang), label: dict.nav.itaReports },
       ],
     },
     { href: navUrl("news", lang), label: dict.nav.news },

@@ -14,10 +14,11 @@ export async function getDictionary() {
   return dictionaries[currentLocale]();
 }
 
-export type Dictionary = Awaited<ReturnType<typeof getDictionary>>;
+export type { Dictionary } from "./dictionaries";
 
 export async function getLocale(): Promise<Locale> {
   const currentLocale = await lang();
   if (!isLocale(currentLocale)) notFound();
   return currentLocale;
 }
+// force cache invalidation
