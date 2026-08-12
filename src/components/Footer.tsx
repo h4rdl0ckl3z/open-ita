@@ -16,7 +16,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { SITE_CONFIG } from "@/lib/config";
 import { getOrgStats } from "@/lib/data-service";
 import { getNavLinks } from "@/lib/nav-link";
-import { policyUrl, siteUrl } from "@/lib/nav-url";
+import { navUrl, policyUrl, siteUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -153,6 +153,15 @@ export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link
+                href={navUrl("gallery", lang)}
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
+              >
+                <span className="size-1 rounded-full bg-gold" aria-hidden />
+                {dict.footer.gallery}
+              </Link>
+            </li>
             <li>
               <Link
                 href={siteUrl("/notifications", lang)}

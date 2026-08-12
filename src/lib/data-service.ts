@@ -73,6 +73,18 @@ export async function getNewsById(id: string): Promise<NewsItem | undefined> {
   return news.find((item) => item.id === id);
 }
 
+/**
+ * Photo albums for the /gallery page — news items that carry a cover image
+ * (event posts with media), newest first. Every album links back to its news
+ * detail page, so the gallery is always in sync with the news dataset.
+ */
+export async function getGalleryAlbums(): Promise<NewsItem[]> {
+  const news = await getNews();
+  return news
+    .filter((item) => Boolean(item.media?.coverImage))
+    .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
+}
+
 /** Public procurement (e-GP) announcements — homepage Main Content + /e-gp hub, newest first. */
 export async function getProcurementNotices(
   limit?: number,

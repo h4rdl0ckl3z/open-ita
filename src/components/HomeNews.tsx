@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { NewsCover } from "@/components/news/NewsCover";
 import { formatDate } from "@/lib/format";
 import { egpNoticeUrl, egpUrl, navUrl, newsItemUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
@@ -158,7 +159,7 @@ export function HomeNews({
             </p>
           </div>
         ) : (
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => (
               <ItemCard
                 key={`${item.kind}-${item.item.id}`}
@@ -209,6 +210,7 @@ function ItemCard({
         href={newsItemUrl(lang, newsItem.id)}
         title={newsItem.title[lang]}
         readMore={dict.homeNews.readMore}
+        image={newsItem.media?.coverImage}
         meta={
           <p className="text-sm leading-relaxed text-muted-foreground line-clamp-2">
             {newsItem.excerpt[lang]}
@@ -286,6 +288,7 @@ function Shell({
   readMore,
   meta,
   download,
+  image,
 }: {
   badge: string;
   icon: LucideIcon;
@@ -295,12 +298,24 @@ function Shell({
   readMore: string;
   meta: ReactNode;
   download?: { href: string; label: string };
+  /** Optional cover thumbnail rendered full-bleed at the top of the card. */
+  image?: string;
 }) {
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
       <span
         aria-hidden
         className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-gradient-to-r from-gold to-primary transition-transform duration-300 group-hover:scale-x-100"
+      />
+      {/* Always-rendered 3:2 cover — real photo or branded placeholder, so
+          the mixed news/notice/job feed keeps equal card heights. Inset with
+          rounded corners so it reads as a compact thumbnail on the tighter
+          grid (not a full-bleed banner). */}
+      <NewsCover
+        src={image}
+        alt={title}
+        icon={Icon}
+        className="mb-4 rounded-xl"
       />
       <div className="flex items-center justify-between gap-3">
         <Badge variant="secondary" className="max-w-full gap-1 rounded-full">

@@ -22,6 +22,7 @@ The current implementation is a fully localized (Thai/English) portal with a civ
 | Web Push | `web-push` (VAPID) server actions + browser Push API |
 | Better Auth *(planned)* | Authentication Framework v1.6 (roadmap) |
 | Database *(planned)* | PostgresSQL 16+ + Drizzle ORM via postgres.js (roadmap) |
+| Better Auth UI *(planned)* | Beautiful, ready-to-use authentication components for Better Auth. Built with shadcn/ui, HeroUI, and Zaidan (SolidJS). Drop in and go. |
 
 ---
 

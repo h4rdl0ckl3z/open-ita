@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Newspaper, X } from "lucide-react";
+import { ArrowRight, CalendarDays, Images, Newspaper, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { DateFilter } from "@/components/DateFilter";
 import { FilterChips } from "@/components/FilterChips";
+import { NewsCover } from "@/components/news/NewsCover";
 import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
@@ -141,10 +142,19 @@ export default async function NewsPage({
                 items={chips}
                 ariaLabel={dict.newsPage.filterLabel}
               />
-              <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">
-                <Newspaper className="size-3.5" aria-hidden />
-                {sorted.length} {dict.newsPage.result}
-              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">
+                  <Newspaper className="size-3.5" aria-hidden />
+                  {sorted.length} {dict.newsPage.result}
+                </p>
+                <Link
+                  href={navUrl("gallery", lang)}
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <Images className="size-3.5 text-gold-foreground dark:text-gold" aria-hidden />
+                  {dict.news.gallery}
+                </Link>
+              </div>
             </div>
           )}
 
@@ -223,6 +233,9 @@ function NewsCard({
       href={newsItemUrl(lang, item.id)}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10"
     >
+      {/* Always-rendered 3:2 cover — real photo or branded placeholder, so
+          cards without media keep the same height as covered ones. */}
+      <NewsCover src={item.media?.coverImage} alt={item.title[lang]} icon={Newspaper} />
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-muted/40 px-5 py-3.5">
         <Badge variant="secondary">{item.category[lang]}</Badge>
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">

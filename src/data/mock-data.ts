@@ -538,6 +538,14 @@ export const mockNews: NewsItem[] = [
     },
     category: { th: "กิจกรรม", en: "Events" },
     publishDate: "2026-06-22",
+    media: {
+      coverImage: "/images/event-training-1.svg",
+      images: [
+        "/images/event-training-1.svg",
+        "/images/event-training-2.svg",
+        "/images/event-training-3.svg",
+      ],
+    },
   },
   {
     id: "news-05",
@@ -555,6 +563,15 @@ export const mockNews: NewsItem[] = [
     },
     category: { th: "กิจกรรม", en: "Events" },
     publishDate: "2026-06-05",
+    media: {
+      coverImage: "/images/event-kids-1.svg",
+      images: [
+        "/images/event-kids-1.svg",
+        "/images/event-kids-2.svg",
+        "/images/event-kids-3.svg",
+        "/images/event-kids-4.svg",
+      ],
+    },
   },
   // Job announcements (ประกาศรับสมัครงาน) — NewsItems under the
   // ประชาสัมพันธ์ category so they appear at /news?category=ประชาสัมพันธ์.
@@ -654,6 +671,140 @@ export const mockNews: NewsItem[] = [
       department: { th: "กองสาธารณสุขและสิ่งแวดล้อม", en: "Public Health & Environment Division" },
       type: { th: "พนักงานจ้างตามภารกิจ", en: "Mission-based contract employee" },
       deadline: "2026-09-04",
+    },
+  },
+  // Event posts (หมวดกิจกรรม) with rich media — cover image, photo gallery,
+  // embedded YouTube video and a self-hosted video. The images are the
+  // generated placeholders in public/images/ (see
+  // scripts/generate-event-placeholders.mjs).
+  {
+    id: "news-10",
+    title: {
+      th: "กีฬาสีสัมพันธ์ตำบลทุ่งสุข ประจำปี 2569 สร้างความสามัคคีในชุมชน",
+      en: "Thung Suk inter-zone sports day 2026 brings the community together",
+    },
+    excerpt: {
+      th: "อบต. ทุ่งสุข จัดการแข่งขันกีฬาสีสัมพันธ์ประจำปี 2569 โดยมีทีมจาก 4 โซนของตำบลเข้าร่วมชิงชัย พร้อมขบวนพาเหรดและกิจกรรมสันทนาการ",
+      en: "The TSAO hosted the 2026 inter-zone sports day, with teams from all four zones competing, plus a parade and recreational activities.",
+    },
+    body: {
+      th: "องค์การบริหารส่วนตำบลทุ่งสุข จัดการแข่งขันกีฬาสีสัมพันธ์ประจำปี 2569 ณ สนามกีฬากลางตำบล โดยมีทีมนักกีฬาจาก 4 โซนของตำบลเข้าร่วมการแข่งขัน ประกอบด้วยกีฬาฟุตบอล วอลเลย์บอล ตะกร้อ และกีฬาพื้นบ้าน\n\nภายในงานมีการเดินขบวนพาเหรดของแต่ละสี การแสดงของเยาวชน และกิจกรรมสันทนาการ สร้างความสนุกสนานและความสามัคคีในหมู่ประชาชนชาวตำบลทุ่งสุข โดยทีมชนะเลิศได้รับถ้วยรางวัลจากนายก อบต. ทุ่งสุข",
+      en: "Thung Suk TSAO hosted the 2026 inter-zone sports day at the central sports ground, with athlete teams from all four zones competing in football, volleyball, sepak takraw and traditional games.\n\nThe event featured colour parades, youth performances and recreational activities, bringing fun and unity to the residents of Thung Suk. The winning team received the trophy from the Mayor of Thung Suk TSAO.",
+    },
+    category: { th: "กิจกรรม", en: "Events" },
+    publishDate: "2026-08-08",
+    media: {
+      coverImage: "/images/event-sports-1.svg",
+      images: [
+        "/images/event-sports-1.svg",
+        "/images/event-sports-2.svg",
+        "/images/event-sports-3.svg",
+      ],
+      youtubeId: "aqz-KE-bpKQ",
+    },
+  },
+  {
+    id: "news-11",
+    title: {
+      th: "อบต. ทุ่งสุข ร่วมใจปลูกป่าเฉลิมพระเกียรติและเก็บขยะริมคลอง",
+      en: "Thung Suk TSAO volunteers plant trees and clean the canal banks",
+    },
+    excerpt: {
+      th: "บุคลากร อบต. ทุ่งสุข พร้อมด้วยอาสาสมัครท้องถิ่น ร่วมกิจกรรมปลูกป่าเฉลิมพระเกียรติและเก็บขยะริมคลองสายทุ่งสุข เพื่อฟื้นฟูสิ่งแวดล้อม",
+      en: "TSAO staff joined local volunteers to plant trees and collect waste along the Thung Suk canal as part of an environmental restoration drive.",
+    },
+    body: {
+      th: "องค์การบริหารส่วนตำบลทุ่งสุข จัดกิจกรรมโครงการอนุรักษ์ทรัพยากรธรรมชาติและสิ่งแวดล้อม ประจำปี 2569 โดยบุคลากรขององค์กรร่วมกับอาสาสมัครท้องถิ่น ปลูกต้นไม้กว่า 500 ต้น ตามแนวคลองสายทุ่งสุข\n\nพร้อมกันนี้ยังได้ร่วมกันเก็บขยะและวัชพืชบริเวณริมคลอง เพื่อฟื้นฟูสภาพแวดล้อมและแหล่งน้ำของชุมชนให้กลับมาสะอาดและอุดมสมบูรณ์อีกครั้ง",
+      en: "Thung Suk TSAO organized the 2026 natural resources and environment conservation project. Staff and local volunteers planted more than 500 trees along the Thung Suk canal.\n\nThey also collected waste and weeds from the canal banks, restoring the community's waterways and environment to be clean and healthy again.",
+    },
+    category: { th: "กิจกรรม", en: "Events" },
+    publishDate: "2026-08-12",
+    media: {
+      coverImage: "/images/event-env-1.svg",
+      images: [
+        "/images/event-env-1.svg",
+        "/images/event-env-2.svg",
+      ],
+      // Demo placeholder — swap for a real self-hosted video file in
+      // production (public/videos/…).
+      videoUrl: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+    },
+  },
+  {
+    id: "news-12",
+    title: {
+      th: "อบต. ทุ่งสุข จัดงานสืบสานประเพณีสงกรานต์ ประจำปี 2569",
+      en: "Thung Suk TSAO hosts the 2026 Songkran tradition festival",
+    },
+    excerpt: {
+      th: "สรงน้ำพระ รดน้ำดำหัวผู้สูงอายุ ขบวนแห่นางสงกรานต์ และกิจกรรมสาดน้ำอย่างสนุกสนาน ณ ลานวัฒนธรรมกลางหมู่บ้าน",
+      en: "Bathing the Buddha, paying respects to elders, a Nang Songkran procession and lively water-splashing at the central culture square.",
+    },
+    body: {
+      th: "องค์การบริหารส่วนตำบลทุ่งสุข จัดงานสืบสานประเพณีสงกรานต์ ประจำปี 2569 ณ ลานวัฒนธรรมกลางหมู่บ้าน โดยเริ่มด้วยพิธีสรงน้ำพระและรดน้ำดำหัวผู้สูงอายุ เพื่อความเป็นสิริมงคลและสืบสานวัฒนธรรมอันดีงามของท้องถิ่น\n\nภายในงานมีขบวนแห่นางสงกรานต์ การแสดงของชุมชน และกิจกรรมสาดน้ำอย่างสนุกสนานสำหรับทุกเพศทุกวัย โดยได้อำนวยความสะดวกด้านรถบริการน้ำและมาตรการรักษาความปลอดภัยตลอดงาน",
+      en: "Thung Suk TSAO organized the 2026 Songkran tradition festival at the central culture square, beginning with a Buddha-bathing ceremony and paying respects to elders, preserving the community's cultural heritage.\n\nThe event featured a Nang Songkran procession, community performances and joyful water-splashing for all ages, with water trucks and safety measures in place throughout.",
+    },
+    category: { th: "กิจกรรม", en: "Events" },
+    publishDate: "2026-04-15",
+    media: {
+      coverImage: "/images/event-festival-1.svg",
+      images: [
+        "/images/event-festival-1.svg",
+        "/images/event-festival-2.svg",
+        "/images/event-festival-3.svg",
+      ],
+    },
+  },
+  {
+    id: "news-13",
+    title: {
+      th: "โครงการฝึกอาชีพเสริมรายได้ชุมชน อบรมงานฝีมือจากผ้าทอ",
+      en: "Community income training: handwoven textile craft workshop",
+    },
+    excerpt: {
+      th: "กลุ่มสตรีและผู้สนใจในพื้นที่ร่วมอบรมการทอผ้าและแปรรูปผลิตภัณฑ์จากผ้า เพื่อเสริมรายได้ครัวเรือนและสร้างอาชีพที่ยั่งยืน",
+      en: "Local women's groups and residents joined a weaving and textile-product workshop to boost household income and build sustainable livelihoods.",
+    },
+    body: {
+      th: "องค์การบริหารส่วนตำบลทุ่งสุข ร่วมกับศูนย์การเรียนรู้ชุมชน จัดโครงการฝึกอาชีพเสริมรายได้ โดยอบรมการทอผ้าพื้นเมืองและการแปรรูปผลิตภัณฑ์จากผ้า อาทิ กระเป๋า ผ้าคลุมไหล่ และของใช้ในครัวเรือน\n\nผู้เข้าร่วมอบรมจำนวน 40 คน ได้ฝึกปฏิบัติจริงกับวิทยากรผู้ชำนาญ พร้อมรับความรู้ด้านการตลาดและการจำหน่ายออนไลน์ เพื่อต่อยอดเป็นอาชีพเสริมที่สร้างรายได้อย่างยั่งยืน",
+      en: "Thung Suk TSAO, together with the community learning centre, organized an income-training project teaching traditional weaving and textile products such as bags, shawls and household items.\n\nForty participants practised hands-on with expert trainers and learned marketing and online-selling skills to grow the craft into a sustainable side income.",
+    },
+    category: { th: "กิจกรรม", en: "Events" },
+    publishDate: "2026-05-20",
+    media: {
+      coverImage: "/images/event-craft-1.svg",
+      images: [
+        "/images/event-craft-1.svg",
+        "/images/event-craft-2.svg",
+        "/images/event-craft-3.svg",
+      ],
+      // Demo placeholder — swap for the actual training video in production.
+      youtubeId: "M7lc1UVf-VE",
+    },
+  },
+  {
+    id: "news-14",
+    title: {
+      th: "ประชุมประชาคมหมู่บ้าน รับฟังข้อเสนอโครงการพัฒนาประจำปี",
+      en: "Village community meeting: public hearing on annual development projects",
+    },
+    excerpt: {
+      th: "ชาวบ้านร่วมประชุมประชาคมเพื่อเสนอและคัดเลือกลำดับความสำคัญของโครงการพัฒนาหมู่บ้าน สำหรับปีงบประมาณถัดไป",
+      en: "Residents gathered to propose and prioritize village development projects for the coming fiscal year.",
+    },
+    body: {
+      th: "องค์การบริหารส่วนตำบลทุ่งสุข จัดประชุมประชาคมหมู่บ้าน ประจำเดือนกรกฎาคม ณ ศาลาประชาคม เพื่อรับฟังความคิดเห็นและข้อเสนอโครงการพัฒนาจากประชาชนทุกหมู่บ้าน\n\nที่ประชุมร่วมกันพิจารณาและจัดลำดับความสำคัญของโครงการ อาทิ การปรับปรุงถนน ระบบประปาหมู่บ้าน และไฟฟ้าส่องสว่าง ก่อนนำเข้าสู่แผนพัฒนาท้องถิ่นอย่างโปร่งใสและมีส่วนร่วม",
+      en: "Thung Suk TSAO held the July village community meeting at the pavilion to hear opinions and project proposals from residents of every village.\n\nThe meeting reviewed and prioritized projects such as road improvements, village water supply and street lighting, before transparently incorporating them into the local development plan with public participation.",
+    },
+    category: { th: "กิจกรรม", en: "Events" },
+    publishDate: "2026-07-30",
+    media: {
+      coverImage: "/images/event-meeting-1.svg",
+      images: [
+        "/images/event-meeting-1.svg",
+        "/images/event-meeting-2.svg",
+        "/images/event-meeting-3.svg",
+      ],
     },
   },
 ];

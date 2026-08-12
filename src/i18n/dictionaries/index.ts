@@ -373,6 +373,24 @@ export interface Dictionary {
     subtitle: string;
     viewAll: string;
     readMore: string;
+    gallery: string;
+  };
+  gallery: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    count: string;
+    photos: string;
+    viewAlbum: string;
+    openAlbum: string;
+    backToNews: string;
+    empty: string;
+    emptyHint: string;
+    filterLabel: string;
+    yearLabel: string;
+    filterEmpty: string;
+    filterEmptyHint: string;
+    clearFilters: string;
   };
   homeNews: {
     eyebrow: string;
@@ -462,6 +480,13 @@ export interface Dictionary {
     attachment: string;
     attachmentDownload: string;
     notFoundTitle: string;
+    gallery: string;
+    video: string;
+    galleryOpen: string;
+    galleryClose: string;
+    galleryPrev: string;
+    galleryNext: string;
+    galleryOf: string;
   };
   process: {
     eyebrow: string;
@@ -532,6 +557,7 @@ export interface Dictionary {
     terms: string;
     cookies: string;
     notifications: string;
+    gallery: string;
     social: {
       facebook: string;
       line: string;

@@ -466,7 +466,25 @@
     "title": "Latest news",
     "subtitle": "Follow the activities, projects and key announcements of Thung Suk TSAO here.",
     "viewAll": "View all news",
-    "readMore": "Read more"
+    "readMore": "Read more",
+    "gallery": "Photo gallery"
+  },
+  "gallery": {
+    "eyebrow": "Photo gallery",
+    "title": "Event photo gallery",
+    "subtitle": "Photo albums from the events and projects of Thung Suk TSAO, grouped by activity date — with videos and highlights.",
+    "count": "albums",
+    "photos": "photos",
+    "viewAlbum": "View album",
+    "openAlbum": "View all photos",
+    "backToNews": "View all news",
+    "empty": "No photo albums available yet",
+    "emptyHint": "Please check back later, or follow event news on the news page",
+    "filterLabel": "Filter by category",
+    "yearLabel": "Filter by year",
+    "filterEmpty": "No albums match the selected filters",
+    "filterEmptyHint": "Try a different category or year",
+    "clearFilters": "Clear filters"
   },
   "homeNews": {
     "eyebrow": "News & announcements",
@@ -543,7 +561,14 @@
     "relatedDocs": "Related documents",
     "attachment": "Attachment",
     "attachmentDownload": "Download attachment",
-    "notFoundTitle": "News not found"
+    "notFoundTitle": "News not found",
+    "gallery": "Photo gallery",
+    "video": "Video",
+    "galleryOpen": "Enlarge photo",
+    "galleryClose": "Close photo viewer",
+    "galleryPrev": "Previous photo",
+    "galleryNext": "Next photo",
+    "galleryOf": "of"
   },
   "process": {
     "eyebrow": "How we work",
@@ -628,6 +653,7 @@
     "terms": "Terms of Use",
     "cookies": "Cookie Policy",
     "notifications": "Notifications",
+    "gallery": "Photo gallery",
     "social": {
       "facebook": "Facebook",
       "line": "LINE Official",

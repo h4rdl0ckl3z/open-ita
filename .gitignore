@@ -12,6 +12,11 @@
 
 # testing
 /coverage
+/test-results/
+/playwright-report/
+
+# playwright screenshot output (visual review artifacts)
+/screenshots/
 
 # next.js
 /.next/
@@ -46,3 +51,6 @@ LaunchChecklist.md
 
 # local archive of previous homepage versions
 /backup/
+
+# raw cover uploads (processed WebP covers are committed in public/images/covers/)
+/public/uploads/

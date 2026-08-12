@@ -43,6 +43,22 @@ export interface NewsItem {
   /** Optional downloadable announcement attachment (e.g. a job posting PDF). */
   fileUrl?: string;
   fileSize?: string;
+  /**
+   * Optional rich media for news items (typically the events category):
+   * a cover image shown on cards and as the article hero, a photo gallery,
+   * a self-hosted video and/or an embedded YouTube video. All optional —
+   * a plain text post needs none of them.
+   */
+  media?: {
+    /** Featured image shown as the card thumbnail and article hero. */
+    coverImage?: string;
+    /** Photo gallery images rendered on the detail page (lightbox). */
+    images?: string[];
+    /** Self-hosted video file (mp4/webm) rendered with a <video> player. */
+    videoUrl?: string;
+    /** YouTube video ID embedded on the detail page (lazy iframe). */
+    youtubeId?: string;
+  };
   /** Optional structured job-vacancy meta — marks the item as a job announcement. */
   jobMeta?: {
     department: LocalizedText;

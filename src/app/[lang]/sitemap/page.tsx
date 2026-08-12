@@ -133,6 +133,7 @@ export default async function SitemapPage() {
                   {dict.sitemap.news}
                 </h2>
                 <ul className="mt-4 space-y-2.5">
+                  <SitemapLink href={navUrl("gallery", lang)} label={dict.gallery.title} />
                   {news.map((item) => (
                     <SitemapLink
                       key={item.id}

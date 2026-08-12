@@ -33,6 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/ita", changeFrequency: "weekly" as const, priority: 0.9 },
     { path: "/ita-portal", changeFrequency: "weekly" as const, priority: 0.8 },
     { path: "/news", changeFrequency: "daily" as const, priority: 0.8 },
+    { path: "/gallery", changeFrequency: "weekly" as const, priority: 0.6 },
     { path: "/eservices", changeFrequency: "weekly" as const, priority: 0.9 },
     { path: "/e-gp", changeFrequency: "weekly" as const, priority: 0.7 },
     { path: "/privacy", changeFrequency: "yearly" as const, priority: 0.3 },
