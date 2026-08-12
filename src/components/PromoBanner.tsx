@@ -40,12 +40,12 @@ function getServerReducedMotion(): boolean {
 
 /**
  * Homepage hero (Gov Web 3.0 homepage architecture §2.2 — Hero Section &
- * Main Highlights). Two stacked cards on mobile, side-by-side from `lg`:
- * the WCAG auto-rotating featured-banner carousel on the left, and a
- * "Main Highlights" quick-access panel on the right with a primary CTA and
- * shortcuts to the most-used services / disclosures. Auto-play is disabled
- * for users who prefer reduced motion (WCAG 2.1 SC 2.3.3) and pauses on
- * hover/focus.
+ * Main Highlights). A full-bleed image hero: each promotional slide renders
+ * its own themed background illustration (navy/gold civic artwork) under a
+ * readable navy gradient, with the slide copy and a frosted-glass
+ * "Main Highlights" quick-access panel (shortcuts to the most-used services /
+ * disclosures + primary CTAs) overlaid on the right. The carousel auto-rotates
+ * with WCAG play/pause controls and respects `prefers-reduced-motion`.
  */
 export function PromoBanner({
   dict,
@@ -106,120 +106,71 @@ export function PromoBanner({
     <section
       id="top"
       aria-label={dict.promo.label}
-      className="bg-background pt-8 sm:pt-10"
+      aria-roledescription="carousel"
+      className="relative overflow-hidden bg-navy text-white"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
     >
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <div className="grid items-stretch gap-5 lg:grid-cols-[1.5fr_1fr]">
-          {/* Featured-banner carousel */}
-          <div
-            aria-roledescription="carousel"
-            className="relative overflow-hidden rounded-3xl bg-navy text-white"
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            onFocus={() => setPaused(true)}
-            onBlur={() => setPaused(false)}
-          >
-            {/* Decorative layer */}
-            <div aria-hidden className="pointer-events-none absolute inset-0">
-              <div className="absolute -top-24 -right-16 size-72 rounded-full bg-primary/40 blur-3xl" />
-              <div className="absolute -bottom-28 -left-16 size-64 rounded-full bg-gold/20 blur-3xl" />
-            </div>
+      {/* Background layer — crossfading slide artwork + readable overlay */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        {slides.map((item, dotIndex) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={item.tag}
+            src={item.image}
+            alt=""
+            loading="eager"
+            // Only the visible slide needs the highest fetch priority; the
+            // hidden siblings are already in the DOM for the crossfade.
+            fetchPriority={dotIndex === index ? "high" : "low"}
+            className={cn(
+              "absolute inset-0 h-full w-full object-cover transition-opacity duration-700",
+              dotIndex === index ? "opacity-100" : "opacity-0",
+            )}
+          />
+        ))}
+        <div className="absolute inset-0 bg-gradient-to-r from-navy/95 via-navy/80 to-navy/40" />
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-navy via-navy/70 to-transparent" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.08)_1px,transparent_0)] bg-[size:32px_32px]" />
+      </div>
 
-            <div className="relative px-6 py-10 sm:px-12 sm:py-12 lg:px-14">
-              {/* Slide content — keyed for a subtle re-mount transition */}
-              <div
-                key={index}
-                className="grid items-center gap-6 lg:grid-cols-[1fr_auto]"
-              >
-                <div className="min-w-0">
-                  <p className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold text-gold">
-                    <Megaphone className="size-3.5" aria-hidden />
-                    {slide.tag}
-                  </p>
-                  <h2 className="mt-4 font-heading text-2xl font-bold tracking-tight sm:text-3xl">
-                    {slide.title}
-                  </h2>
-                  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
-                    {slide.desc}
-                  </p>
-                  <Link
-                    href={siteUrl(slide.href, lang)}
-                    className="group mt-5 inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-navy shadow-lg shadow-gold/20 transition-colors hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                  >
-                    {slide.cta}
-                    <ArrowRight
-                      className="size-4 transition-transform duration-300 group-hover:translate-x-0.5"
-                      aria-hidden
-                    />
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            {/* Controls */}
-            <div className="relative flex items-center justify-between gap-3 border-t border-white/10 px-6 py-3 sm:px-12">
-              <div className="flex items-center gap-1.5">
-                {slides.map((item, dotIndex) => (
-                  <button
-                    key={item.tag}
-                    type="button"
-                    onClick={() => goTo(dotIndex)}
-                    aria-label={`${dict.promo.slide} ${dotIndex + 1} ${dict.promo.of} ${slides.length}`}
-                    aria-current={dotIndex === index ? "true" : undefined}
-                    className={cn(
-                      "h-2.5 rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
-                      dotIndex === index
-                        ? "w-6 bg-gold"
-                        : "w-2.5 bg-white/30 hover:bg-white/50",
-                    )}
-                  />
-                ))}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => goTo(index - 1)}
-                  aria-label={dict.promo.prev}
-                  className="flex size-9 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                >
-                  <ChevronLeft className="size-4" aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => goTo(index + 1)}
-                  aria-label={dict.promo.next}
-                  className="flex size-9 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                >
-                  <ChevronRight className="size-4" aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPlaying((value) => !value)}
-                  aria-pressed={autoPlay}
-                  aria-label={autoPlay ? dict.promo.pause : dict.promo.play}
-                  title={autoPlay ? dict.promo.pause : dict.promo.play}
-                  className="flex size-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                >
-                  {autoPlay ? (
-                    <Pause className="size-4" aria-hidden />
-                  ) : (
-                    <Play className="size-4" aria-hidden />
-                  )}
-                </button>
-              </div>
-            </div>
+      <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
+        <div className="grid items-center gap-10 lg:grid-cols-[1.4fr_1fr]">
+          {/* Slide content — keyed for a subtle re-mount transition */}
+          <div key={index} className="min-w-0">
+            <p className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5 text-xs font-semibold text-gold">
+              <Megaphone className="size-3.5" aria-hidden />
+              {slide.tag}
+            </p>
+            <h1 className="mt-5 max-w-2xl font-heading text-3xl leading-[1.15] font-bold tracking-tight sm:text-4xl lg:text-5xl">
+              {slide.title}
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/75">
+              {slide.desc}
+            </p>
+            <Link
+              href={siteUrl(slide.href, lang)}
+              className="group mt-7 inline-flex items-center gap-2 rounded-full bg-gold px-6 py-3 text-sm font-semibold text-navy shadow-lg shadow-gold/20 transition-colors hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              {slide.cta}
+              <ArrowRight
+                className="size-4 transition-transform duration-300 group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </Link>
           </div>
 
-          {/* Main Highlights — primary CTA + quick links (§2.2) */}
-          <aside className="flex flex-col rounded-3xl border border-border bg-card p-6 shadow-sm lg:p-7">
-            <p className="text-xs font-bold tracking-[0.2em] text-gold-foreground dark:text-gold uppercase">
+          {/* Main Highlights — frosted glass panel over the artwork (§2.2) */}
+          <aside className="rounded-3xl border border-white/15 bg-white/10 p-6 shadow-2xl shadow-black/30 backdrop-blur-md lg:p-7">
+            <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">
               {dict.highlights.eyebrow}
             </p>
-            <h2 className="mt-3 font-heading text-2xl font-bold tracking-tight text-foreground">
+            <h2 className="mt-3 font-heading text-xl font-bold tracking-tight sm:text-2xl">
               {dict.highlights.title}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-2 text-sm leading-relaxed text-white/70">
               {dict.highlights.subtitle}
             </p>
 
@@ -228,17 +179,17 @@ export function PromoBanner({
                 <li key={label}>
                   <Link
                     href={href}
-                    className="group flex items-center gap-3 rounded-xl border border-border/60 bg-muted/30 px-3.5 py-2.5 transition-colors hover:border-primary/30 hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    className="group flex items-center gap-3 rounded-xl bg-white/10 px-3.5 py-2.5 ring-1 ring-white/15 transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                   >
                     <Icon
-                      className="size-4 shrink-0 text-primary transition-transform duration-300 group-hover:scale-110"
+                      className="size-4 shrink-0 text-gold transition-transform duration-300 group-hover:scale-110"
                       aria-hidden
                     />
-                    <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
+                    <span className="min-w-0 flex-1 text-sm font-medium text-white">
                       {label}
                     </span>
                     <ChevronRight
-                      className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-primary"
+                      className="size-4 shrink-0 text-white/60 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-gold"
                       aria-hidden
                     />
                   </Link>
@@ -246,7 +197,7 @@ export function PromoBanner({
               ))}
             </ul>
 
-            <div className="mt-auto flex flex-col gap-2.5 pt-6 sm:flex-row lg:flex-col">
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row lg:flex-col">
               <Button
                 asChild
                 size="lg"
@@ -261,7 +212,7 @@ export function PromoBanner({
                 asChild
                 size="lg"
                 variant="outline"
-                className="h-11 flex-1 rounded-full"
+                className="h-11 flex-1 rounded-full border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
               >
                 <Link href={navUrl("itaPortal", lang)}>
                   {dict.highlights.ctaSecondary}
@@ -270,6 +221,62 @@ export function PromoBanner({
               </Button>
             </div>
           </aside>
+        </div>
+      </div>
+
+      {/* Controls — flush bar under the hero */}
+      <div className="relative border-t border-white/10 bg-navy/60 backdrop-blur-sm">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-1.5">
+            {slides.map((item, dotIndex) => (
+              <button
+                key={item.tag}
+                type="button"
+                onClick={() => goTo(dotIndex)}
+                aria-label={`${dict.promo.slide} ${dotIndex + 1} ${dict.promo.of} ${slides.length}`}
+                aria-current={dotIndex === index ? "true" : undefined}
+                className={cn(
+                  "h-2.5 rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+                  dotIndex === index
+                    ? "w-6 bg-gold"
+                    : "w-2.5 bg-white/30 hover:bg-white/50",
+                )}
+              />
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => goTo(index - 1)}
+              aria-label={dict.promo.prev}
+              className="flex size-9 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              <ChevronLeft className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => goTo(index + 1)}
+              aria-label={dict.promo.next}
+              className="flex size-9 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              <ChevronRight className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => setPlaying((value) => !value)}
+              aria-pressed={autoPlay}
+              aria-label={autoPlay ? dict.promo.pause : dict.promo.play}
+              title={autoPlay ? dict.promo.pause : dict.promo.play}
+              className="flex size-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              {autoPlay ? (
+                <Pause className="size-4" aria-hidden />
+              ) : (
+                <Play className="size-4" aria-hidden />
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </section>

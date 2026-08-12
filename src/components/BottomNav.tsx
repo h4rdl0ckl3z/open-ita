@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { IndicatorCountBadge } from "./ita/IndicatorCountBadge";
 import { getNavLinks, isNavLinkActive } from "@/lib/nav-link";
 import { navUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,16 @@ function iconFor(href: string, lang: Locale): LucideIcon {
  * and mobile sheet); real routes highlight by pathname, homepage anchors stay
  * unhighlighted. `pb-safe` keeps the items clear of the home indicator.
  */
-export function BottomNav({ dict, lang }: { dict: Dictionary; lang: Locale }) {
+export function BottomNav({
+  dict,
+  lang,
+  indicatorCount,
+}: {
+  dict: Dictionary;
+  lang: Locale;
+  /** Total ITA indicators (41) — shown as a count badge on the ITA item. */
+  indicatorCount: number;
+}) {
   const pathname = usePathname();
   const links = getNavLinks(lang, dict);
 
@@ -47,6 +57,8 @@ export function BottomNav({ dict, lang }: { dict: Dictionary; lang: Locale }) {
           const Icon = iconFor(link.href, lang);
           // Pass children so the ITA item also lights up on /ita-portal.
           const active = isNavLinkActive(link.href, pathname, lang, link.children);
+          // The ITA item is the only dropdown parent in the bottom nav.
+          const isIta = Boolean(link.children?.length);
           return (
             <Link
               key={link.href}
@@ -72,7 +84,10 @@ export function BottomNav({ dict, lang }: { dict: Dictionary; lang: Locale }) {
                 )}
                 aria-hidden
               />
-              <span className="leading-none">{link.label}</span>
+              <span className="flex items-center gap-1 leading-none">
+                {link.label}
+                {isIta && <IndicatorCountBadge count={indicatorCount} />}
+              </span>
             </Link>
           );
         })}

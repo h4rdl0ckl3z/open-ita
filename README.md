@@ -42,6 +42,7 @@ npm run start      # Start the production server
 npm run lint       # Run ESLint
 npm run types      # Regenerate src/i18n/dictionaries/index.ts from en.json (after editing dictionaries)
 npm run icons      # Regenerate the PWA icon set in public/icons/
+node scripts/generate-hero-images.mjs  # Regenerate the homepage hero artwork (public/images/hero-*.svg, no deps)
 node scripts/generate-og-image.mjs   # Regenerate public/og-image.png (no deps)
 node scripts/verify-pwa.mjs          # End-to-end PWA/Web Push verification (needs build + start)
 ```
@@ -58,7 +59,7 @@ All routes are localized under `/[lang]` (`th` | `en`) and statically generated:
 
 | Route | Page | Notes |
 | --- | --- | --- |
-| `/` | Homepage | Gov Web 3.0 **Standard Homepage Architecture**: Hero / First Fold (promo carousel with WCAG play/pause + e-Services quick access) → Main Content (public news → **e-GP procurement announcements** → **job openings** → contact CTA). The ITA transparency sections live on `/ita-portal`. Plus a **mobile bottom nav** (all pages, < `lg`) |
+| `/` | Homepage | Gov Web 3.0 **Standard Homepage Architecture**: Hero / First Fold (full-bleed promo carousel over generated navy/gold artwork — `public/images/hero-*.svg` — with WCAG play/pause + a frosted-glass Main Highlights panel), a gold **stats band**, a once-per-session **announcement popup**, then an icon-tile **e-Services quick-access grid** → Main Content (public news → **e-GP procurement announcements** → **job openings** → contact CTA). The ITA transparency sections live on `/ita-portal`. Plus a **mobile bottom nav** (all pages, < `lg`) |
 | `/ita-portal` | ITA transparency portal | The ITA sections that previously lived on the homepage: assessment-score hero, document-category quick access, the **41-indicator dashboard** (status filter + search), latest documents, disclosure process — reachable from the header's **ITA dropdown** |
 | `/eservices` | e-Services hub | LAO menu structure: Citizen / Business / Tracking & Support groups, delivery status badges (online / in-person / hybrid) |
 | `/eservices/[slug]` | e-Service guide | e.g. `/eservices/tax-payment` — steps, prerequisites, fees, processing time, required documents, ThaID sign-in (demo placeholder), related services (18 SSG detail pages) |
@@ -76,7 +77,7 @@ All routes are localized under `/[lang]` (`th` | `en`) and statically generated:
 | `/_not-found` | Localized 404 | Generic bilingual "page not found" |
 | `/sitemap.xml`, `/robots.txt` | SEO | Auto-generated from the data layer |
 
-The ITA sections (`ItaHero`, `ItaQuickAccess`, `ItaDashboard`, `ItaDocuments`, `ItaProcess`) live in `src/components/ita/` (server components) and are composed on `/ita-portal`; the homepage composes `PromoBanner`, `EServicesPreview`, `ItaNews`, `HomeAnnouncements` and `ItaCta`.
+The ITA sections (`ItaHero`, `ItaQuickAccess`, `ItaDashboard`, `ItaDocuments`, `ItaProcess`) live in `src/components/ita/` and are composed on `/ita-portal`; the homepage composes `PromoBanner` (full-bleed image hero), `AnnouncementPopup` (once per session), `HomeStats` (gold band), `EServicesPreview` (icon-tile grid), `HomeNews` (tabbed updates), `HomeAnnouncements`, `OpenDataHub` and `ItaCta`. The header, mobile sheet and bottom nav also show a gold **`IndicatorCountBadge`** (the 41-indicator total) on the ITA item.
 
 ---
 
@@ -87,7 +88,7 @@ src/
 ├── app/
 │   ├── [lang]/
 │   │   ├── layout.tsx          # ONLY root layout — <html> & <body>, fonts, SEO metadata, org JSON-LD, init scripts, AND the shared page chrome (DemoBanner, Header, <main id="main">, Footer)
-│   │   ├── page.tsx            # Homepage per Standard Homepage Architecture (PromoBanner → EServicesPreview → ItaNews → HomeAnnouncements → ItaCta)
+│   │   ├── page.tsx            # Homepage per Standard Homepage Architecture (PromoBanner → AnnouncementPopup → HomeStats → EServicesPreview → HomeNews → OpenDataHub → ItaCta)
 │   │   ├── not-found.tsx       # Localized 404
 │   │   ├── (ita)/              # URL-ignored route group for the ITA section
 │   │   │   ├── ita/
@@ -118,22 +119,25 @@ src/
 ├── components/
 │   ├── ui/                     # Shadcn v5 primitives (button, badge, card, tabs, input, sheet)
 │   ├── AccessibilityControls.tsx # Text size A−/A/A+ + high contrast ('use client')
+│   ├── AnnouncementPopup.tsx   # Once-per-session homepage notice modal — reuses hero slide 1 (WAI-ARIA dialog + focus trap)
 │   ├── BottomNav.tsx           # Mobile bottom navigation (< lg; client, pathname active-state)
 │   ├── CookieConsent.tsx       # PDPA consent banner + pre-paint hide script ('use client')
 │   ├── DateFilter.tsx          # URL-driven year/month/day filter form (server)
 │   ├── DemoBanner.tsx          # Demo-mode banner (server)
 │   ├── eservices/
 │   │   ├── EServiceCard.tsx         # Service card (status badge, fees, processing time)
-│   │   ├── EServicesPreview.tsx     # Homepage quick-access grid (above the fold)
+│   │   ├── EServicesPreview.tsx     # Homepage icon-tile grid (getEServiceIcon + per-category gradients)
 │   │   └── ThaIdButton.tsx          # ThaID SSO demo placeholder ('use client')
 │   ├── FilterChips.tsx         # Generic URL-driven filter chip row (server)
 │   ├── FloatingActions.tsx     # Floating buttons: report shortcut (→ /eservices/requests-complaints) + scroll-to-top (client)
 │   ├── Footer.tsx              # Navy footer + site stats + social links + OSM map
 │   ├── HomeAnnouncements.tsx   # Homepage Main Content band: e-GP procurement + job openings (two panels)
+│   ├── HomeStats.tsx           # Gold stats band under the hero (indicators / documents / downloads / score)
 │   ├── Header.tsx              # Sticky header (server) + desktop search box + a11y controls
 │   ├── HeaderSheet.tsx         # Client mobile sheet (menu, closes on navigate)
 │   ├── InstallPrompt.tsx       # Install-to-home-screen prompt ('use client')
-│   ├── Ita*.tsx                # Homepage sections (server components)
+│   ├── Ita*.tsx                # ITA portal sections (ItaHero, ItaQuickAccess, ItaDashboard ['use client' filter + search + #group-* hash tabs], ItaDocuments, ItaProcess) + homepage ItaNews/ItaCta
+│   ├── ita/IndicatorCountBadge.tsx # Gold "41" pill on the ITA nav items (aria-hidden)
 │   ├── PushNotifications.tsx   # Web Push subscribe/send card ('use client')
 │   ├── PwaRegister.tsx         # Service-worker registration, production only ('use client')
 │   ├── InlineScript.tsx        # Client pre-paint script helper (silences React script-tag warning)
@@ -142,7 +146,7 @@ src/
 │   ├── OrgLogo.tsx             # SVG pavilion organisation mark
 │   ├── PageHeader.tsx          # Navy page header with breadcrumb + eyebrow
 │   ├── PolicyPage.tsx          # Shared shell for legal pages (dictionary-driven)
-│   ├── PromoBanner.tsx         # Homepage carousel with WCAG play/pause ('use client')
+│   ├── PromoBanner.tsx         # Homepage hero — full-bleed carousel over hero-*.svg artwork + Main Highlights panel (WCAG play/pause; 'use client')
 │   ├── RelatedDocRow.tsx       # Compact ITA-document row for related-documents sections
 │   ├── SearchBox.tsx           # Header search ('use client') — segmented docs/news/e-GP target, URL-synced `?q=`, → results
 │   └── ThemeToggle.tsx         # Dark-mode toggle ('use client', localStorage + system preference)
@@ -172,10 +176,12 @@ src/
     └── open-ita.ts             # TypeScript domain models
 public/
 ├── downloads/                  # Placeholder PDFs referenced by mock documents
+├── images/                     # Generated artwork (event placeholders + hero-*.svg homepage scenes)
 ├── icons/                      # Generated PWA icons (npm run icons)
 ├── og-image.png                # Branded Open Graph image (generated, 1200×630)
 └── sw.js                       # PWA service worker (offline shell + Web Push)
 scripts/
+├── generate-hero-images.mjs    # Zero-dependency homepage hero SVG generator
 ├── generate-og-image.mjs       # Zero-dependency OG image generator
 ├── generate-pwa-icons.mjs      # PWA icon generator (npm run icons)
 ├── generate-types.mjs          # Dictionary type generator (npm run types)
@@ -191,7 +197,8 @@ The portal follows the **Government Website Standard 3.0** (ETDA/DGA) and the **
 - **Security headers** — HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` set via `next.config.ts` `headers()`.
 - **PDPA cookie consent** — a one-time banner (`CookieConsent`) storing the choice in `localStorage`; the site only uses essential storage (theme, text size, consent), no tracking cookies.
 - **Accessibility controls** — text size A−/A/A+ (`data-font-scale`, rem-based scaling) and a high-contrast toggle, persisted under `openita-a11y` and applied pre-paint (`AccessibilityControls` + `src/lib/accessibility.ts`).
-- **e-Services above the fold** — `EServicesPreview` sits directly under the hero; each service card shows delivery status (online / in-person / hybrid), fees, and processing time; detail pages provide prerequisites, steps, and required documents per the LAO menu structure (Citizen / Business / Tracking & Support).
+- **e-Services above the fold** — `EServicesPreview` (bold icon tiles with per-service Lucide icons and per-category gradients via `getEServiceIcon()` / `TILE_GRADIENTS` in `src/lib/eservices.ts`) sits directly under the hero + stats band; each tile links to its service guide, which shows delivery status (online / in-person / hybrid), fees, processing time, prerequisites, steps, and required documents per the LAO menu structure (Citizen / Business / Tracking & Support).
+- **Announcement popup** — a once-per-session important-notice dialog (`AnnouncementPopup`) that reuses the hero's first slide copy (single source of truth in the dictionaries); it is a WAI-ARIA `dialog` with a complete Tab focus trap, `inert` background, Esc-to-close and click-outside-to-dismiss.
 - **WCAG-minded touches** — touch targets sized for mobile (search/icon buttons `h-10`/`size-10`, small buttons `min-h-9`; the carousel controls are slightly smaller but well spaced), visible focus rings, `prefers-reduced-motion` support, and a promo carousel with explicit Play/Pause controls (auto-play disabled for reduced-motion users).
 - **Location map** — footer embeds OpenStreetMap (no API key, no external trackers).
 
@@ -251,7 +258,7 @@ The header search box (client `SearchBox`) navigates to `/{lang}/ita?q=…`, `/{
 
 The search box reads the URL `?q=` via `useSearchParams`, so it **shows the active query** (and re-syncs on submit, back/forward, filter chips, and language switches). It lives in `Header` wrapped in `<Suspense>` with a space-reserving fallback (per the Next 16 `useSearchParams` docs, so static routes stay prerendered); state is keyed by `pathname + ?q=` and resets via remount — no `setState` in effects or render. It also has a segmented documents/news/e-GP toggle (replacing the old `<select>`), Esc-to-clear, and `enterKeyHint="search"` on mobile keyboards.
 
-**Navigation & URL centralization:** every link on the site is built from the single source **`src/lib/nav-url.ts`** — `NAV_PATHS` (home, eservices, ita, ita-portal, ita-reports, e-gp, news, contact) + `navUrl()` for the main nav, and `siteUrl()`, `itaDocUrl()`, `newsItemUrl()`, `eserviceUrl()`, `policyUrl()` for detail/policy pages. Never hardcode `/${lang}/…` strings (the XML `sitemap.ts` and `seo.ts` use the same helpers). The link *structure* lives in **`src/lib/nav-link.ts`** — `NavLink`, `getNavLinks()`, `isNavLinkActive()` — shared by the desktop header, the mobile sheet, the bottom nav, the footer and the sitemap. The **ITA header item is a dropdown** (desktop: radix menu with hover/click/keyboard; mobile sheet: expandable disclosure) containing `/ita` (documents), `/ita-portal` (portal) and `/ita-reports` (reports); `isNavLinkActive` keeps the parent highlighted while any child route is active.
+**Navigation & URL centralization:** every link on the site is built from the single source **`src/lib/nav-url.ts`** — `NAV_PATHS` (home, eservices, ita, ita-portal, ita-reports, e-gp, news, contact) + `navUrl()` for the main nav, and `siteUrl()`, `itaDocUrl()`, `newsItemUrl()`, `eserviceUrl()`, `policyUrl()` for detail/policy pages. Never hardcode `/${lang}/…` strings (the XML `sitemap.ts` and `seo.ts` use the same helpers). The link *structure* lives in **`src/lib/nav-link.ts`** — `NavLink`, `getNavLinks()`, `isNavLinkActive()` — shared by the desktop header, the mobile sheet, the bottom nav, the footer and the sitemap. The **ITA header item is a dropdown** (desktop: radix menu with hover/click/keyboard; mobile sheet: expandable disclosure) containing `/ita` (documents), `/ita-portal` (portal) and `/ita-reports` (reports); the trigger carries a gold **`IndicatorCountBadge`** with the indicator total (41). `isNavLinkActive` keeps the parent highlighted while any child route is active.
 
 ### 7. e-Services, accessibility & consent
 
@@ -277,13 +284,14 @@ For the e-Service module, Gov Web 3.0 features and the pre-paint init scripts, s
 - **Dark mode:** a navy-based `.dark` palette is defined in `globals.css`. The header **dark-mode toggle** (`ThemeToggle`) persists the choice to `localStorage` (`openita-theme`); an inline pre-paint script in the root layout applies the stored or system preference before first paint (no flash), and a `useSyncExternalStore` keeps multiple toggles in sync.
 - **Typography:** Noto Sans Thai for UI/body, Noto Serif Thai for display headings (`font-heading`), Geist Mono for code.
 - **Primitives:** shadcn v5 components in `src/components/ui/` (Button, Badge, Card, Tabs, Input, Sheet) with the `radix` base library.
+- **Homepage hero:** a full-bleed navy hero — each promo slide renders its own 16:9 SVG scene (`public/images/hero-*.svg`, regenerated with `node scripts/generate-hero-images.mjs`) under a readable navy gradient, with the slide copy and a frosted-glass "Main Highlights" panel on the right; the gold `HomeStats` band sits right below, and the once-per-session `AnnouncementPopup` reuses the first slide's copy.
 - **Responsive & adaptive:** mobile-first breakpoints across every section — the sticky header is a compact `h-14` row on phones with a dedicated search row below `lg`; the ITA dashboard tabs scroll horizontally on small screens (`snap-x`, scrollbar hidden via the `no-scrollbar` utility in `globals.css`); `/ita` archive rows stack their download button under the text on phones; long breadcrumb titles truncate below `sm` (`max-w-[13rem] truncate sm:max-w-none`); hero/section spacing tightens below `sm` (`py-16 sm:py-20 lg:py-24`, hero `gap-10 sm:gap-14`). A **mobile bottom nav** (`BottomNav`, mounted in the root layout) shows the main links below `lg` — fixed to the bottom with `pb-safe` for the home indicator, pathname-based active state, and the footer reserves its height (`pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))]`). A **floating action group** (`FloatingActions`, mounted in the layout) adds a persistent red "report" shortcut (→ `/eservices/requests-complaints`, the General Requests & Complaints e-Service) plus a scroll-to-top button that appears after ~300px — it clears the bottom nav on mobile via the same `env(safe-area-inset-bottom)` clearance, and honours `prefers-reduced-motion` for its smooth scroll. The **cookie-consent banner** floats above the bottom nav on phones with the same clearance. Touch targets follow the ~44px guideline (`h-10`/`size-10` search & icon buttons, `min-h-9` small buttons). A global `prefers-reduced-motion` block in `globals.css` neutralizes decorative transitions, hover lifts and smooth scrolling when the OS setting is on (WCAG 2.1 SC 2.3.3).
 
 ---
 
 ## 🏷️ ITA Compliance (O1–O41)
 
-The mock dataset covers **all 41 ITA indicators (O1–O41)** across the four bands below — every indicator appears in the homepage dashboard (status + score) and has a downloadable document on `/ita`. Indicator names/statuses/scores are placeholder data (demo mode); replace them with the current-year NACC manual wording when deploying:
+The mock dataset covers **all 41 ITA indicators (O1–O41)** across the four bands below — every indicator appears on the `/ita-portal` dashboard (status + score) and has a downloadable document on `/ita`. Indicator names/statuses/scores are placeholder data (demo mode); replace them with the current-year NACC manual wording when deploying:
 
 | Range | Category | Description |
 | --- | --- | --- |

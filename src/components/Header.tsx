@@ -19,7 +19,16 @@ import type { Dictionary } from "@/i18n/request";
  * 2. Main bar: brand, desktop nav (lg+) and a wider search box; the mobile
  *    sheet trigger takes over below lg.
  */
-export function Header({ dict, lang }: { dict: Dictionary; lang: Locale }) {
+export function Header({
+  dict,
+  lang,
+  indicatorCount,
+}: {
+  dict: Dictionary;
+  lang: Locale;
+  /** Total ITA indicators (41) — shown as a count badge on the ITA nav item. */
+  indicatorCount: number;
+}) {
   return (
     // <header className="fixed w-full top-0 z-40 border-b border-border/70 bg-background/85 shadow-sm backdrop-blur-md">
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 shadow-sm backdrop-blur-md">
@@ -53,7 +62,11 @@ export function Header({ dict, lang }: { dict: Dictionary; lang: Locale }) {
           </Link>
 
           {/* Desktop nav (lg+) */}
-          <HeaderNav dict={dict} lang={lang} />
+          <HeaderNav
+            dict={dict}
+            lang={lang}
+            indicatorCount={indicatorCount}
+          />
 
           {/* Desktop search — wider than before so the placeholder never clips.
               Suspense boundary keeps static routes prerendered. */}
@@ -66,7 +79,11 @@ export function Header({ dict, lang }: { dict: Dictionary; lang: Locale }) {
               <SearchBox dict={dict} className="hidden w-64 lg:flex xl:w-80" />
             </Suspense>
             {/* Hidden on desktop — it's in the utility bar / sheet. */}
-            <HeaderSheet dict={dict} lang={lang} />
+            <HeaderSheet
+              dict={dict}
+              lang={lang}
+              indicatorCount={indicatorCount}
+            />
           </div>
         </div>
 

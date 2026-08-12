@@ -78,7 +78,11 @@ export interface Dictionary {
       desc: string;
       cta: string;
       href: string;
+      image: string;
     }>;
+  };
+  announcement: {
+    close: string;
   };
   highlights: {
     eyebrow: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useSyncExternalStore, useState } from "react";
 import Link from "next/link";
 import { FileDown, Search, X } from "lucide-react";
 
@@ -8,13 +8,40 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { itaCodeSlug } from "@/lib/categories";
+import { ITA_GROUP_ORDER } from "@/lib/nav-link";
 import { itaDocUrl, navUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
 import type { ItaGroup, ItaIndicator, ItaStatus } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
-const GROUP_KEYS: ItaGroup[] = ["basic", "procurement", "hr", "integrity"];
+const GROUP_KEYS: ItaGroup[] = ITA_GROUP_ORDER;
+
+// --- URL-hash store (client only) --------------------------------------------
+// The group tabs are deep-linkable via a `#group-<key>` URL hash (e.g.
+// /ita-portal#group-hr). The hash is tracked with useSyncExternalStore
+// (server snapshot = empty) and the Tabs are remounted with the hash as their
+// key, mirroring the SearchBox URL-keyed remount pattern — never state-sync'd
+// via setState-in-effect.
+function hashSubscribe(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+function hashGetSnapshot(): string {
+  return window.location.hash;
+}
+
+function hashGetServerSnapshot(): string {
+  return "";
+}
+
+/** "#group-hr" → "hr" (validated against GROUP_KEYS); null otherwise. */
+function groupFromHash(hash: string): ItaGroup | null {
+  if (!hash.startsWith("#group-")) return null;
+  const key = hash.slice("#group-".length);
+  return (GROUP_KEYS as string[]).includes(key) ? (key as ItaGroup) : null;
+}
 
 /** Status badge colours (progress bars use the score instead). */
 const STATUS_STYLES: Record<ItaStatus, string> = {
@@ -58,6 +85,30 @@ export function ItaDashboard({
     preparing: dict.ita.preparing,
     pending: dict.ita.pending,
   };
+
+  // Deep-linked group from a `#group-<key>` URL hash (e.g. /ita-portal#group-hr).
+  const hash = useSyncExternalStore(
+    hashSubscribe,
+    hashGetSnapshot,
+    hashGetServerSnapshot,
+  );
+  const hashGroup = groupFromHash(hash);
+
+  // When arriving with a group anchor (or switching groups via the header
+  // menu while already on the portal), bring the dashboard into view. Only
+  // DOM scrolling here — never state (the tab itself is remounted below).
+  useEffect(() => {
+    if (!hashGroup) return;
+    const section = document.getElementById("ita");
+    if (!section) return;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    section.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  }, [hashGroup]);
 
   // ── Client-side filter + search (lives on the /ita-portal page) ────────
   const [statusFilter, setStatusFilter] = useState<ItaStatus | "all">("all");
@@ -251,7 +302,23 @@ export function ItaDashboard({
             width: this prevents flexbox from shrinking the Thai labels into
             unreadable slivers. The row scrolls horizontally with snap points;
             from `sm` up, tabs return to an equal-width full-row layout. */}
-        <Tabs defaultValue="basic" className="mt-10">
+        {/* Remount on hash change so a `#group-<key>` URL hash opens its tab
+            (key = the deep-linked group, else the default). Tab clicks keep
+            the URL in sync via replaceState so the state stays shareable. */}
+        <Tabs
+          key={hashGroup ?? "basic"}
+          defaultValue={hashGroup ?? "basic"}
+          // replaceState deliberately (no hashchange event) so manual tab
+          // clicks don't re-trigger the scroll effect above; header-menu
+          // links still fire hashchange and remount the tabs correctly.
+          onValueChange={(value) => {
+            if (!(GROUP_KEYS as string[]).includes(value)) return;
+            const url = new URL(window.location.href);
+            url.hash = `group-${value}`;
+            window.history.replaceState(null, "", url);
+          }}
+          className="mt-10"
+        >
           <TabsList
             variant="line"
             // `group-data-horizontal/tabs:h-auto` and `data-[variant=line]:rounded-xl`

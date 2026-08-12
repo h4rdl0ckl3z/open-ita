@@ -66,7 +66,7 @@ export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
   const year = new Date().getFullYear();
   // Quick links come from the shared nav (single source of truth) — dropdown
   // children (the ITA submenu) are flattened so every destination is listed:
-  // Home, e-Services, ITA Documents, ITA Portal, News, Contact.
+  // Home, e-Services, ITA Portal, ITA Documents, ITA Reports, News, Contact.
   const links = getNavLinks(lang, dict).flatMap((link) =>
     link.children?.length ? link.children : [link],
   );

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 
+import { IndicatorCountBadge } from "@/components/ita/IndicatorCountBadge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,7 +40,16 @@ function navItemState(active: boolean) {
  * outside click closes it, and arrow keys navigate the items (radix
  * DropdownMenu).
  */
-export function HeaderNav({ dict, lang }: { dict: Dictionary; lang: Locale }) {
+export function HeaderNav({
+  dict,
+  lang,
+  indicatorCount,
+}: {
+  dict: Dictionary;
+  lang: Locale;
+  /** Total ITA indicators (41) — shown as a count badge on the ITA item. */
+  indicatorCount: number;
+}) {
   const pathname = usePathname();
   const links = getNavLinks(lang, dict);
 
@@ -53,6 +63,7 @@ export function HeaderNav({ dict, lang }: { dict: Dictionary; lang: Locale }) {
               link={link}
               pathname={pathname}
               lang={lang}
+              indicatorCount={indicatorCount}
             />
           );
         }
@@ -76,10 +87,12 @@ function NavDropdown({
   link,
   pathname,
   lang,
+  indicatorCount,
 }: {
   link: NavLink;
   pathname: string;
   lang: Locale;
+  indicatorCount: number;
 }) {
   const [open, setOpen] = useState(false);
   // The parent highlights when the route (or any child route) is active, so
@@ -99,6 +112,7 @@ function NavDropdown({
           )}
         >
           {link.label}
+          <IndicatorCountBadge count={indicatorCount} />
           <ChevronDown
             className={cn(
               "size-3.5 shrink-0 transition-transform duration-200",

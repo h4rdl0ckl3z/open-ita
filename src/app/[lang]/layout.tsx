@@ -18,6 +18,7 @@ import { getDictionary } from "@/i18n/request";
 import { isLocale } from "@/i18n/config";
 import { a11yInitScript } from "@/lib/accessibility";
 import { SITE_CONFIG } from "@/lib/config";
+import { getOrgStats } from "@/lib/data-service";
 import { orgJsonLd } from "@/lib/seo";
 import { themeInitScript } from "@/lib/theme";
 
@@ -93,6 +94,9 @@ export default async function RootLayout({
   const currentLang = await lang();
   if (!isLocale(currentLang)) notFound();
   const dict = await getDictionary();
+  // Total ITA indicators — passed to the header nav and the mobile bottom
+  // nav, which both show a count badge on the ITA item.
+  const { indicatorsTotal } = await getOrgStats();
 
   return (
     <html
@@ -128,11 +132,19 @@ export default async function RootLayout({
         {/* Shared page chrome (Gov Web 3.0): every page renders only its own
             content — the demo banner, header, main and footer live here. */}
         <DemoBanner dict={dict} />
-        <Header dict={dict} lang={currentLang} />
+        <Header
+          dict={dict}
+          lang={currentLang}
+          indicatorCount={indicatorsTotal}
+        />
         <main id="main" className="flex-1">{children}</main>
         <Footer dict={dict} lang={currentLang} />
         {/* Mobile-only bottom navigation (hidden at lg+) */}
-        <BottomNav dict={dict} lang={currentLang} />
+        <BottomNav
+          dict={dict}
+          lang={currentLang}
+          indicatorCount={indicatorsTotal}
+        />
         {/* Floating action buttons (report shortcut + scroll to top) */}
         <FloatingActions dict={dict} lang={currentLang} />
         {/* PWA service-worker registration (production only, renders nothing) */}

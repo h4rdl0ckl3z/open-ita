@@ -12,7 +12,7 @@
  * Keep the precache list in sync with the actual locale roots and icons
  * (regenerate the icon set with `npm run icons`).
  */
-const SHELL_CACHE = "openita-shell-v1";
+const SHELL_CACHE = "openita-shell-v3";
 const RUNTIME_CACHE = "openita-runtime-v1";
 
 const PRECACHE_URLS = [
@@ -23,6 +23,11 @@ const PRECACHE_URLS = [
   "/icons/icon-512x512.png",
   "/icons/icon-maskable-512x512.png",
   "/icons/apple-touch-icon.png",
+  // Homepage first-fold artwork — part of the offline app shell.
+  "/images/hero-1.svg",
+  "/images/hero-2.svg",
+  "/images/hero-3.svg",
+  "/images/hero-4.svg",
 ];
 
 self.addEventListener("install", (event) => {

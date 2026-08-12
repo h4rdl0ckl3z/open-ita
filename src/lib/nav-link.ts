@@ -1,6 +1,15 @@
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
+import type { ItaGroup } from "@/types/open-ita";
 import { navUrl } from "./nav-url";
+
+/** ITA indicator groups, in canonical NACC order (O1–O41). */
+export const ITA_GROUP_ORDER: ItaGroup[] = [
+  "basic",
+  "procurement",
+  "hr",
+  "integrity",
+];
 
 export interface NavLink {
   href: string;
@@ -14,9 +23,10 @@ export interface NavLink {
 /**
  * Localized main navigation links — shared by the desktop header, the mobile
  * sheet, the bottom nav, the footer and the sitemap. The ITA entry is a
- * dropdown (desktop) with the documents hub (/ita) and the transparency
- * portal (/ita-portal); on mobile the same children are shown as an
- * expandable submenu. Every href comes from `navUrl()` in `./nav-url`.
+ * dropdown (desktop) with the transparency portal (/ita-portal), the
+ * documents hub (/ita) and the assessment reports (/ita-reports); on mobile
+ * the same children are shown as an expandable submenu. Every href comes from
+ * `navUrl()` in `./nav-url`.
  */
 export function getNavLinks(lang: Locale, dict: Dictionary): NavLink[] {
   return [

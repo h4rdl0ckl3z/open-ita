@@ -78,23 +78,37 @@
         "title": "Pay local taxes online",
         "desc": "Land & building and signage taxes can now be paid online via QR PromptPay — receipts are issued instantly.",
         "cta": "Use e-Services",
-        "href": "/eservices"
+        "href": "/eservices",
+        "image": "/images/hero-1.svg"
       },
       {
         "tag": "Transparency",
         "title": "ITA report FY 2026 published",
         "desc": "The full Integrity and Transparency Assessment report and all O1–O41 disclosures are now available for download.",
         "cta": "Browse ITA data",
-        "href": "/ita-portal"
+        "href": "/ita-portal",
+        "image": "/images/hero-2.svg"
       },
       {
         "tag": "News",
         "title": "Public hearing on the Local Development Plan",
         "desc": "Citizens are invited to share feedback on the draft 5-year Local Development Plan (2027–2031).",
         "cta": "Read the news",
-        "href": "/news"
+        "href": "/news",
+        "image": "/images/hero-3.svg"
+      },
+      {
+        "tag": "Job openings",
+        "title": "Join our team — fiscal year 2027",
+        "desc": "Thung Suk SAO is recruiting mission-based and general employees. Applications are open 1–30 September 2026 — download the form and view position details.",
+        "cta": "View the announcement",
+        "href": "/news?category=Public%20notice",
+        "image": "/images/hero-4.svg"
       }
     ]
+  },
+  "announcement": {
+    "close": "Close announcement"
   },
   "highlights": {
     "eyebrow": "Main highlights",

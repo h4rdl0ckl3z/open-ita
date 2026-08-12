@@ -15,6 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { IndicatorCountBadge } from "./ita/IndicatorCountBadge";
 import { AccessibilityControls } from "./AccessibilityControls";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { OrgLogo } from "./OrgLogo";
@@ -25,7 +26,16 @@ import { getNavLinks, isNavLinkActive } from "@/lib/nav-link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
-export function HeaderSheet({ dict, lang }: { dict: Dictionary; lang: Locale }) {
+export function HeaderSheet({
+  dict,
+  lang,
+  indicatorCount,
+}: {
+  dict: Dictionary;
+  lang: Locale;
+  /** Total ITA indicators (41) — shown as a count badge on the ITA item. */
+  indicatorCount: number;
+}) {
   const [open, setOpen] = useState(false);
   // ITA submenu disclosure (mirrors the desktop dropdown on mobile).
   const [itaOpen, setItaOpen] = useState(false);
@@ -83,7 +93,10 @@ export function HeaderSheet({ dict, lang }: { dict: Dictionary; lang: Locale }) 
                           : "text-foreground",
                       )}
                     >
-                      {link.label}
+                      <span className="flex min-w-0 items-center gap-2">
+                        {link.label}
+                        <IndicatorCountBadge count={indicatorCount} />
+                      </span>
                       <ChevronDown
                         className={cn(
                           "size-4 shrink-0 transition-transform duration-200",

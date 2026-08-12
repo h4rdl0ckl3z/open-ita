@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
+import { AnnouncementPopup } from "@/components/AnnouncementPopup";
 import { HomeNews } from "@/components/HomeNews";
+import { HomeStats } from "@/components/HomeStats";
 import { OpenDataHub } from "@/components/OpenDataHub";
 import { PromoBanner } from "@/components/PromoBanner";
 import { EServicesPreview } from "@/components/eservices/EServicesPreview";
@@ -54,9 +56,13 @@ export default async function Page() {
 
   return (
     <>
-      {/* Hero / First Fold — promotional carousel + Main Highlights, then
-          the most-used e-Services above the fold */}
+      {/* Hero / First Fold — full-bleed image carousel + Main Highlights
+          overlay, a gold stats band, then the icon-tile e-Service grid */}
       <PromoBanner dict={dict} lang={lang} />
+      {/* Announcement popup — reuses the first hero carousel slide (homepage
+          data, single source of truth); once per session, dismissible */}
+      <AnnouncementPopup dict={dict} lang={lang} slide={dict.promo.slides[0]} />
+      <HomeStats dict={dict} lang={lang} />
       <EServicesPreview dict={dict} lang={lang} services={eservices} />
       {/* Main Content — tabbed latest updates (announcements / e-GP /
           jobs), open-data hub, then agency contact */}
