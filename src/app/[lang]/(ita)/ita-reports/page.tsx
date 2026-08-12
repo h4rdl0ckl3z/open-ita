@@ -84,8 +84,8 @@ export default async function ItaReportsPage({
 
       <section className="bg-background">
         <div className="mx-auto w-full max-w-5xl px-4 py-14 sm:px-6 lg:py-16">
-          <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <FilterChips items={chips} ariaLabel={t.filterLabel} />
+          <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-end">
+            {/* <FilterChips items={chips} ariaLabel={t.filterLabel} /> */}
             <p className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">
               <FileText className="size-3.5" aria-hidden />
               {reports.length} {t.count}
