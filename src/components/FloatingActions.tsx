@@ -55,7 +55,7 @@ export function FloatingActions({
       <div className="group flex items-center">
         {/* Label pill: always visible on mobile (no hover); expands on hover
             at sm+. pointer-events-none so it never blocks the button. */}
-        <span className="pointer-events-none mr-2 rounded-full bg-navy/90 px-3 py-2 text-xs font-bold whitespace-nowrap text-white shadow-md backdrop-blur-md transition-all duration-300 ease-in-out sm:mr-0 sm:max-w-0 sm:overflow-hidden sm:px-0 sm:opacity-0 sm:group-hover:mr-2 sm:group-hover:max-w-44 sm:group-hover:px-3 sm:group-hover:opacity-100">
+        <span className="pointer-events-none mr-2 rounded-full bg-navy/90 px-3 py-2 text-xs font-bold whitespace-nowrap text-white shadow-md backdrop-blur-md transition-all duration-300 ease-in-out sm:mr-0 sm:max-w-0 sm:overflow-hidden sm:px-0 sm:opacity-0 sm:group-hover:mr-2 sm:group-hover:max-w-44 sm:group-hover:px-3 sm:group-hover:opacity-100 hidden md:block">
           {dict.fab.report}
         </span>
         <Link
@@ -75,7 +75,7 @@ export function FloatingActions({
         <div className="group flex items-center">
           {/* Label pill: always visible on mobile (no hover); expands on hover
               at sm+. pointer-events-none so it never blocks the button. */}
-          <span className="pointer-events-none mr-2 rounded-full bg-navy/90 px-3 py-2 text-xs font-bold whitespace-nowrap text-white shadow-md backdrop-blur-md transition-all duration-300 ease-in-out sm:mr-0 sm:max-w-0 sm:overflow-hidden sm:px-0 sm:opacity-0 sm:group-hover:mr-2 sm:group-hover:max-w-44 sm:group-hover:px-3 sm:group-hover:opacity-100">
+          <span className="pointer-events-none mr-2 rounded-full bg-navy/90 px-3 py-2 text-xs font-bold whitespace-nowrap text-white shadow-md backdrop-blur-md transition-all duration-300 ease-in-out sm:mr-0 sm:max-w-0 sm:overflow-hidden sm:px-0 sm:opacity-0 sm:group-hover:mr-2 sm:group-hover:max-w-44 sm:group-hover:px-3 sm:group-hover:opacity-100 hidden md:block">
             {dict.fab.scrollTop}
           </span>
           <button
