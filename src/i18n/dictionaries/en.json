@@ -355,6 +355,8 @@
     "title": "Procurement announcements",
     "subtitle": "All procurement announcements under the e-GP system — project details, approved budgets and bid deadlines.",
     "count": "notices",
+    "all": "All",
+    "filterLabel": "Filter by procurement method",
     "about": {
       "title": "What is e-GP?",
       "badge": "B2G — Business to Government",
@@ -372,7 +374,11 @@
     "other": "Other notices",
     "noDeadline": "Not specified",
     "empty": "No procurement announcements right now",
-    "emptyHint": "Check back later, or follow announcements directly on the e-GP system."
+    "emptyHint": "Check back later, or follow announcements directly on the e-GP system.",
+    "searchResultsFor": "Search results for",
+    "searchEmpty": "No procurement announcements match your search",
+    "searchEmptyHint": "Try a notice number, project title, or owning division.",
+    "clearSearch": "Clear search"
   },
   "documents": {
     "eyebrow": "Disclosed documents",

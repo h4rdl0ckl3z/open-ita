@@ -9,8 +9,10 @@ import {
   Landmark,
   Scale,
   Wallet,
+  X,
 } from "lucide-react";
 
+import { FilterChips } from "@/components/FilterChips";
 import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
@@ -18,6 +20,7 @@ import { buildMetadata } from "@/lib/seo";
 import { getProcurementNotices } from "@/lib/data-service";
 import { egpNoticeUrl, navUrl } from "@/lib/nav-url";
 import { formatDate } from "@/lib/format";
+import { matchesQuery } from "@/lib/search";
 import type { ProcurementNotice } from "@/types/open-ita";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,12 +38,63 @@ export async function generateMetadata(): Promise<Metadata> {
  * published by the organisation under the e-GP system, newest first, each
  * linking to its detail page. Reached from the homepage “view all” link.
  */
-export default async function EGPPage() {
-  const [dict, lang, notices] = await Promise.all([
+export default async function EGPPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ method?: string | string[]; q?: string | string[] }>;
+}) {
+  const [dict, lang, notices, params] = await Promise.all([
     getDictionary(),
     getLocale(),
     getProcurementNotices(),
+    searchParams,
   ]);
+  const rawMethod = Array.isArray(params.method) ? params.method[0] : params.method;
+  const rawQuery = Array.isArray(params.q) ? params.q[0] : params.q;
+  const query = rawQuery?.trim() ?? "";
+  const methods = [...new Set(notices.map((notice) => notice.method[lang]))].sort();
+  const activeMethod = rawMethod && methods.includes(rawMethod) ? rawMethod : "all";
+  const filteredNotices = [...notices]
+    // Match News behavior: while searching, ignore a leftover filter so every
+    // URL query returns the full set of relevant announcements.
+    .filter((notice) => query || activeMethod === "all" || notice.method[lang] === activeMethod)
+    .filter((notice) =>
+      matchesQuery(
+        [
+          notice.title.th,
+          notice.title.en,
+          notice.description.th,
+          notice.description.en,
+          notice.refNo.th,
+          notice.refNo.en,
+          notice.method.th,
+          notice.method.en,
+          notice.department.th,
+          notice.department.en,
+          notice.budget.th,
+          notice.budget.en,
+        ],
+        query,
+      ),
+    )
+    .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
+
+  const chips = query
+    ? []
+    : [
+        {
+          label: dict.egp.all,
+          href: navUrl("egp", lang),
+          count: notices.length,
+          active: activeMethod === "all",
+        },
+        ...methods.map((method) => ({
+          label: method,
+          href: `${navUrl("egp", lang)}?method=${encodeURIComponent(method)}`,
+          count: notices.filter((notice) => notice.method[lang] === method).length,
+          active: activeMethod === method,
+        })),
+      ];
 
   return (
     <>
@@ -79,16 +133,39 @@ export default async function EGPPage() {
             </div>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-end gap-3">
-            <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">
-              <Scale className="size-3.5" aria-hidden />
-              {notices.length} {dict.egp.count}
-            </p>
-          </div>
+          {query ? (
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/5 px-4 py-3">
+              <p className="text-sm font-semibold text-foreground">
+                {dict.egp.searchResultsFor}{" "}
+                <span className="text-primary">“{query}”</span>
+              </p>
+              <Link
+                href={navUrl("egp", lang)}
+                className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <X className="size-3.5" aria-hidden />
+                {dict.egp.clearSearch}
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+              <FilterChips items={chips} ariaLabel={dict.egp.filterLabel} />
+              <p className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">
+                <Scale className="size-3.5" aria-hidden />
+                {filteredNotices.length} {dict.egp.count}
+              </p>
+            </div>
+          )}
 
-          {notices.length > 0 ? (
+          {query && (
+            <p className="mt-4 text-sm font-medium text-muted-foreground">
+              {filteredNotices.length} {dict.egp.count}
+            </p>
+          )}
+
+          {filteredNotices.length > 0 ? (
             <div className="mt-5 grid gap-5 lg:grid-cols-2">
-              {notices.map((notice) => (
+              {filteredNotices.map((notice) => (
                 <NoticeCard
                   key={notice.id}
                   notice={notice}
@@ -104,10 +181,10 @@ export default async function EGPPage() {
                 aria-hidden
               />
               <p className="mt-3 font-medium text-foreground">
-                {dict.egp.empty}
+                {query ? dict.egp.searchEmpty : dict.egp.empty}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {dict.egp.emptyHint}
+                {query ? dict.egp.searchEmptyHint : dict.egp.emptyHint}
               </p>
             </div>
           )}
