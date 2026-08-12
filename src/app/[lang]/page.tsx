@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 
-import { HomeAnnouncements } from "@/components/HomeAnnouncements";
+import { HomeNews } from "@/components/HomeNews";
+import { OpenDataHub } from "@/components/OpenDataHub";
 import { PromoBanner } from "@/components/PromoBanner";
 import { EServicesPreview } from "@/components/eservices/EServicesPreview";
 import { ItaCta } from "@/components/ita/ItaCta";
-import { ItaNews } from "@/components/ita/ItaNews";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { navUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 import {
-  getEServiceCategoryCounts,
+  getEServices,
   getJobOpenings,
   getNews,
   getProcurementNotices,
@@ -28,25 +28,25 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * Homepage following the Gov Web 3.0 Standard Homepage Architecture:
  * 1. Header — brand, language, accessibility, search, primary nav.
- * 2. Hero / First Fold — promotional banners (WCAG play/pause) and
- *    quick-access buttons for top e-Services.
- * 3. Main Content — e-service hubs, public news, procurement announcements
- *    (e-GP) and job openings.
+ * 2. Hero / First Fold — promotional carousel (WCAG play/pause) + Main
+ *    Highlights quick access, then the most popular e-Services.
+ * 3. Main Content — a tabbed "Latest updates" feed (announcements, e-GP
+ *    procurement, jobs) and the open-data hub (information center + stats).
  * 4. Footer — contact, map, social, stats, policies.
- * The ITA transparency sections live on the dedicated /ita-portal page.
+ * The full ITA transparency sections live on the dedicated /ita-portal page.
  */
 export default async function Page() {
-  const [dict, lang, news, eserviceCounts, notices, jobs] = await Promise.all([
+  const [dict, lang, news, eservices, notices, jobs] = await Promise.all([
     getDictionary(),
     getLocale(),
     getNews(),
-    getEServiceCategoryCounts(),
+    getEServices(),
     getProcurementNotices(),
     getJobOpenings(),
   ]);
 
   // Job announcements live in the news section under the localized
-  // ประชาสัมพันธ์ (Public notice) category — the homepage jobs panel links there.
+  // ประชาสัมพันธ์ (Public notice) category — the HomeNews jobs tab links there.
   const jobsCategory = news.find((item) => item.jobMeta)?.category[lang];
   const jobsViewAllHref = jobsCategory
     ? `${navUrl("news", lang)}?category=${encodeURIComponent(jobsCategory)}`
@@ -54,20 +54,22 @@ export default async function Page() {
 
   return (
     <>
-      {/* Hero / First Fold — promotional banners + quick-access e-Services */}
-        <PromoBanner dict={dict} lang={lang} />
-        <EServicesPreview dict={dict} lang={lang} counts={eserviceCounts} />
-        {/* Main Content — public news, procurement (e-GP) + job openings,
-            then agency contact */}
-        <ItaNews dict={dict} lang={lang} news={news} />
-        <HomeAnnouncements
-          dict={dict}
-          lang={lang}
-          notices={notices}
-          jobs={jobs}
-          jobsViewAllHref={jobsViewAllHref}
-        />
-        <ItaCta dict={dict} lang={lang} />
+      {/* Hero / First Fold — promotional carousel + Main Highlights, then
+          the most-used e-Services above the fold */}
+      <PromoBanner dict={dict} lang={lang} />
+      <EServicesPreview dict={dict} lang={lang} services={eservices} />
+      {/* Main Content — tabbed latest updates (announcements / e-GP /
+          jobs), open-data hub, then agency contact */}
+      <HomeNews
+        dict={dict}
+        lang={lang}
+        news={news}
+        notices={notices}
+        jobs={jobs}
+        jobsViewAllHref={jobsViewAllHref}
+      />
+      <OpenDataHub dict={dict} lang={lang} />
+      <ItaCta dict={dict} lang={lang} />
     </>
   );
 }

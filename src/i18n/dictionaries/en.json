@@ -96,6 +96,17 @@
       }
     ]
   },
+  "highlights": {
+    "eyebrow": "Main highlights",
+    "title": "Popular services & information",
+    "subtitle": "Quick access to online services, key information and contact channels.",
+    "ctaPrimary": "Use online services",
+    "ctaSecondary": "Browse ITA data",
+    "tax": "Pay local taxes online",
+    "track": "Track your application",
+    "report": "ITA assessment report",
+    "complaint": "File a complaint"
+  },
   "eservices": {
     "eyebrow": "e-Services",
     "title": "Online services for everyone",
@@ -140,6 +151,10 @@
       "eyebrow": "e-Services",
       "title": "Do it online, save a trip",
       "subtitle": "Pay local taxes, register for welfare grants, apply for permits and track applications — right from your phone."
+    },
+    "top": {
+      "title": "Popular services",
+      "subtitle": "The services residents use most — available on any device."
     }
   },
   "privacy": {
@@ -453,6 +468,20 @@
     "viewAll": "View all news",
     "readMore": "Read more"
   },
+  "homeNews": {
+    "eyebrow": "News & announcements",
+    "title": "Latest updates",
+    "subtitle": "Follow public announcements, e-GP procurement notices and current job openings — all in one place.",
+    "viewAll": "View all news",
+    "readMore": "Read more",
+    "tabs": {
+      "all": "All",
+      "announcements": "Announcements",
+      "procurement": "Procurement",
+      "jobs": "Jobs"
+    },
+    "empty": "No items in this category yet"
+  },
   "notices": {
     "eyebrow": "Announcements",
     "title": "Procurement & job openings",
@@ -473,6 +502,24 @@
       "published": "Published",
       "applyBy": "Apply by",
       "download": "Download posting"
+    }
+  },
+  "opendata": {
+    "eyebrow": "Open data & transparency",
+    "title": "Open data hub",
+    "subtitle": "Statutory disclosures, ITA-aligned documents and administrative statistics — open for public scrutiny at all times.",
+    "infoTitle": "Information center",
+    "infoSubtitle": "Direct links to legally required and ITA-aligned disclosures",
+    "statsTitle": "Data & statistics",
+    "statsSubtitle": "A live overview of the organization's disclosure performance",
+    "viewAll": "Browse all data",
+    "published": "Published on",
+    "download": "Download",
+    "links": {
+      "ita": { "title": "ITA documents", "desc": "Documents for every indicator O1–O41, ready to download" },
+      "portal": { "title": "ITA portal", "desc": "Score dashboard and disclosure progress" },
+      "reports": { "title": "ITA assessment reports", "desc": "Annual assessment reports by fiscal year" },
+      "egp": { "title": "Procurement notices", "desc": "e-GP notices, budgets and bid deadlines" }
     }
   },
   "newsPage": {
