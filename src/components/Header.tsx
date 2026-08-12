@@ -21,6 +21,7 @@ import type { Dictionary } from "@/i18n/request";
  */
 export function Header({ dict, lang }: { dict: Dictionary; lang: Locale }) {
   return (
+    // <header className="fixed w-full top-0 z-40 border-b border-border/70 bg-background/85 shadow-sm backdrop-blur-md">
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 shadow-sm backdrop-blur-md">
       {/* Utility bar — lg+ only (also in the mobile sheet below lg) */}
       <div className="hidden border-b border-border/60 bg-muted/50 lg:block">

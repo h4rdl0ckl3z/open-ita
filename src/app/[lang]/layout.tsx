@@ -126,6 +126,7 @@ export default async function RootLayout({
         <DemoBanner dict={dict} />
         <Header dict={dict} lang={currentLang} />
         <main id="main" className="flex-1">{children}</main>
+        {/* <main id="main" className="flex-1 pt-16">{children}</main> */}
         <Footer dict={dict} lang={currentLang} />
         {/* Mobile-only bottom navigation (hidden at lg+) */}
         <BottomNav dict={dict} lang={currentLang} />
