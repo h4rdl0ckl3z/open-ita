@@ -80,6 +80,17 @@ export interface Dictionary {
       href: string;
     }>;
   };
+  highlights: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    ctaPrimary: string;
+    ctaSecondary: string;
+    tax: string;
+    track: string;
+    report: string;
+    complaint: string;
+  };
   eservices: {
     eyebrow: string;
     title: string;
@@ -122,6 +133,10 @@ export interface Dictionary {
     };
     preview: {
       eyebrow: string;
+      title: string;
+      subtitle: string;
+    };
+    top: {
       title: string;
       subtitle: string;
     };
@@ -359,6 +374,20 @@ export interface Dictionary {
     viewAll: string;
     readMore: string;
   };
+  homeNews: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    viewAll: string;
+    readMore: string;
+    tabs: {
+      all: string;
+      announcements: string;
+      procurement: string;
+      jobs: string;
+    };
+    empty: string;
+  };
   notices: {
     eyebrow: string;
     title: string;
@@ -379,6 +408,36 @@ export interface Dictionary {
       published: string;
       applyBy: string;
       download: string;
+    };
+  };
+  opendata: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    infoTitle: string;
+    infoSubtitle: string;
+    statsTitle: string;
+    statsSubtitle: string;
+    viewAll: string;
+    published: string;
+    download: string;
+    links: {
+      ita: {
+        title: string;
+        desc: string;
+      };
+      portal: {
+        title: string;
+        desc: string;
+      };
+      reports: {
+        title: string;
+        desc: string;
+      };
+      egp: {
+        title: string;
+        desc: string;
+      };
     };
   };
   newsPage: {

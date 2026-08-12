@@ -8,6 +8,20 @@ export const ESERVICE_CATEGORY_ORDER: EServiceCategory[] = [
   "tracking",
 ];
 
+/**
+ * Slugs of the e-Services shown in the homepage "Popular services" quick
+ * access grid, in display order (e-Service Design Guideline #1: the most
+ * used services stay above the fold). Unknown slugs are skipped safely.
+ */
+export const POPULAR_ESERVICE_SLUGS: string[] = [
+  "tax-payment",
+  "waste-fee",
+  "welfare-registration",
+  "requests-complaints",
+  "business-license",
+  "track-application",
+];
+
 export function isEServiceCategory(value: string): value is EServiceCategory {
   return (ESERVICE_CATEGORY_ORDER as readonly string[]).includes(value);
 }
