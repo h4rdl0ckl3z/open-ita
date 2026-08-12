@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { getNavLinks, isNavLinkActive, type NavLink } from "@/lib/nav-link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
+import { Button } from "./ui/button";
 
 /**
  * Shared nav-item styling: text + persistent gold underline on the active
@@ -88,8 +89,9 @@ function NavDropdown({
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="ghost"
           className={cn(
             NAV_ITEM_CLASS,
             "inline-flex cursor-pointer items-center gap-1",
@@ -104,7 +106,7 @@ function NavDropdown({
             )}
             aria-hidden
           />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       {/* sideOffset 0 keeps the menu flush with the trigger. Click-only
           open (radix handles click/outside/Esc/arrow-key interactions). */}
