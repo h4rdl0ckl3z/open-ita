@@ -10,9 +10,9 @@ import { navUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
-export type SearchTarget = "ita" | "news";
+export type SearchTarget = "ita" | "news" | "egp";
 
-const TARGETS: SearchTarget[] = ["ita", "news"];
+const TARGETS: SearchTarget[] = ["ita", "news", "egp"];
 
 /**
  * Header search box. Renders under a `<Suspense>` boundary in the Header so
@@ -37,7 +37,9 @@ export function SearchBox({
   const urlQuery = searchParams.get("q")?.trim() ?? "";
   const initialTarget: SearchTarget = pathname.includes("/news")
     ? "news"
-    : "ita";
+    : pathname.includes("/e-gp")
+      ? "egp"
+      : "ita";
 
   return (
     <SearchBoxInner
@@ -122,7 +124,11 @@ function SearchBoxInner({
             onClick={() => setTarget(value)}
             aria-pressed={target === value}
             aria-label={
-              value === "ita" ? dict.search.documents : dict.search.news
+              value === "ita"
+                ? dict.search.documents
+                : value === "news"
+                  ? dict.search.news
+                  : dict.search.egp
             }
             className={cn(
               "h-6 cursor-pointer rounded-full px-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 focus-visible:outline-none",
@@ -131,7 +137,11 @@ function SearchBoxInner({
                 : "bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
-            {value === "ita" ? dict.search.tabDocuments : dict.search.tabNews}
+            {value === "ita"
+              ? dict.search.tabDocuments
+              : value === "news"
+                ? dict.search.tabNews
+                : dict.search.tabEgp}
           </button>
         ))}
       </div>

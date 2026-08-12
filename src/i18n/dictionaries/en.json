@@ -33,13 +33,15 @@
     "english": "EN"
   },
   "search": {
-    "placeholder": "Search docs/news…",
-    "label": "Search documents or news",
+    "placeholder": "Search docs/news/e-GP…",
+    "label": "Search documents, news, or procurement",
     "targetLabel": "Search in",
     "documents": "ITA documents",
     "news": "News",
     "tabDocuments": "Docs",
     "tabNews": "News",
+    "egp": "e-GP procurement",
+    "tabEgp": "e-GP",
     "submit": "Start search",
     "clear": "Clear search"
   },

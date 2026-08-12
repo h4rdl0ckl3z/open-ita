@@ -38,8 +38,10 @@ export interface Dictionary {
     targetLabel: string;
     documents: string;
     news: string;
+    egp: string;
     tabDocuments: string;
     tabNews: string;
+    tabEgp: string;
     submit: string;
     clear: string;
   };
