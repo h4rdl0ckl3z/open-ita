@@ -41,7 +41,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-./AUTH.md
-./AUTHUI.md
-./CheckList.md
-./implementation_plan.md
+AUTH.md
+AUTHUI.md
+CheckList.md
+implementation_plan.md
