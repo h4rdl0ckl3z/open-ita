@@ -80,7 +80,7 @@ export default async function SitemapPage() {
           <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-16">
             <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
               <div>
-                <h2 className="font-heading text-sm font-semibold tracking-wide text-gold-foreground uppercase">
+                <h2 className="font-heading text-sm font-semibold tracking-wide text-gold-foreground dark:text-gold uppercase">
                   {dict.sitemap.main}
                 </h2>
                 <ul className="mt-4 space-y-2.5">
@@ -101,7 +101,7 @@ export default async function SitemapPage() {
               </div>
 
               <div>
-                <h2 className="font-heading text-sm font-semibold tracking-wide text-gold-foreground uppercase">
+                <h2 className="font-heading text-sm font-semibold tracking-wide text-gold-foreground dark:text-gold uppercase">
                   {dict.sitemap.documents}
                 </h2>
                 <ul className="mt-4 space-y-2.5">
@@ -124,7 +124,7 @@ export default async function SitemapPage() {
               </div>
 
               <div>
-                <h2 className="font-heading text-sm font-semibold tracking-wide text-gold-foreground uppercase">
+                <h2 className="font-heading text-sm font-semibold tracking-wide text-gold-foreground dark:text-gold uppercase">
                   {dict.sitemap.news}
                 </h2>
                 <ul className="mt-4 space-y-2.5">
@@ -139,7 +139,7 @@ export default async function SitemapPage() {
               </div>
 
               <div>
-                <h2 className="font-heading text-sm font-semibold tracking-wide text-gold-foreground uppercase">
+                <h2 className="font-heading text-sm font-semibold tracking-wide text-gold-foreground dark:text-gold uppercase">
                   {dict.sitemap.legal}
                 </h2>
                 <ul className="mt-4 space-y-2.5">
@@ -161,7 +161,7 @@ export default async function SitemapPage() {
 
             {/* e-GP procurement announcements */}
             <div className="mt-12 border-t border-border pt-8">
-              <h2 className="font-heading text-sm font-semibold tracking-wide text-gold-foreground uppercase">
+              <h2 className="font-heading text-sm font-semibold tracking-wide text-gold-foreground dark:text-gold uppercase">
                 {dict.sitemap.egp}
               </h2>
               <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

@@ -19,7 +19,7 @@ const GROUP_KEYS: ItaGroup[] = ["basic", "procurement", "hr", "integrity"];
 /** Status badge colours (progress bars use the score instead). */
 const STATUS_STYLES: Record<ItaStatus, string> = {
   published:
-    "bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-400",
+    "bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-300",
   preparing: "bg-gold/15 text-gold-foreground ring-gold/40 dark:text-gold",
   pending: "bg-muted text-muted-foreground ring-border dark:text-muted-foreground",
 };
@@ -129,7 +129,7 @@ export function ItaDashboard({
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold tracking-[0.2em] text-gold-foreground uppercase">
+            <p className="text-xs font-bold tracking-[0.2em] text-gold-foreground dark:text-gold uppercase">
               {dict.ita.eyebrow}
             </p>
             <h2 className="mt-3 font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
@@ -139,7 +139,7 @@ export function ItaDashboard({
               {dict.ita.subtitle}
             </p>
           </div>
-          <Button asChild variant="outline" className="w-fit shrink-0">
+          <Button asChild variant="outline" className="w-full shrink-0 sm:w-fit">
             <Link href={navUrl("ita", lang)}>
               <FileDown data-icon="inline-start" aria-hidden />
               {dict.ita.cta}
@@ -154,9 +154,9 @@ export function ItaDashboard({
           {summary.map((item) => (
             <div
               key={item.label}
-              className="rounded-xl border border-border bg-card px-4 py-3.5 @max-[10rem]:px-3 @max-[10rem]:py-3 sm:px-5 sm:py-4"
+              className="min-w-0 rounded-xl border border-border bg-card px-3.5 py-3.5 @max-[10rem]:px-3 @max-[10rem]:py-3 sm:px-5 sm:py-4"
             >
-              <div className="flex items-center gap-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <span
                   aria-hidden
                   className={cn("size-2.5 shrink-0 rounded-full", item.dot)}
@@ -192,7 +192,7 @@ export function ItaDashboard({
         </dl>
 
         {/* Filter + search — client-side, keeps the user on the homepage */}
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div
             role="group"
             aria-label={dict.ita.summary.filterLabel}
@@ -221,7 +221,7 @@ export function ItaDashboard({
             )}
           </div>
 
-          <div className="flex h-9 shrink-0 items-center overflow-hidden rounded-full border border-border bg-card shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 sm:w-64">
+          <div className="flex h-10 w-full shrink-0 items-center overflow-hidden rounded-full border border-border bg-card shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 sm:w-64">
             <Search className="ml-3 size-4 shrink-0 text-muted-foreground" aria-hidden />
             <input
               type="text"
@@ -247,31 +247,28 @@ export function ItaDashboard({
           </div>
         </div>
 
-        {/* Tabs — line variant. Radix sets `data-state="active"` (the shadcn
-            `data-active:*` base classes never match the DOM), so the active
-            chip is restyled with `data-[state=active]:` scoped to the line
-            variant. `flex-1` makes every tab stretch to share the full row
-            width equally (fills the container); on very narrow screens the
-            sum of the nowrap labels can exceed the width → `overflow-x-auto`
-            + `no-scrollbar` + `snap-x` keeps them swipeable without clipping. */}
+        {/* Tabs — line variant. On phones, every tab has a fixed, touch-safe
+            width: this prevents flexbox from shrinking the Thai labels into
+            unreadable slivers. The row scrolls horizontally with snap points;
+            from `sm` up, tabs return to an equal-width full-row layout. */}
         <Tabs defaultValue="basic" className="mt-10">
           <TabsList
             variant="line"
             // `group-data-horizontal/tabs:h-auto` and `data-[variant=line]:rounded-xl`
             // use the same variant prefixes as the shadcn base classes so
             // tailwind-merge dedupes them (the base forces h-8 + rounded-none).
-            className="no-scrollbar group-data-horizontal/tabs:h-auto w-full gap-1 overflow-x-auto border border-border/70 bg-muted/50 px-3 py-2 snap-x data-[variant=line]:rounded-xl"
+            className="no-scrollbar group-data-horizontal/tabs:!h-auto !grid !w-full !grid-flow-col !auto-cols-[9.5rem] !justify-start gap-2 overflow-x-auto overscroll-x-contain border border-border/70 bg-muted/50 px-3 py-2 scroll-px-3 snap-x snap-mandatory [-webkit-overflow-scrolling:touch] data-[variant=line]:rounded-xl sm:!flex sm:!auto-cols-auto sm:!justify-center"
           >
             {GROUP_KEYS.map((group) => (
               <TabsTrigger
                 key={group}
                 value={group}
-                className="h-auto flex-1 snap-start flex-col gap-0.5 rounded-xl px-3 py-2.5 text-foreground/60 transition-all duration-200 hover:text-foreground group-data-[variant=line]/tabs-list:data-[state=active]:border-border/80 group-data-[variant=line]/tabs-list:data-[state=active]:bg-card group-data-[variant=line]/tabs-list:data-[state=active]:text-foreground group-data-[variant=line]/tabs-list:data-[state=active]:shadow-sm dark:group-data-[variant=line]/tabs-list:data-[state=active]:border-border/80 dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-card dark:group-data-[variant=line]/tabs-list:data-[state=active]:text-foreground dark:group-data-[variant=line]/tabs-list:data-[state=active]:shadow-black/20"
+                className="h-auto !w-auto !min-w-0 !flex-none snap-start snap-always flex-col gap-0.5 rounded-xl px-3 py-2.5 text-muted-foreground transition-colors hover:text-foreground sm:!flex-1 group-data-[variant=line]/tabs-list:data-[state=active]:border-border/80 group-data-[variant=line]/tabs-list:data-[state=active]:bg-card group-data-[variant=line]/tabs-list:data-[state=active]:text-foreground group-data-[variant=line]/tabs-list:data-[state=active]:shadow-sm dark:group-data-[variant=line]/tabs-list:data-[state=active]:border-border/80 dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-card dark:group-data-[variant=line]/tabs-list:data-[state=active]:text-foreground dark:group-data-[variant=line]/tabs-list:data-[state=active]:shadow-black/20"
               >
-                <span className="text-sm font-semibold">
+                <span className="text-center text-sm leading-tight font-semibold">
                   {dict.ita.groups[group].label}
                 </span>
-                <span className="text-[10px] font-normal tracking-wide text-muted-foreground">
+                <span className="text-center text-[10px] font-normal tracking-wide text-muted-foreground">
                   {dict.ita.groups[group].range}
                 </span>
               </TabsTrigger>

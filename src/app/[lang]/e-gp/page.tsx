@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowLeft,
   ArrowRight,
   Calendar,
   Clock,
@@ -153,7 +152,7 @@ function NoticeCard({
           <dt className="sr-only">{dict.egp.published}</dt>
           <dd>{formatDate(notice.publishDate, lang)}</dd>
         </div>
-        <div className="flex items-center gap-1.5 font-medium text-gold-foreground">
+        <div className="flex items-center gap-1.5 font-medium text-gold-foreground dark:text-gold">
           <Clock className="size-3.5 shrink-0" aria-hidden />
           <dt className="sr-only">{dict.egp.deadline}</dt>
           <dd>

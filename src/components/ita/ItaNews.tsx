@@ -25,7 +25,7 @@ export function ItaNews({
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold tracking-[0.2em] text-gold-foreground uppercase">
+            <p className="text-xs font-bold tracking-[0.2em] text-gold-foreground dark:text-gold uppercase">
               {dict.news.eyebrow}
             </p>
             <h2 className="mt-3 font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">

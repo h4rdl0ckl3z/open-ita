@@ -117,7 +117,7 @@ export default async function EGPNoticeDetailPage({
             {/* Sidebar */}
             <aside className="lg:sticky lg:top-24 lg:self-start">
               <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-                <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-gold-foreground uppercase">
+                <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-gold-foreground dark:text-gold uppercase">
                   <Scale className="size-4" aria-hidden />
                   {notice.refNo[lang]}
                 </p>
@@ -241,7 +241,7 @@ function NoticeRow({
               {formatDate(notice.publishDate, lang)}
             </span>
             {notice.deadline && (
-              <span className="inline-flex items-center gap-1 font-medium text-gold-foreground">
+              <span className="inline-flex items-center gap-1 font-medium text-gold-foreground dark:text-gold">
                 <Clock className="size-3" aria-hidden />
                 {dict.egp.deadline}: {formatDate(notice.deadline, lang)}
               </span>
