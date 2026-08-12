@@ -148,7 +148,7 @@ export default async function ItaPage({
             <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/5 px-4 py-3">
               <p className="min-w-0 text-sm font-semibold text-foreground">
                 {dict.itaPage.searchResultsFor}{" "}
-                <span className="break-words text-primary">
+                <span className="text-primary">
                   “{query}”
                 </span>
               </p>
@@ -177,7 +177,7 @@ export default async function ItaPage({
               </div>
 
               {/* Result count */}
-              <p className="shrink-0 text-sm font-medium text-muted-foreground">
+              <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">
                 {nf.format(sorted.length)}{" "}
                 {dict.itaPage.result}
               </p>
