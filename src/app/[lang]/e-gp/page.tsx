@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 
+import { DateFilter } from "@/components/DateFilter";
 import { FilterChips } from "@/components/FilterChips";
 import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n/request";
@@ -41,7 +42,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function EGPPage({
   searchParams,
 }: {
-  searchParams: Promise<{ method?: string | string[]; q?: string | string[] }>;
+  searchParams: Promise<{
+    method?: string | string[];
+    q?: string | string[];
+    year?: string | string[];
+    month?: string | string[];
+    day?: string | string[];
+  }>;
 }) {
   const [dict, lang, notices, params] = await Promise.all([
     getDictionary(),
@@ -52,6 +59,22 @@ export default async function EGPPage({
   const rawMethod = Array.isArray(params.method) ? params.method[0] : params.method;
   const rawQuery = Array.isArray(params.q) ? params.q[0] : params.q;
   const query = rawQuery?.trim() ?? "";
+
+  // Date filter params — validated against the dataset so a hand-edited URL
+  // can't produce a confusing empty state. Month/day are 1-based integers;
+  // the year is the ISO year (displayed as Buddhist Era for Thai).
+  const rawYear = Array.isArray(params.year) ? params.year[0] : params.year;
+  const rawMonth = Array.isArray(params.month) ? params.month[0] : params.month;
+  const rawDay = Array.isArray(params.day) ? params.day[0] : params.day;
+  const isoYears = [
+    ...new Set(notices.map((notice) => notice.publishDate.slice(0, 4))),
+  ];
+  const year = rawYear && isoYears.includes(rawYear) ? rawYear : undefined;
+  const month =
+    rawMonth && /^(?:[1-9]|1[0-2])$/.test(rawMonth) ? rawMonth : undefined;
+  const day =
+    rawDay && /^(?:[1-9]|[12]\d|3[01])$/.test(rawDay) ? rawDay : undefined;
+
   const methods = [...new Set(notices.map((notice) => notice.method[lang]))].sort();
   const activeMethod = rawMethod && methods.includes(rawMethod) ? rawMethod : "all";
   const filteredNotices = [...notices]
@@ -77,6 +100,13 @@ export default async function EGPPage({
         query,
       ),
     )
+    .filter((notice) => {
+      const [y, m, d] = notice.publishDate.split("-").map(Number);
+      if (year && y !== Number(year)) return false;
+      if (month && m !== Number(month)) return false;
+      if (day && d !== Number(day)) return false;
+      return true;
+    })
     .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
 
   const chips = query
@@ -162,6 +192,28 @@ export default async function EGPPage({
               {filteredNotices.length} {dict.egp.count}
             </p>
           )}
+
+          {/* Date filter — collapsible so it never competes with the method
+              chips row above; auto-opens when a date is active and keeps
+              ?method= / ?q= via hidden inputs. */}
+          <DateFilter
+            dict={dict}
+            lang={lang}
+            baseHref={navUrl("egp", lang)}
+            dates={notices.map((notice) => notice.publishDate)}
+            year={year}
+            month={month}
+            day={day}
+            collapsible
+            preserve={
+              activeMethod !== "all"
+                ? { method: activeMethod, ...(query ? { q: query } : {}) }
+                : query
+                  ? { q: query }
+                  : undefined
+            }
+            className="mt-6"
+          />
 
           {filteredNotices.length > 0 ? (
             <div className="mt-5 grid gap-5 lg:grid-cols-2">

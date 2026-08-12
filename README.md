@@ -18,6 +18,10 @@ The current implementation is a fully localized (Thai/English) portal with a civ
 | Icons | Lucide React |
 | Fonts | Noto Sans Thai (body), Noto Serif Thai (headings), Geist Mono |
 | SEO | Native `Metadata` API + `sitemap.ts` / `robots.ts` / JSON-LD |
+| PWA | Progressive Web Application (PWA) with Next.js — installable, offline app shell + Web Push notifications |
+| Web Push | `web-push` (VAPID) server actions + browser Push API |
+| Better Auth *(planned)* | Authentication Framework v1.6 (roadmap) |
+| Database *(planned)* | PostgresSQL 16+ + Drizzle ORM via postgres.js (roadmap) |
 
 ---
 
@@ -35,8 +39,13 @@ npm run dev        # Start development server (http://localhost:3000)
 npm run build      # Type-check & build for production
 npm run start      # Start the production server
 npm run lint       # Run ESLint
+npm run types      # Regenerate src/i18n/dictionaries/index.ts from en.json (after editing dictionaries)
+npm run icons      # Regenerate the PWA icon set in public/icons/
 node scripts/generate-og-image.mjs   # Regenerate public/og-image.png (no deps)
+node scripts/verify-pwa.mjs          # End-to-end PWA/Web Push verification (needs build + start)
 ```
+
+> **Web Push setup:** copy `.env.example` → `.env.local` and run `npx web-push generate-vapid-keys` to fill `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (and set `VAPID_SUBJECT`). Without the public key the notifications page shows the “not supported” state.
 
 Opening **http://localhost:3000** redirects to the default locale **`/th`**; the English version lives at **`/en`**.
 
@@ -52,13 +61,15 @@ All routes are localized under `/[lang]` (`th` | `en`) and statically generated:
 | `/ita-portal` | ITA transparency portal | The ITA sections that previously lived on the homepage: assessment-score hero, document-category quick access, the **41-indicator dashboard** (status filter + search), latest documents, disclosure process — reachable from the header's **ITA dropdown** |
 | `/eservices` | e-Services hub | LAO menu structure: Citizen / Business / Tracking & Support groups, delivery status badges (online / in-person / hybrid) |
 | `/eservices/[slug]` | e-Service guide | e.g. `/eservices/tax-payment` — steps, prerequisites, fees, processing time, required documents, ThaID sign-in (demo placeholder), related services (18 SSG detail pages) |
-| `/e-gp` | e-GP hub | Procurement announcements under the e-GP system — newest first, method/budget/deadline cards, each linking to its detail page (reachable from the homepage “view all” link) |
+| `/e-gp` | e-GP hub | Procurement announcements under the e-GP system — newest first, method chips + **date filter** + search, method/budget/deadline cards, each linking to its detail page (reachable from the homepage “view all” link) |
 | `/e-gp/[id]` | Notice detail | e.g. `/e-gp/egp-01` — full announcement text, meta sidebar (method, department, budget, dates), notice PDF download, other notices (8 SSG detail pages) |
-| `/ita` | ITA documents hub | URL-driven category filter chips (`?category=…`) + search (`?q=…` by title/code/category), result count, empty state, fiscal-year report archive — one of two entries in the header **ITA dropdown** |
+| `/ita` | ITA documents hub | URL-driven category filter chips (`?category=…`) + search (`?q=…` by title/code/category), result count, empty state — one of three entries in the header **ITA dropdown** |
 | — | **Full O1–O41 coverage** | All 41 ITA indicators have a dashboard card **and** a downloadable document (41 mock docs, 82 SSG detail pages) |
 | `/ita/[code]` | Document detail | e.g. `/ita/o33` — breadcrumb, meta sidebar, download, related documents + related news (cross-links) |
-| `/news` | News list | Data-driven category filter chips + search (`?q=…` by title/category), news cards |
+| `/ita-reports` | ITA report archive | Annual ITA assessment reports with a fiscal-year filter (`?year=`) and direct PDF downloads |
+| `/news` | News list | Data-driven category filter chips + **date filter** (`?year=&month=&day=`) + search (`?q=…` by title/category), news cards |
 | `/news/[id]` | News article | e.g. `/news/news-01` — breadcrumb, full bilingual body (paragraphs), published/category meta, related news + related documents (cross-links), `NewsArticle` JSON-LD |
+| `/notifications` | Notifications | **Web Push** subscription manager (PWA demo) — subscribe/unsubscribe + send a test notification; linked from the footer |
 | `/privacy` `/terms` `/cookies` | Policy pages | Dictionary-driven legal pages via the shared `PolicyPage` shell (PDPA / Gov Web 3.0) |
 | `/sitemap` | HTML sitemap | Human-readable page listing (main nav, documents, news, legal) — separate from `sitemap.xml` |
 | `/_not-found` | Localized 404 | Generic bilingual "page not found" |
@@ -77,23 +88,30 @@ src/
 │   │   ├── layout.tsx          # ONLY root layout — <html> & <body>, fonts, SEO metadata, org JSON-LD, init scripts, AND the shared page chrome (DemoBanner, Header, <main id="main">, Footer)
 │   │   ├── page.tsx            # Homepage per Standard Homepage Architecture (PromoBanner → EServicesPreview → ItaNews → HomeAnnouncements → ItaCta)
 │   │   ├── not-found.tsx       # Localized 404
-│   │   ├── ita-portal/
-│   │   │   └── page.tsx        # ITA transparency portal (score hero, quick access, dashboard, documents, process)
-│   │   ├── ita/
-│   │   │   ├── page.tsx        # ITA documents hub (category filters)
-│   │   │   └── [code]/page.tsx # Document detail
+│   │   ├── (ita)/              # URL-ignored route group for the ITA section
+│   │   │   ├── ita/
+│   │   │   │   ├── page.tsx        # ITA documents hub (category filters)
+│   │   │   │   └── [code]/page.tsx # Document detail
+│   │   │   ├── ita-portal/
+│   │   │   │   └── page.tsx        # ITA transparency portal (score hero, quick access, dashboard, documents, process)
+│   │   │   └── ita-reports/
+│   │   │       └── page.tsx        # ITA annual-report archive (?year= filter)
 │   │   ├── news/
-│   │   │   ├── page.tsx        # News list (category filters)
+│   │   │   ├── page.tsx        # News list (category + date filters)
 │   │   │   └── [id]/page.tsx   # News article detail
+│   │   ├── notifications/
+│   │   │   └── page.tsx        # Web Push subscription manager (PWA demo)
 │   │   ├── eservices/
 │   │   │   ├── page.tsx        # e-Services hub (LAO menu groups)
-│   │   │   ├── e-gp/page.tsx   # e-GP procurement announcements hub
+│   │   │   ├── e-gp/page.tsx   # e-GP procurement announcements hub (method + date filters)
 │   │   │   ├── e-gp/[id]/page.tsx # e-GP notice detail (meta sidebar, PDF, other notices)
 │   │   │   └── [slug]/page.tsx # Service guide (steps, prerequisites, fees, ThaID)
 │   │   ├── privacy/  terms/  cookies/   # Legal pages (PolicyPage shell)
 │   │   └── sitemap/             # HTML sitemap page
+│   ├── actions.ts              # 'use server' Web Push actions (subscribe/unsubscribe/send)
 │   ├── globals.css             # Tailwind v4 + civic design tokens + a11y (font-scale, high-contrast)
 │   ├── icon.svg                # Favicon (gold pavilion on navy tile)
+│   ├── manifest.ts             # PWA web app manifest (/manifest.webmanifest)
 │   ├── robots.ts               # robots.txt route handler
 │   └── sitemap.ts              # sitemap.xml route handler
 ├── components/
@@ -101,6 +119,7 @@ src/
 │   ├── AccessibilityControls.tsx # Text size A−/A/A+ + high contrast ('use client')
 │   ├── BottomNav.tsx           # Mobile bottom navigation (< lg; client, pathname active-state)
 │   ├── CookieConsent.tsx       # PDPA consent banner + pre-paint hide script ('use client')
+│   ├── DateFilter.tsx          # URL-driven year/month/day filter form (server)
 │   ├── DemoBanner.tsx          # Demo-mode banner (server)
 │   ├── eservices/
 │   │   ├── EServiceCard.tsx         # Service card (status badge, fees, processing time)
@@ -112,7 +131,10 @@ src/
 │   ├── HomeAnnouncements.tsx   # Homepage Main Content band: e-GP procurement + job openings (two panels)
 │   ├── Header.tsx              # Sticky header (server) + desktop search box + a11y controls
 │   ├── HeaderSheet.tsx         # Client mobile sheet (menu, closes on navigate)
+│   ├── InstallPrompt.tsx       # Install-to-home-screen prompt ('use client')
 │   ├── Ita*.tsx                # Homepage sections (server components)
+│   ├── PushNotifications.tsx   # Web Push subscribe/send card ('use client')
+│   ├── PwaRegister.tsx         # Service-worker registration, production only ('use client')
 │   ├── InlineScript.tsx        # Client pre-paint script helper (silences React script-tag warning)
 │   ├── ItaFilterChips.tsx      # ITA category chips built on FilterChips
 │   ├── LanguageSwitcher.tsx    # TH/EN toggle ('use client')
@@ -121,7 +143,7 @@ src/
 │   ├── PolicyPage.tsx          # Shared shell for legal pages (dictionary-driven)
 │   ├── PromoBanner.tsx         # Homepage carousel with WCAG play/pause ('use client')
 │   ├── RelatedDocRow.tsx       # Compact ITA-document row for related-documents sections
-│   ├── SearchBox.tsx           # Header search ('use client') — segmented docs/news target, URL-synced `?q=`, → results
+│   ├── SearchBox.tsx           # Header search ('use client') — segmented docs/news/e-GP target, URL-synced `?q=`, → results
 │   └── ThemeToggle.tsx         # Dark-mode toggle ('use client', localStorage + system preference)
 ├── data/
 │   └── mock-data.ts            # Centralized mock dataset (documents, news, indicators, stats, e-services)
@@ -149,9 +171,14 @@ src/
     └── open-ita.ts             # TypeScript domain models
 public/
 ├── downloads/                  # Placeholder PDFs referenced by mock documents
-└── og-image.png                # Branded Open Graph image (generated, 1200×630)
+├── icons/                      # Generated PWA icons (npm run icons)
+├── og-image.png                # Branded Open Graph image (generated, 1200×630)
+└── sw.js                       # PWA service worker (offline shell + Web Push)
 scripts/
-└── generate-og-image.mjs       # Zero-dependency OG image generator
+├── generate-og-image.mjs       # Zero-dependency OG image generator
+├── generate-pwa-icons.mjs      # PWA icon generator (npm run icons)
+├── generate-types.mjs          # Dictionary type generator (npm run types)
+└── verify-pwa.mjs              # End-to-end PWA/Web Push verification
 ```
 
 ---
@@ -219,11 +246,11 @@ Never import `mock-data.ts` directly into UI components or pages. Always fetch t
 
 List pages (`/ita`, `/news`) filter via `searchParams` (`?category=…`) using plain links — no client JavaScript required, and filter states are shareable/bookmarkable. The chips are rendered by the shared server component **`FilterChips`** (props: `items` of `{ label, href, count, active }`, `ariaLabel`; the active chip gets `aria-current="page"`). The ITA hub wraps it as **`ItaFilterChips`** with the localized category order/counts, while the news page feeds it data-driven categories directly — reuse `FilterChips` for any new filter UI.
 
-The header search box (client `SearchBox`) navigates to `/{lang}/ita?q=…` or `/{lang}/news?q=…`; the list pages also match `?q=…` case-insensitively against titles, document codes (`O33`), and category labels via `src/lib/search.ts`. A search query hides the category chips and shows a results banner with a clear-search action.
+The header search box (client `SearchBox`) navigates to `/{lang}/ita?q=…`, `/{lang}/news?q=…` or `/{lang}/e-gp?q=…` (segmented target); the list pages also match `?q=…` case-insensitively against titles, document codes (`O33`), and category labels via `src/lib/search.ts`. A search query hides the category chips and shows a results banner with a clear-search action.
 
-The search box reads the URL `?q=` via `useSearchParams`, so it **shows the active query** (and re-syncs on submit, back/forward, filter chips, and language switches). It lives in `Header` wrapped in `<Suspense>` with a space-reserving fallback (per the Next 16 `useSearchParams` docs, so static routes stay prerendered); state is keyed by `pathname + ?q=` and resets via remount — no `setState` in effects or render. It also has a segmented documents/news toggle (replacing the old `<select>`), Esc-to-clear, and `enterKeyHint="search"` on mobile keyboards.
+The search box reads the URL `?q=` via `useSearchParams`, so it **shows the active query** (and re-syncs on submit, back/forward, filter chips, and language switches). It lives in `Header` wrapped in `<Suspense>` with a space-reserving fallback (per the Next 16 `useSearchParams` docs, so static routes stay prerendered); state is keyed by `pathname + ?q=` and resets via remount — no `setState` in effects or render. It also has a segmented documents/news/e-GP toggle (replacing the old `<select>`), Esc-to-clear, and `enterKeyHint="search"` on mobile keyboards.
 
-**Navigation & URL centralization:** every link on the site is built from the single source **`src/lib/nav-url.ts`** — `NAV_PATHS` (home, eservices, ita, ita-portal, news, contact) + `navUrl()` for the main nav, and `siteUrl()`, `itaDocUrl()`, `newsItemUrl()`, `eserviceUrl()`, `policyUrl()` for detail/policy pages. Never hardcode `/${lang}/…` strings (the XML `sitemap.ts` and `seo.ts` use the same helpers). The link *structure* lives in **`src/lib/nav-link.ts`** — `NavLink`, `getNavLinks()`, `isNavLinkActive()` — shared by the desktop header, the mobile sheet, the bottom nav, the footer and the sitemap. The **ITA header item is a dropdown** (desktop: radix menu with hover/click/keyboard; mobile sheet: expandable disclosure) containing `/ita` (documents) and `/ita-portal` (portal); `isNavLinkActive` keeps the parent highlighted while any child route is active.
+**Navigation & URL centralization:** every link on the site is built from the single source **`src/lib/nav-url.ts`** — `NAV_PATHS` (home, eservices, ita, ita-portal, ita-reports, e-gp, news, contact) + `navUrl()` for the main nav, and `siteUrl()`, `itaDocUrl()`, `newsItemUrl()`, `eserviceUrl()`, `policyUrl()` for detail/policy pages. Never hardcode `/${lang}/…` strings (the XML `sitemap.ts` and `seo.ts` use the same helpers). The link *structure* lives in **`src/lib/nav-link.ts`** — `NavLink`, `getNavLinks()`, `isNavLinkActive()` — shared by the desktop header, the mobile sheet, the bottom nav, the footer and the sitemap. The **ITA header item is a dropdown** (desktop: radix menu with hover/click/keyboard; mobile sheet: expandable disclosure) containing `/ita` (documents), `/ita-portal` (portal) and `/ita-reports` (reports); `isNavLinkActive` keeps the parent highlighted while any child route is active.
 
 ### 7. e-Services, accessibility & consent
 
@@ -355,7 +382,7 @@ export interface EService {
 }
 ```
 
-Services are fetched only via `getEServices()`, `getEServiceBySlug()`, `getRelatedEServices()` and `getEServiceCategoryCounts()` in `data-service.ts`; group order and localized labels come from `src/lib/eservices.ts`. The **ThaID sign-in button is a demo placeholder** — the real national digital ID OAuth flow is planned (see `AUTH.md`).
+Services are fetched only via `getEServices()`, `getEServiceBySlug()`, `getRelatedEServices()` and `getEServiceCategoryCounts()` in `data-service.ts`; group order and localized labels come from `src/lib/eservices.ts`. The **ThaID sign-in button is a demo placeholder** — the real national digital ID OAuth flow is on the roadmap (Better Auth).
 
 ---
 
@@ -367,7 +394,8 @@ With `SITE_CONFIG.isDemoMode = true` the site renders the bundled mock dataset a
 
 ## 🗓️ Roadmap
 
-- Real **ThaID** (national digital ID) OAuth integration (Better Auth plan in `AUTH.md`)
+- Real **ThaID** (national digital ID) OAuth integration (Better Auth — planned stack)
+- Persist Web Push subscriptions in Postgres (demo mode keeps them in server memory) and gate the send action behind admin auth
 - e-GP integration with the real national system (the announcement hub + detail pages already ship in demo mode)
 - Complaints / whistleblowing channel
 - Open government data (open data portal / API) integration

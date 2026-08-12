@@ -265,6 +265,45 @@
     "report": "File a complaint",
     "scrollTop": "Scroll to top"
   },
+  "install": {
+    "title": "Install the OpenITA app",
+    "body": "Add OpenITA to your home screen for quick access to services and information.",
+    "cta": "Install app",
+    "iosHint": "Tap the Share button, then choose “Add to Home Screen” to install the app.",
+    "dismiss": "Dismiss install prompt"
+  },
+  "push": {
+    "eyebrow": "Notifications",
+    "pageTitle": "News notifications",
+    "pageSubtitle": "Subscribe to receive notifications about new news, announcements and information from Thung Suk SAO (Web Push demo).",
+    "intro": "Once enabled, you'll be notified about new news and announcements even when the site is not open.",
+    "notSupported": "This browser does not support Web Push notifications (requires HTTPS and a supported browser).",
+    "subscribed": "Notifications are enabled",
+    "notSubscribed": "Notifications are not enabled",
+    "enable": "Enable notifications",
+    "disable": "Disable notifications",
+    "sendTest": "Send test notification",
+    "testLabel": "Test notification message",
+    "testPlaceholder": "Type a message…",
+    "testTitle": "Notification from Thung Suk SAO",
+    "testBody": "A test notification from the website",
+    "sent": "Test notification sent",
+    "errorEnable": "Could not enable notifications. Please try again.",
+    "errorDisable": "Could not disable notifications.",
+    "errorSend": "Could not send the notification.",
+    "demoNote": "Demo mode: subscriptions are stored in server memory only and reset on server restart."
+  },
+  "dateFilter": {
+    "label": "Filter by date",
+    "year": "Year",
+    "month": "Month",
+    "day": "Day",
+    "allYears": "All years",
+    "allMonths": "All months",
+    "allDays": "All days",
+    "apply": "Apply",
+    "clear": "Clear date filter"
+  },
   "hero": {
     "badge": "Open disclosure across all ITA indicators O1–O41",
     "title": "Transparency begins with",
@@ -363,6 +402,8 @@
     "empty": "No reports available",
     "all": "All years",
     "filterLabel": "Filter by year",
+    "fiscalYear": "Fiscal year",
+    "apply": "Filter",
     "count": "reports"
   },
   "egp": {
@@ -539,6 +580,7 @@
     "privacy": "Privacy Policy",
     "terms": "Terms of Use",
     "cookies": "Cookie Policy",
+    "notifications": "Notifications",
     "social": {
       "facebook": "Facebook",
       "line": "LINE Official",

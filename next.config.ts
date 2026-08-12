@@ -20,7 +20,19 @@ const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // The PWA service worker must never be cached so updates propagate
+      // quickly (see the Next.js PWA guide). The security headers above
+      // still apply to /sw.js — only these keys are overridden.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
   },
   allowedDevOrigins: ['192.168.1.101'],
 };

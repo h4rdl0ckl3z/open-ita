@@ -12,6 +12,7 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DateFilter } from "@/components/DateFilter";
 import {
   ItaFilterChips,
   type ItaFilter,
@@ -62,6 +63,9 @@ export default async function ItaPage({
   searchParams: Promise<{
     category?: string | string[];
     q?: string | string[];
+    year?: string | string[];
+    month?: string | string[];
+    day?: string | string[];
   }>;
 }) {
   const [
@@ -95,6 +99,30 @@ export default async function ItaPage({
 
   const query = rawQuery?.trim() ?? "";
 
+  // Date filter params — validated against the dataset so a hand-edited URL
+  // can't produce a confusing empty state. Month/day are 1-based integers;
+  // the year is the ISO year (displayed as Buddhist Era for Thai).
+  const rawYear = Array.isArray(params.year) ? params.year[0] : params.year;
+  const rawMonth = Array.isArray(params.month) ? params.month[0] : params.month;
+  const rawDay = Array.isArray(params.day) ? params.day[0] : params.day;
+  const isoYears = [
+    ...new Set(
+      documents.map((doc) => doc.publishDate.slice(0, 4)),
+    ),
+  ];
+  const year =
+    rawYear && isoYears.includes(rawYear)
+      ? rawYear
+      : undefined;
+  const month =
+    rawMonth && /^(?:[1-9]|1[0-2])$/.test(rawMonth)
+      ? rawMonth
+      : undefined;
+  const day =
+    rawDay && /^(?:[1-9]|[12]\d|3[01])$/.test(rawDay)
+      ? rawDay
+      : undefined;
+
   const sorted = [...documents]
     // When a search query is active the category chips are hidden,
     // so a leftover ?category= must not silently narrow the results.
@@ -115,6 +143,15 @@ export default async function ItaPage({
         query,
       ),
     )
+    .filter((doc) => {
+      const [y, m, d] = doc.publishDate
+        .split("-")
+        .map(Number);
+      if (year && y !== Number(year)) return false;
+      if (month && m !== Number(month)) return false;
+      if (day && d !== Number(day)) return false;
+      return true;
+    })
     .sort((a, b) =>
       b.publishDate.localeCompare(a.publishDate),
     );
@@ -191,6 +228,33 @@ export default async function ItaPage({
               {dict.itaPage.result}
             </p>
           )}
+
+          {/* Date filter — collapsible so it never competes with the category
+              chips row above; auto-opens when a date is active and keeps
+              ?category= / ?q= via hidden inputs. */}
+          <DateFilter
+            dict={dict}
+            lang={lang}
+            baseHref={navUrl("ita", lang)}
+            dates={documents.map(
+              (doc) => doc.publishDate,
+            )}
+            year={year}
+            month={month}
+            day={day}
+            collapsible
+            preserve={
+              active !== "all"
+                ? {
+                    category: active,
+                    ...(query ? { q: query } : {}),
+                  }
+                : query
+                  ? { q: query }
+                  : undefined
+            }
+            className="mt-6"
+          />
 
           {/* Documents */}
           {sorted.length > 0 ? (

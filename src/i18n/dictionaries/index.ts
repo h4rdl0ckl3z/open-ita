@@ -38,9 +38,9 @@ export interface Dictionary {
     targetLabel: string;
     documents: string;
     news: string;
-    egp: string;
     tabDocuments: string;
     tabNews: string;
+    egp: string;
     tabEgp: string;
     submit: string;
     clear: string;
@@ -171,6 +171,45 @@ export interface Dictionary {
     report: string;
     scrollTop: string;
   };
+  install: {
+    title: string;
+    body: string;
+    cta: string;
+    iosHint: string;
+    dismiss: string;
+  };
+  push: {
+    eyebrow: string;
+    pageTitle: string;
+    pageSubtitle: string;
+    intro: string;
+    notSupported: string;
+    subscribed: string;
+    notSubscribed: string;
+    enable: string;
+    disable: string;
+    sendTest: string;
+    testLabel: string;
+    testPlaceholder: string;
+    testTitle: string;
+    testBody: string;
+    sent: string;
+    errorEnable: string;
+    errorDisable: string;
+    errorSend: string;
+    demoNote: string;
+  };
+  dateFilter: {
+    label: string;
+    year: string;
+    month: string;
+    day: string;
+    allYears: string;
+    allMonths: string;
+    allDays: string;
+    apply: string;
+    clear: string;
+  };
   hero: {
     badge: string;
     title: string;
@@ -269,6 +308,8 @@ export interface Dictionary {
     empty: string;
     all: string;
     filterLabel: string;
+    fiscalYear: string;
+    apply: string;
     count: string;
   };
   egp: {
@@ -431,6 +472,7 @@ export interface Dictionary {
     privacy: string;
     terms: string;
     cookies: string;
+    notifications: string;
     social: {
       facebook: string;
       line: string;

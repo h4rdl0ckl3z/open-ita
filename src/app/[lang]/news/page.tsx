@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, Newspaper, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { DateFilter } from "@/components/DateFilter";
 import { FilterChips } from "@/components/FilterChips";
 import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n/request";
@@ -30,6 +31,9 @@ export default async function NewsPage({
   searchParams: Promise<{
     category?: string | string[];
     q?: string | string[];
+    year?: string | string[];
+    month?: string | string[];
+    day?: string | string[];
   }>;
 }) {
   const [dict, lang, news] = await Promise.all([
@@ -43,6 +47,20 @@ export default async function NewsPage({
     : params.category;
   const rawQuery = Array.isArray(params.q) ? params.q[0] : params.q;
   const query = rawQuery?.trim() ?? "";
+
+  // Date filter params — validated against the dataset so a hand-edited URL
+  // can't produce a confusing empty state. Month/day are 1-based integers;
+  // the year is the ISO year (displayed as Buddhist Era for Thai).
+  const rawYear = Array.isArray(params.year) ? params.year[0] : params.year;
+  const rawMonth = Array.isArray(params.month) ? params.month[0] : params.month;
+  const rawDay = Array.isArray(params.day) ? params.day[0] : params.day;
+  const isoYears = [...new Set(news.map((item) => item.publishDate.slice(0, 4)))];
+  const year =
+    rawYear && isoYears.includes(rawYear) ? rawYear : undefined;
+  const month =
+    rawMonth && /^(?:[1-9]|1[0-2])$/.test(rawMonth) ? rawMonth : undefined;
+  const day =
+    rawDay && /^(?:[1-9]|[12]\d|3[01])$/.test(rawDay) ? rawDay : undefined;
 
   // searchParams values are already URL-decoded by Next.js.
   const categories = [
@@ -62,6 +80,13 @@ export default async function NewsPage({
         query,
       ),
     )
+    .filter((item) => {
+      const [y, m, d] = item.publishDate.split("-").map(Number);
+      if (year && y !== Number(year)) return false;
+      if (month && m !== Number(month)) return false;
+      if (day && d !== Number(day)) return false;
+      return true;
+    })
     .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
 
   // Chips are only rendered in browse mode — skip the count work while searching.
@@ -128,6 +153,28 @@ export default async function NewsPage({
               {sorted.length} {dict.newsPage.result}
             </p>
           )}
+
+          {/* Date filter — collapsible so it never competes with the category
+              chips row above; auto-opens when a date is active and keeps
+              ?category= / ?q= via hidden inputs. */}
+          <DateFilter
+            dict={dict}
+            lang={lang}
+            baseHref={navUrl("news", lang)}
+            dates={news.map((item) => item.publishDate)}
+            year={year}
+            month={month}
+            day={day}
+            collapsible
+            preserve={
+              active !== "all"
+                ? { category: active, ...(query ? { q: query } : {}) }
+                : query
+                  ? { q: query }
+                  : undefined
+            }
+            className="mt-6"
+          />
 
           {sorted.length > 0 ? (
             <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">

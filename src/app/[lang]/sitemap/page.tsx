@@ -12,6 +12,7 @@ import {
   navUrl,
   newsItemUrl,
   policyUrl,
+  siteUrl,
 } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 import {
@@ -97,6 +98,10 @@ export default async function SitemapPage() {
                       />
                     )) ?? []),
                   ])}
+                  <SitemapLink
+                    href={siteUrl("/notifications", lang)}
+                    label={dict.footer.notifications}
+                  />
                 </ul>
               </div>
 

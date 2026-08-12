@@ -12,6 +12,8 @@ import { FloatingActions } from "@/components/FloatingActions";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { InlineScript } from "@/components/InlineScript";
+import { InstallPrompt } from "@/components/InstallPrompt";
+import { PwaRegister } from "@/components/PwaRegister";
 import { getDictionary } from "@/i18n/request";
 import { isLocale } from "@/i18n/config";
 import { a11yInitScript } from "@/lib/accessibility";
@@ -68,8 +70,10 @@ export async function generateMetadata(): Promise<Metadata> {
       index: true,
       follow: true,
     },
+    manifest: "/manifest.webmanifest",
     icons: {
       icon: "/icon.svg",
+      apple: "/icons/apple-touch-icon.png",
     },
   };
 }
@@ -126,14 +130,17 @@ export default async function RootLayout({
         <DemoBanner dict={dict} />
         <Header dict={dict} lang={currentLang} />
         <main id="main" className="flex-1">{children}</main>
-        {/* <main id="main" className="flex-1 pt-16">{children}</main> */}
         <Footer dict={dict} lang={currentLang} />
         {/* Mobile-only bottom navigation (hidden at lg+) */}
         <BottomNav dict={dict} lang={currentLang} />
         {/* Floating action buttons (report shortcut + scroll to top) */}
         <FloatingActions dict={dict} lang={currentLang} />
+        {/* PWA service-worker registration (production only, renders nothing) */}
+        <PwaRegister />
         {/* Cookie-consent banner (Gov Web 3.0 / PDPA) — hidden after a choice */}
         <CookieConsent dict={dict} lang={currentLang} />
+        {/* Install-to-home-screen prompt (beforeinstallprompt / iOS hint) */}
+        <InstallPrompt dict={dict} />
       </body>
     </html>
   );

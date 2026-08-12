@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Calendar, Download, FileDown, FileText } from "lucide-react";
+import { Calendar, Download, FileDown, FileText, Filter } from "lucide-react";
 
-import { FilterChips } from "@/components/FilterChips";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { buildMetadata } from "@/lib/seo";
@@ -52,23 +52,10 @@ export default async function ItaReportsPage({
     empty: "No reports available",
     all: "All years",
     filterLabel: "Filter by year",
-    count: "reports"
+    fiscalYear: "Fiscal year",
+    apply: "Filter",
+    count: "reports",
   };
-
-  const chips = [
-    {
-      label: t.all,
-      href: navUrl("itaReports", lang),
-      count: rawReports.length,
-      active: activeYear === "all",
-    },
-    ...years.map((year) => ({
-      label: year,
-      href: `${navUrl("itaReports", lang)}?year=${year}`,
-      count: rawReports.filter((r) => r.fiscalYear.toString() === year).length,
-      active: activeYear === year,
-    })),
-  ];
 
   return (
     <>
@@ -84,12 +71,46 @@ export default async function ItaReportsPage({
 
       <section className="bg-background">
         <div className="mx-auto w-full max-w-5xl px-4 py-14 sm:px-6 lg:py-16">
-          <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-end">
-            {/* <FilterChips items={chips} ariaLabel={t.filterLabel} /> */}
+          <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <p className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">
               <FileText className="size-3.5" aria-hidden />
               {reports.length} {t.count}
             </p>
+            <form
+              action={navUrl("itaReports", lang)}
+              method="get"
+              className="flex w-full items-end gap-2 sm:w-auto"
+            >
+              <label
+                htmlFor="ita-report-year"
+                className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-none"
+              >
+                <span className="text-xs font-semibold text-muted-foreground">
+                  {t.fiscalYear}
+                </span>
+                <select
+                  id="ita-report-year"
+                  name="year"
+                  defaultValue={activeYear === "all" ? "" : activeYear}
+                  className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:border-input dark:bg-input/30 sm:w-44"
+                >
+                  <option value="">{t.all}</option>
+                  {years.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button
+                type="submit"
+                size="sm"
+                className="min-h-10 gap-1.5 px-4"
+              >
+                <Filter className="size-3.5" aria-hidden />
+                {t.apply}
+              </Button>
+            </form>
           </div>
 
           {reports.length > 0 ? (
