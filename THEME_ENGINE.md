@@ -19,7 +19,7 @@ Scope boundaries for this plan:
 
 - **In scope:** token engine (colors/radius/fonts), hero presets, homepage section registry (order + visibility), theme data model + data layer, live-preview editor.
 - **Out of scope for now (design for later):** content management inside section blocks (block *data* editing), custom font upload, per-user theme override.
-- **Out of scope (Community Edition):** multi-tenant routing (see §11) — this edition is single-org by design.
+- **Not supported (Community Edition):** no multi-tenancy — this edition is single-org by design, with **no org key** in the data model (see §11).
 
 ---
 
@@ -106,8 +106,7 @@ export interface ThemePalette {
 }
 
 export interface ThemeConfig {
-  organizationId: string;   // matches SITE_CONFIG org identity (Phase 1: single org)
-  orgType: OrgType;
+  orgType: OrgType;   // no org key — single-org by design (Community Edition)
   version: number;          // bump on breaking token changes
   tokens: {
     palette: { light: ThemePalette; dark: ThemePalette };
@@ -126,7 +125,6 @@ export interface ThemeConfig {
 
 ```json
 {
-  "organizationId": "gov-tsao-thungsuk",
   "orgType": "government",
   "version": 1,
   "tokens": {
@@ -298,7 +296,7 @@ All follow existing section shell conventions: `<section className="scroll-mt-28
 
 ### 9.4 Live preview editor (Note3 advantage #2)
 
-Admin route `src/app/[lang]/admin/theme/page.tsx` (client editor, **gated behind admin auth** — same rule as `sendNotification`/`/api/covers`; until auth exists it is demo-only):
+Admin route `src/app/[lang]/admin/theme/page.tsx` (client editor, **gated behind admin auth** — same rule as `sendNotification`/`/api/covers`; sign in at `/[lang]/login` with the seeded admin account, or the demo account auto-created in demo mode):
 
 - Editor state = draft `ThemeConfig` held in the client (`useState` from user input only — no effects syncing state, per lint rules).
 - Preview: a client `ThemePreview` component renders `<style>{tokensToCss(draft)}</style>` inside a preview iframe/panel — token writes are dynamic values, so no rule conflict. Theme config *changes* apply instantly; `dict`/data stays the live site's.
@@ -311,26 +309,29 @@ Admin route `src/app/[lang]/admin/theme/page.tsx` (client editor, **gated behind
 
 1. **Type:** add `ThemeConfig` (+ `OrgType`, `HeroStyle`, `ShapePreset`, `SectionType`, `ThemePalette`, `ThemeSection`) to `src/types/open-ita.ts`.
 2. **Mock:** `mockTheme: ThemeConfig` in `src/data/mock-data.ts` — gov type, current visual defaults, current section order (§9.2 default). Keep `mockTheme` in sync with `SITE_CONFIG` org identity.
-3. **Service:** `getOrgTheme(): Promise<ThemeConfig | undefined>` in `src/lib/data-service.ts`:
+3. **Service:** `getOrgTheme(): Promise<ThemeConfig | undefined>` in `src/lib/data-service.ts` — DB-first when `DATABASE_URL` is set (reads the `theme` JSONB of the webconfig row), demo/override-file fallback otherwise; `undefined` → globals.css defaults.
    ```ts
    export async function getOrgTheme(): Promise<ThemeConfig | undefined> {
-     if (IS_DEMO_MODE) return mockTheme;
-     // TODO: real query — SELECT theme FROM organizations WHERE id = $1 (JSON column)
-     return undefined; // → fall back to globals.css defaults
+     if (process.env.DATABASE_URL) {
+       const config = await queryWebConfigRow();
+       if (config?.theme) return config.theme;
+     }
+     if (IS_DEMO_MODE) return readThemeOverride() ?? mockTheme;
+     return undefined;
    }
    ```
-   UI never imports `mock-data.ts`; `getOrgTheme()` returns `undefined` in prod until the DB query lands, and the layout simply skips token injection (§6.2).
-4. **Storage (production):** the `web_config` row (`src/db/schema/settings.ts`) holds the `theme` JSONB column plus `theme_version`/`published_at` for migrations, and an admin-editable `site_config` JSONB column (`SiteConfig` — org identity/contact/social; `getSiteConfig()` deep-merges DB overrides over `DEFAULT_SITE_CONFIG`). The editor's `saveTheme`/`publishTheme` is the theme write path, `publishSiteConfig` the site-config one. No new DB in Phase 1 (demo mode only).
+   UI never imports `mock-data.ts`.
+4. **Storage (production):** the single `web_config` row (`src/db/schema/settings.ts`, fixed `id` — see §11) holds the `theme` JSONB column plus `theme_version`/`published_at`, and an admin-editable `site_config` JSONB column (`SiteConfig` — org identity/contact/social; `getSiteConfig()` deep-merges DB overrides over `DEFAULT_SITE_CONFIG`). The editor's `saveTheme`/`publishTheme` is the theme write path, `publishSiteConfig` the site-config one.
 
 ---
 
-## 11. Multi-tenancy — decision (Community Edition)
+## 11. Single-org by design (Community Edition)
 
-**Decision (2026-08-13): out of scope.** The Community Edition is **single-org by design** — no per-org routing, no org switcher, no multi-tenant data requirements.
+**Decision (2026-08-13): no multi-tenancy.** The Community Edition is **single-org by design** — there is **no org key anywhere**, not even for a future fork.
 
-- `SITE_CONFIG` is the single org identity (`organizationId`, `egpId`, contact/social); `ThemeConfig.organizationId` mirrors it and `getOrgTheme()` always reads that one org.
-- True per-org domains (`yourplatform.com/org-slug`) would collide with this repo's core invariants: `[lang]` routes, `src/proxy.ts` locale redirect, static generation per locale, and `SITE_CONFIG`-driven metadata/JSON-LD. A `[orgSlug]/[lang]` tree or per-domain hosting is a **separate workstream** that belongs in a fork, not in CE.
-- The data model stays **org-keyed** anyway (`web_config.organization_id` PK, `ThemeConfig.organizationId`) — it costs nothing today and keeps a future multi-org edition a clean fork, but no CE work item depends on it.
+- `SITE_CONFIG` is the single org identity (`egpId`, contact/social, map) — there is no `organizationId` field.
+- The `web_config` table is **one fixed row**: primary key `id = 'default'` (`WEB_CONFIG_ID` in `src/lib/config.ts`), so `getOrgTheme()`/`getWebConfig()`/`publishTheme()` always target that single row.
+- True per-org domains (`yourplatform.com/org-slug`) would collide with this repo's core invariants: `[lang]` routes, `src/proxy.ts` locale redirect, static generation per locale, and `SITE_CONFIG`-driven metadata/JSON-LD. A multi-org edition is a **separate workstream** that belongs in a fork, not in CE — and it would add the org key back then.
 
 ---
 
@@ -372,7 +373,7 @@ Admin route `src/app/[lang]/admin/theme/page.tsx` (client editor, **gated behind
 ### Phase 3 — Editor + live preview (4–6 days) — delivers Note3 advantage #2 ✅
 - [x] `/[lang]/admin/theme` editor (client `ThemeEditor`) with preset picker, palette color pickers (light/dark), shape/hero chips, font selects and section order/visibility controls.
 - [x] Live preview — the editor re-tints the whole page via a draft `<style id="theme-preview-tokens">` (`html:root`, later in the DOM than the layout's tokens) + AA contrast panel (`validateTheme`).
-- [x] `saveTheme` server action (demo-only, unauthenticated like `sendNotification`) — validates AA unless `force`, bumps `version`, writes `theme-override.json`; publish-rebuild note in the UI.
+- [x] `saveTheme` server action (now admin-gated via `getAdminSession`, same policy as `sendNotification`/`saveSiteConfig`) — validates AA unless `force`, bumps `version`, writes `theme-override.json`; publish-rebuild note in the UI.
 - [x] E2E sanity: wrote the gov-forest preset to `theme-override.json`, rebuilt — homepage HTML carried `--primary:#1b5e20`, Sarabun font var and `font-sarabun` class; removed the file and rebuilt to restore the default. Both `/th/admin/theme` + `/en/admin/theme` serve 200.
 
 **Phase 3 notes (2026-08-13):**
@@ -380,7 +381,7 @@ Admin route `src/app/[lang]/admin/theme/page.tsx` (client editor, **gated behind
 - **Publish model:** demo save writes `theme-override.json` (gitignored) at the repo root; `getOrgTheme()` prefers it over `mockTheme`. The public site is SSG, so the saved theme applies on the next `npm run build` — surfaced in the editor as "rebuild the site to publish". Real DB + on-demand revalidation is the Phase 4 production path.
 - **Live font preview:** the layout now applies *all* selectable font variable classes on `<html>`. `next/font` emits every family's `@font-face` rule into the CSS bundle regardless, and files download only when a rendered element uses the family — so this costs no extra downloads and makes any font previewable.
 - **`scripts/generate-types.mjs` fix:** object keys that aren't valid identifiers (e.g. `e-service-grid` from `sectionLabels`) are now JSON-quoted — previously the generated `Dictionary` failed to parse.
-- **Admin route** is intentionally not in the public nav, the HTML sitemap or `sitemap.xml` (admin tooling, no auth yet).
+- **Admin route** is intentionally not in the public nav, the HTML sitemap or `sitemap.xml` (admin tooling). Auth landed with the Better Auth integration: `/login` + an admin-layout guard (`getAdminSession`) gate the editors, `saveTheme`/`saveSiteConfig`/`sendNotification` and `POST /api/covers`.
 
 ### Phase 4 — Corporate mode + production storage (opt-in, 5+ days)
 - [x] New corporate sections (`features`/`testimonials`/`pricing`/`contact-map`) + content types (`CorporateContent` etc.) + `mockCorporateContent` + `getCorporateContent()`; registered in the section registry.
@@ -407,9 +408,9 @@ Admin route `src/app/[lang]/admin/theme/page.tsx` (client editor, **gated behind
 | 3 | **Font bundle growth** from preloading 4 families | Monitor `next build` output; subset via self-hosted fonts if needed |
 | 4 | **`rounded-full` pills won't change with the sharp preset** | Documented as intentional; editor copy explains radius applies to surfaces, not pills |
 | 5 | **Editor must never bypass `react-hooks/set-state-*` lint** | Draft state from user input only; preview tokens via `<style>`, not effects |
-| 6 | **Admin route security** | Editor is demo-only until real auth (same policy as `sendNotification`/`/api/covers`) |
+| 6 | **Admin route security** | Editors and `saveTheme`/`saveSiteConfig`/`sendNotification`/`POST /api/covers` are gated by an admin session (`getAdminSession()` in `src/lib/auth-guard.ts`, Better Auth role `admin`) — same policy across all admin surfaces |
 | 7 | **Corporate mode has no content backend** | Phase 4 blocks read mock content; content management explicitly out of scope |
-| 8 | **Multi-tenant routing** | **Out of scope** — CE is single-org by design (§11); data model stays org-keyed for a future fork |
+| 8 | **Multi-tenant routing** | **Not supported** — CE is single-org by design (§11); no org key in the data model (`web_config` is one fixed row) |
 
 ---
 

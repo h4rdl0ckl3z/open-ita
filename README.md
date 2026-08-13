@@ -6,6 +6,18 @@ The current implementation is a fully localized (Thai/English) portal with a civ
 
 ---
 
+## 🎯 Community Edition — Positioning
+
+OpenITA Community Edition is a **single Next.js application** built for one organisation at a time — no multi-tenant cloud, no per-org routing (single-org by design; see `THEME_ENGINE.md` §11).
+
+- **All-in-one Next.js app** — one Next.js application serves everything: the localized portal (SSG/SSR pages), API routes + server actions (auth, Web Push, admin tooling), and static assets. No separate frontend/backend services to deploy.
+- **Standalone, self-contained per machine** — the whole portal runs on a single machine with `npm run build && npm run start`. It even runs with **zero configuration in demo mode** (bundled mock dataset + in-memory auth); PostgreSQL is optional and only needed to persist theme/site settings and admin accounts.
+- **Direct, in-process DB queries (very fast)** — the data layer (`src/lib/data-service.ts`) queries the database directly through Drizzle ORM (postgres.js) inside the app process — no intermediate API service, no extra network hops. In demo mode it serves the bundled mock dataset in-process.
+- **Security at the level of a typical standalone application** — Better Auth email/password sessions, admin-gated server actions and uploads, Gov Web 3.0 security headers, PDPA consent, signed sessions — built for the trust level of a typical standalone web application, not a multi-tenant cloud service.
+- **Easy self-install for small customers** — prerequisites are just Node.js (and optionally Postgres); `npm run db:seed` creates the admin account and config row; deployment is copying the app to the customer's machine and running the production server.
+
+---
+
 ## 🚀 Tech Stack
 
 | Layer | Choice |
@@ -20,9 +32,9 @@ The current implementation is a fully localized (Thai/English) portal with a civ
 | SEO | Native `Metadata` API + `sitemap.ts` / `robots.ts` / JSON-LD |
 | PWA | Progressive Web Application (PWA) with Next.js — installable, offline app shell + Web Push notifications |
 | Web Push | `web-push` (VAPID) server actions + browser Push API |
-| Better Auth *(planned)* | Authentication Framework v1.6 (roadmap) |
-| Database *(planned)* | PostgresSQL 16+ + Drizzle ORM via postgres.js (roadmap) |
-| Better Auth UI *(planned)* | Beautiful, ready-to-use authentication components for Better Auth. Built with shadcn/ui, HeroUI, and Zaidan (SolidJS). Drop in and go. |
+| Auth | Better Auth v1.6 — email/password admin accounts, in-memory adapter in demo mode, Drizzle/Postgres adapter in production |
+| Auth UI | Beautiful, ready-to-use authentication components for Better Auth. Built with shadcn/ui, HeroUI, and Zaidan (SolidJS). Drop in and go. |
+| Database | PostgreSQL 16+ + Drizzle ORM via postgres.js (lazy connection, `npm run db:*`) |
 
 ---
 
@@ -74,6 +86,8 @@ All routes are localized under `/[lang]` (`th` | `en`) and statically generated:
 | `/notifications` | Notifications | **Web Push** subscription manager (PWA demo) — subscribe/unsubscribe + send a test notification; linked from the footer |
 | `/privacy` `/terms` `/cookies` | Policy pages | Dictionary-driven legal pages via the shared `PolicyPage` shell (PDPA / Gov Web 3.0) |
 | `/sitemap` | HTML sitemap | Human-readable page listing (main nav, documents, news, legal) — separate from `sitemap.xml` |
+| `/login` | Admin sign-in | Better Auth email/password login for the admin tooling (`/admin/theme`, `/admin/settings`); demo mode auto-creates a sample admin account when no DB is configured |
+| `/admin/*` | Admin tooling | Theme editor + site settings — guarded by an admin session (redirect to `/login`); intentionally not linked from the public nav or sitemap |
 | `/_not-found` | Localized 404 | Generic bilingual "page not found" |
 | `/sitemap.xml`, `/robots.txt` | SEO | Auto-generated from the data layer |
 
@@ -108,9 +122,14 @@ src/
 │   │   │   ├── e-gp/page.tsx   # e-GP procurement announcements hub (method + date filters)
 │   │   │   ├── e-gp/[id]/page.tsx # e-GP notice detail (meta sidebar, PDF, other notices)
 │   │   │   └── [slug]/page.tsx # Service guide (steps, prerequisites, fees, ThaID)
+│   │   ├── login/               # Admin sign-in (Better Auth; demo mode auto-creates the admin account)
+│   │   ├── admin/
+│   │   │   ├── layout.tsx       # Admin guard — redirects to /login without an admin session
+│   │   │   ├── theme/page.tsx   # Theme Engine editor
+│   │   │   └── settings/page.tsx# Site settings editor
 │   │   ├── privacy/  terms/  cookies/   # Legal pages (PolicyPage shell)
 │   │   └── sitemap/             # HTML sitemap page
-│   ├── actions.ts              # 'use server' Web Push actions (subscribe/unsubscribe/send)
+│   ├── actions.ts              # 'use server' actions: Web Push subscribe/unsubscribe/send + demo-admin bootstrap + theme/site-config save (admin-gated)
 │   ├── globals.css             # Tailwind v4 + civic design tokens + a11y (font-scale, high-contrast)
 │   ├── icon.svg                # Favicon (gold pavilion on navy tile)
 │   ├── manifest.ts             # PWA web app manifest (/manifest.webmanifest)
@@ -160,6 +179,9 @@ src/
 │       └── en.json
 ├── lib/
 │   ├── accessibility.ts        # A11y storage key, prefs helpers, pre-paint init script
+│   ├── auth.ts                 # Better Auth server instance (Postgres adapter via getDb, or in-memory in demo mode)
+│   ├── auth-client.ts          # Better Auth browser client (single instance: signIn/signUp/signOut/useSession)
+│   ├── auth-guard.ts           # getAdminSession() — server-only admin-session guard for layouts/actions/routes
 │   ├── categories.ts           # Category order, type guard, localized labels, code slugs
 │   ├── config.ts               # SITE_CONFIG (identity, contact, siteUrl, isDemoMode, social, map)
 │   ├── data-service.ts         # Data layer with DB/mock fallback
@@ -304,6 +326,8 @@ The mock dataset covers **all 41 ITA indicators (O1–O41)** across the four ban
 
 ## 📦 Data Models
 
+> **Full schema reference:** every domain type (`src/types/open-ita.ts`) and the complete mock dataset (`src/data/mock-data.ts`) — field-by-field shapes, dataset counts and the O1–O41 invariants — are documented in **[`DATA_SCHEMA.md`](./DATA_SCHEMA.md)**.
+
 Domain types live in `src/types/open-ita.ts`. All user-facing text is bilingual via `LocalizedText`; data is always fetched through `src/lib/data-service.ts` (never import `mock-data.ts` into UI code).
 
 ```typescript
@@ -403,8 +427,8 @@ With `SITE_CONFIG.isDemoMode = true` the site renders the bundled mock dataset a
 
 ## 🗓️ Roadmap
 
-- Real **ThaID** (national digital ID) OAuth integration (Better Auth — planned stack)
-- Persist Web Push subscriptions in Postgres (demo mode keeps them in server memory) and gate the send action behind admin auth
+- Real **ThaID** (national digital ID) OAuth integration (Better Auth — email/password admin auth is live; OAuth providers are a next step)
+- Persist Web Push subscriptions in Postgres (demo mode keeps them in server memory) — the send action is already gated behind admin auth
 - e-GP integration with the real national system (the announcement hub + detail pages already ship in demo mode)
 - Complaints / whistleblowing channel
 - Open government data (open data portal / API) integration
