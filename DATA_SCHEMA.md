@@ -1,6 +1,6 @@
 # DATA_SCHEMA.md — OpenITA Data Model & Mock Dataset Reference
 
-A reference for the OpenITA Community Edition **domain types** (`src/types/open-ita.ts`) and the **centralized mock dataset** (`src/data/mock-data.ts`). This is the single source of truth for the shape of every content entity, the invariants that keep the portal consistent, and how the mock data maps onto the types.
+A reference for the OpenITA Community Edition **domain types** (`src/types/open-ita.ts`), the **centralized mock dataset** (`src/data/mock-data.ts`) and the **database schema** (`src/db/`). This is the single source of truth for the shape of every content entity, the invariants that keep the portal consistent, how the mock data maps onto the types, and how the types map onto the Postgres tables.
 
 > **Architecture rule:** UI components and pages **never import `src/data/mock-data.ts` directly**. All data access goes through `src/lib/data-service.ts`, which switches on `SITE_CONFIG.isDemoMode` between the mock dataset and future real DB queries.
 
@@ -233,11 +233,85 @@ interface SiteConfig {
 }
 ```
 
-Consumed via `getSiteConfig()` (data-service), which deep-merges DB overrides over `DEFAULT_SITE_CONFIG`.
+Consumed via `getSiteConfig()` (data-service), which deep-merges DB overrides over `DEFAULT_SITE_CONFIG`. The row that persists both `theme` and `siteConfig` is documented in §5.
 
 ---
 
-## 5. Corporate homepage content (Phase 4)
+## 5. Database schema (`src/db/`)
+
+Production storage is **PostgreSQL 16+ via Drizzle ORM (postgres.js)**. The connection is **lazy** — `src/db/index.ts` never opens a socket at import time, so the static build and demo mode can import it safely; every caller guards on `process.env.DATABASE_URL` before calling `getDb()` (the data service does; Better Auth falls back to the in-memory adapter; `npm run db:seed` requires a database by design).
+
+Two schema modules:
+
+- `src/db/schema/settings.ts` — the **`web_config`** row (theme engine + site settings; the `WebConfig` type in §4.4 maps to it).
+- `src/db/schema/auth-schema.ts` — the **Better Auth** tables (`users`, `sessions`, `accounts`, `verifications`; `src/lib/auth.ts` wires them via `drizzleAdapter` when `DATABASE_URL` is set, `memoryAdapter` otherwise).
+
+JSONB columns are typed with Drizzle's `$type<…>()` so a row maps 1:1 to the domain types (`ThemeConfig`, `SiteConfig`, `OrgType`) and the JSON documents can evolve without migrations. `org_type` is a text column constrained to the `OrgType` union (inline CHECK, not a PG enum type), so adding a value later is a plain column-constraint change.
+
+### 5.1 `web_config` — single fixed row (single-org)
+
+**One row, keyed `id = 'default'`** (`WEB_CONFIG_ID` in `src/lib/config.ts`) — the Community Edition is single-org by design with **no org key** (THEME_ENGINE.md §11). Every theme / site-config read and write targets this row.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `text` PK | fixed `'default'` — no org key |
+| `egp_id` | `text` NOT NULL | agency id in the national e-GP system; unique index `web_config_egp_id_idx` |
+| `org_type` | `text` NOT NULL, default `'government'` | `OrgType` union (`government` \| `corporate`) |
+| `theme` | `jsonb` | active `ThemeConfig`; `NULL` → globals.css defaults |
+| `site_config` | `jsonb` | `SiteConfig` overrides; `NULL` → `DEFAULT_SITE_CONFIG` |
+| `theme_version` | `integer` NOT NULL, default `0` | bumped on every publish (mirrors `ThemeConfig.version`) |
+| `published_at` | `timestamptz` | last publish timestamp; `NULL` = never published |
+| `created_at` / `updated_at` | `timestamp` | audit; `updated_at` auto-updates |
+
+**Access (data-service only):** `getWebConfig()` / `getOrgTheme()` / `getSiteConfig()` read it DB-first when `DATABASE_URL` is set (demo/override-file fallback otherwise); `publishTheme()` / `publishSiteConfig()` upsert it behind the admin-gated server actions.
+
+### 5.2 Better Auth tables (`users` / `sessions` / `accounts` / `verifications`)
+
+Standard Better Auth email/password schema — ids are `uuid` via `pg_catalog.gen_random_uuid()`; `users` is the account root and `sessions` + `accounts` cascade-delete with it.
+
+**`users`** — the admin/account table; `role` carries `'admin'` for the admin tooling guard (`getAdminSession` in `src/lib/auth-guard.ts`).
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid` PK | `gen_random_uuid()` |
+| `name` | `text` NOT NULL | |
+| `email` | `text` NOT NULL, unique | |
+| `email_verified` | `boolean` NOT NULL, default `false` | the seeded admin is forced `true` |
+| `image` | `text` | avatar URL |
+| `username` | `text`, unique | username plugin |
+| `display_username` | `text` | |
+| `role` | `text` | `'admin'` gates the admin surfaces |
+| `banned` / `ban_reason` / `ban_expires` | `boolean` / `text` / `timestamp` | admin plugin |
+| `created_at` / `updated_at` | `timestamp` | |
+
+**`sessions`** — `id` uuid PK, `expires_at` NOT NULL, `token` text NOT NULL unique, `ip_address` / `user_agent`, `user_id` FK → `users.id` ON DELETE CASCADE (index `sessions_userId_idx`), `impersonated_by` (admin plugin).
+
+**`accounts`** — `id` uuid PK, `account_id` + `provider_id` NOT NULL, `user_id` FK → `users.id` ON DELETE CASCADE (index `accounts_userId_idx`), `access_token` / `refresh_token` / `id_token` (+ expiry timestamps), `scope`, `password` (hashed credential — email/password sign-in), `created_at` / `updated_at`.
+
+**`verifications`** — `id` uuid PK, `identifier` NOT NULL, `value` NOT NULL, `expires_at` NOT NULL, `created_at` / `updated_at`; index `verifications_identifier_idx`. Used for email-verification / password-reset tokens.
+
+**Relationships:** `users` 1—N `sessions` and `accounts` (ON DELETE CASCADE); `sessions` and `accounts` N—1 back to `users`.
+
+### 5.3 Migrations (`drizzle/`)
+
+Generated with `npm run db:generate` (`drizzle-kit generate`), applied with `npm run db:migrate` (`drizzle-kit migrate`); snapshots live in `drizzle/meta/`.
+
+| Migration | Contents |
+|---|---|
+| `0000` | Initial: auth tables + `web_config` (originally PK `organization_id`) |
+| `0001` | `web_config` gains the `site_config` jsonb column |
+| `0002` | **Remove the org key** — `web_config` PK becomes the fixed `id = 'default'`, `organization_id` dropped (single-org decision, THEME_ENGINE.md §11) |
+
+### 5.4 Seed (`npm run db:seed`)
+
+`src/db/seed/index.ts` — idempotent (re-running upserts / skips):
+
+- **`seedWebConfig()`** — upserts the single `web_config` row: `theme` from `mockTheme`, `site_config` from `DEFAULT_SITE_CONFIG`, `egp_id` from `SITE_CONFIG.egpId`.
+- **`seedAdmin()`** — creates the admin account via the admin plugin's `auth.api.createUser` using `ADMIN_EMAIL` / `ADMIN_PASSWORD` (defaults `admin@thungsuk.go.th` / `admin1234`, see `.env.example`), then forces `role = 'admin'` + `email_verified = true`. An existing account with the same email is left untouched — re-running never resets the password.
+
+---
+
+## 6. Corporate homepage content (Phase 4)
 
 | Type | Shape |
 |---|---|
@@ -248,7 +322,7 @@ Consumed via `getSiteConfig()` (data-service), which deep-merges DB overrides ov
 
 ---
 
-## 6. Mock dataset (`src/data/mock-data.ts`)
+## 7. Mock dataset (`src/data/mock-data.ts`)
 
 All exports and their current contents (verified against the source):
 
@@ -297,7 +371,7 @@ All exports and their current contents (verified against the source):
 
 ---
 
-## 7. Invariants & maintenance rules
+## 8. Invariants & maintenance rules
 
 When editing `mock-data.ts`, keep every rule below — the list pages, dashboard counts, sitemap and SSG detail pages all derive from these arrays.
 

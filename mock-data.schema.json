@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://openita.example/schemas/mock-data.schema.json",
   "title": "OpenITA mock dataset",
-  "description": "JSON Schema for src/data/mock-data.ts — the shape of every exported dataset, derived from DATA_SCHEMA.md (§2–§6) and src/types/open-ita.ts. Cross-array invariants (O1–O41 coverage, stats consistency, placeholder PDFs, e-service category coverage, corporate-preset layout rule) are enforced by scripts/validate-mock-data.mjs.",
+  "description": "JSON Schema for src/data/mock-data.ts — the shape of every exported dataset, derived from DATA_SCHEMA.md (§2–§7) and src/types/open-ita.ts. Cross-array invariants (O1–O41 coverage, stats consistency, placeholder PDFs, e-service category coverage, corporate-preset layout rule) are enforced by scripts/validate-mock-data.mjs.",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * validate-mock-data.mjs — validate `src/data/mock-data.ts` against
- * `mock-data.schema.json` (JSON Schema draft-07) plus the DATA_SCHEMA.md §7
+ * `mock-data.schema.json` (JSON Schema draft-07) plus the DATA_SCHEMA.md §8
  * invariants (O1–O41 coverage, group ranges, stats consistency, placeholder
  * PDFs, e-service category coverage, job-posting category, corporate-preset
  * layout rule).
@@ -66,7 +66,7 @@ try {
 }
 
 // ---------------------------------------------------------------------------
-// 3. JSON Schema validation (shape contract from DATA_SCHEMA.md §2–§6).
+// 3. JSON Schema validation (shape contract from DATA_SCHEMA.md §2–§7).
 // ---------------------------------------------------------------------------
 if (!validate(mock)) {
   for (const e of validate.errors) {
@@ -75,7 +75,7 @@ if (!validate(mock)) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. DATA_SCHEMA.md §7 invariants.
+// 4. DATA_SCHEMA.md §8 invariants.
 // ---------------------------------------------------------------------------
 
 /** Exact-sorted-set comparison (e.g. the 41 O-codes). */
