@@ -52,11 +52,6 @@
   --color-gold-foreground: var(--gold-foreground);
   --color-navy: var(--navy);
 
-  /* Typography */
-  --font-sans: var(--font-noto-sans-thai);
-  --font-heading: var(--font-noto-serif-thai);
-  --font-mono: var(--font-geist-mono);
-
   /* Radius */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -65,6 +60,20 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * Typography (deliberately NOT `@theme inline`): with plain `@theme`, the
+ * `font-sans`/`font-heading`/`font-mono` utilities reference `var(--font-*)`
+ * at runtime, so the Theme Engine can switch families by overriding
+ * `--font-sans`/`--font-heading` on `html` (see src/lib/theme-engine.ts).
+ * With `inline` the referenced variable would be baked into the utility at
+ * build time and the override would have no effect.
+ */
+@theme {
+  --font-sans: var(--font-noto-sans-thai);
+  --font-heading: var(--font-noto-serif-thai);
+  --font-mono: var(--font-geist-mono);
 }
 
 /* ==========================================================================

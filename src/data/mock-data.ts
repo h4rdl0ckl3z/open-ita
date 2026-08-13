@@ -4,14 +4,18 @@
  * Always go through `src/lib/data-service.ts`.
  */
 
+import { SITE_CONFIG } from "@/lib/config";
 import type {
   ArchiveReport,
+  CorporateContent,
   EService,
   ItaDocument,
   ItaIndicator,
   NewsItem,
   OrgStats,
   ProcurementNotice,
+  ThemeConfig,
+  ThemePreset,
 } from "@/types/open-ita";
 
 export const mockDocuments: ItaDocument[] = [
@@ -1407,3 +1411,433 @@ export const mockEServices: EService[] = [
     thaId: false,
   },
 ];
+
+/**
+ * Theme Engine — active theme configuration (Phase 0/1).
+ * The default `gov-royal` palette mirrors the exact oklch values in
+ * `src/app/globals.css`, so injecting these tokens changes nothing visually;
+ * `layout.sections` matches the current hardcoded homepage order in
+ * `src/app/[lang]/page.tsx`. Swap `tokens`/`layout` to restyle the whole site.
+ */
+export const mockTheme: ThemeConfig = {
+  /** Single source of org identity — SITE_CONFIG (matches the webconfig row). */
+  organizationId: SITE_CONFIG.organizationId,
+  orgType: "government",
+  version: 1,
+  tokens: {
+    palette: {
+      light: {
+        primary: "oklch(0.46 0.15 262)",
+        primaryForeground: "oklch(0.985 0.002 90)",
+        secondary: "oklch(0.952 0.02 262)",
+        secondaryForeground: "oklch(0.34 0.09 262)",
+        accent: "oklch(0.957 0.03 90)",
+        accentForeground: "oklch(0.42 0.09 84)",
+        background: "oklch(0.988 0.004 90)",
+        foreground: "oklch(0.25 0.05 258)",
+        mutedForeground: "oklch(0.47 0.035 258)",
+        gold: "oklch(0.77 0.13 84)",
+        goldForeground: "oklch(0.34 0.08 84)",
+        navy: "oklch(0.24 0.055 258)",
+      },
+      dark: {
+        primary: "oklch(0.7 0.14 262)",
+        primaryForeground: "oklch(0.13 0.025 258)",
+        secondary: "oklch(0.29 0.045 258)",
+        secondaryForeground: "oklch(0.94 0.008 90)",
+        accent: "oklch(0.32 0.055 84)",
+        accentForeground: "oklch(0.94 0.06 84)",
+        background: "oklch(0.155 0.028 258)",
+        foreground: "oklch(0.97 0.004 90)",
+        mutedForeground: "oklch(0.85 0.014 258)",
+        gold: "oklch(0.82 0.13 84)",
+        goldForeground: "oklch(0.22 0.045 84)",
+        navy: "oklch(0.125 0.025 258)",
+      },
+    },
+    fontFamily: "noto-sans",
+    fontHeading: "noto-serif",
+    shape: "rounded",
+  },
+  layout: {
+    heroStyle: "gov-slider",
+    sections: [
+      { id: "sec-stats", type: "stats", visible: true, order: 1 },
+      { id: "sec-eservices", type: "e-service-grid", visible: true, order: 2 },
+      { id: "sec-news", type: "announcements", visible: true, order: 3 },
+      { id: "sec-open-data", type: "open-data", visible: true, order: 4 },
+      { id: "sec-ita", type: "gov-ita", visible: true, order: 5 },
+    ],
+  },
+};
+
+/**
+ * Default homepage layout for corporate presets (Theme Engine Phase 4):
+ * search-centric hero + the four corporate sections. The editor applies this
+ * when a corporate preset is picked, swapping the gov blocks off the page.
+ */
+const CORPORATE_HOME_LAYOUT: NonNullable<ThemePreset["layout"]> = {
+  heroStyle: "search-centric",
+  sections: [
+    { id: "sec-features", type: "features", visible: true, order: 1 },
+    { id: "sec-testimonials", type: "testimonials", visible: true, order: 2 },
+    { id: "sec-pricing", type: "pricing", visible: true, order: 3 },
+    { id: "sec-contact-map", type: "contact-map", visible: true, order: 4 },
+  ],
+};
+
+/**
+ * Theme Engine — selectable token presets (Phase 1).
+ * 2 government + 2 corporate + 2 high-contrast (WCAG) palettes. Consumed by
+ * the theme editor (Phase 3) via `getThemePresets()`; the layout only reads
+ * `mockTheme`. Corporate presets carry `layout` (Phase 4) so picking one
+ * swaps the homepage to the corporate section stack.
+ */
+export const mockThemePresets: ThemePreset[] = [
+  {
+    id: "gov-royal",
+    label: { th: "ราชการคลาสสิก (น้ำเงินราชวงศ์)", en: "Classic Government (Royal Blue)" },
+    orgType: "government",
+    tokens: mockTheme.tokens,
+  },
+  {
+    id: "gov-forest",
+    label: { th: "ราชการเขียวป่าไม้", en: "Government Forest Green" },
+    orgType: "government",
+    tokens: {
+      palette: {
+        light: {
+          primary: "#1b5e20",
+          primaryForeground: "#ffffff",
+          secondary: "#eff6ef",
+          secondaryForeground: "#1b5e20",
+          accent: "#e8f5e9",
+          accentForeground: "#1b5e20",
+          background: "#fafbf7",
+          foreground: "#1f2937",
+          mutedForeground: "#5b6b5e",
+          gold: "#d4af37",
+          goldForeground: "#4d3f0a",
+          navy: "#0f2d14",
+        },
+        dark: {
+          primary: "#81c784",
+          primaryForeground: "#0f2d14",
+          secondary: "#1e3a22",
+          secondaryForeground: "#e8f5e9",
+          accent: "#2e4a33",
+          accentForeground: "#c8e6c9",
+          background: "#0d1510",
+          foreground: "#ecf4ee",
+          mutedForeground: "#b8c9bc",
+          gold: "#e0c060",
+          goldForeground: "#3a3010",
+          navy: "#081008",
+        },
+      },
+      fontFamily: "sarabun",
+      fontHeading: "sarabun",
+      shape: "rounded",
+    },
+  },
+  {
+    id: "corp-indigo",
+    label: { th: "องค์กรธุรกิจ อินดิโก้โมเดิร์น", en: "Corporate Indigo Modern" },
+    orgType: "corporate",
+    layout: CORPORATE_HOME_LAYOUT,
+    tokens: {
+      palette: {
+        light: {
+          primary: "#4f46e5",
+          primaryForeground: "#ffffff",
+          secondary: "#eef2ff",
+          secondaryForeground: "#312e81",
+          accent: "#c2410c",
+          accentForeground: "#ffffff",
+          background: "#ffffff",
+          foreground: "#0f172a",
+          mutedForeground: "#64748b",
+          gold: "#f59e0b",
+          goldForeground: "#3b2a05",
+          navy: "#1e1b4b",
+        },
+        dark: {
+          primary: "#818cf8",
+          primaryForeground: "#1e1b4b",
+          secondary: "#312e81",
+          secondaryForeground: "#e0e7ff",
+          accent: "#fb923c",
+          accentForeground: "#1c0a00",
+          background: "#0b1020",
+          foreground: "#f1f5f9",
+          mutedForeground: "#94a3b8",
+          gold: "#fbbf24",
+          goldForeground: "#2b1d05",
+          navy: "#14122e",
+        },
+      },
+      fontFamily: "kanit",
+      fontHeading: "kanit",
+      shape: "rounded",
+    },
+  },
+  {
+    id: "corp-emerald",
+    label: { th: "องค์กรธุรกิจ เอเมอรัลด์", en: "Corporate Emerald" },
+    orgType: "corporate",
+    layout: CORPORATE_HOME_LAYOUT,
+    tokens: {
+      palette: {
+        light: {
+          primary: "#047857",
+          primaryForeground: "#ffffff",
+          secondary: "#ecfdf5",
+          secondaryForeground: "#064e3b",
+          accent: "#b45309",
+          accentForeground: "#ffffff",
+          background: "#fcfdfc",
+          foreground: "#111827",
+          mutedForeground: "#6b7280",
+          gold: "#d97706",
+          goldForeground: "#422006",
+          navy: "#022c22",
+        },
+        dark: {
+          primary: "#34d399",
+          primaryForeground: "#022c22",
+          secondary: "#064e3b",
+          secondaryForeground: "#d1fae5",
+          accent: "#fbbf24",
+          accentForeground: "#451a03",
+          background: "#0b1412",
+          foreground: "#ecfdf5",
+          mutedForeground: "#9ca3af",
+          gold: "#fbbf24",
+          goldForeground: "#451a03",
+          navy: "#04120e",
+        },
+      },
+      fontFamily: "prompt",
+      fontHeading: "prompt",
+      shape: "rounded",
+    },
+  },
+  {
+    id: "hc-yellow-black",
+    label: { th: "คอนทราสต์สูง ดำ–เหลือง", en: "High Contrast Black & Yellow" },
+    orgType: "government",
+    tokens: {
+      palette: {
+        light: {
+          primary: "#ffd60a",
+          primaryForeground: "#000000",
+          secondary: "#1a1a1a",
+          secondaryForeground: "#ffffff",
+          accent: "#ffd60a",
+          accentForeground: "#000000",
+          background: "#000000",
+          foreground: "#ffffff",
+          mutedForeground: "#d4d4d4",
+          gold: "#ffd60a",
+          goldForeground: "#000000",
+          navy: "#000000",
+        },
+        dark: {
+          primary: "#ffd60a",
+          primaryForeground: "#000000",
+          secondary: "#262626",
+          secondaryForeground: "#ffffff",
+          accent: "#ffd60a",
+          accentForeground: "#000000",
+          background: "#000000",
+          foreground: "#ffffff",
+          mutedForeground: "#e5e5e5",
+          gold: "#ffd60a",
+          goldForeground: "#000000",
+          navy: "#000000",
+        },
+      },
+      fontFamily: "noto-sans",
+      fontHeading: "noto-serif",
+      shape: "sharp",
+    },
+  },
+  {
+    id: "hc-white-black",
+    label: { th: "คอนทราสต์สูง ขาว–ดำ", en: "High Contrast White & Black" },
+    orgType: "government",
+    tokens: {
+      palette: {
+        light: {
+          primary: "#0000ee",
+          primaryForeground: "#ffffff",
+          secondary: "#f0f0f0",
+          secondaryForeground: "#000000",
+          accent: "#0000ee",
+          accentForeground: "#ffffff",
+          background: "#ffffff",
+          foreground: "#000000",
+          mutedForeground: "#1a1a1a",
+          gold: "#0000ee",
+          goldForeground: "#ffffff",
+          navy: "#000000",
+        },
+        dark: {
+          primary: "#66b0ff",
+          primaryForeground: "#000000",
+          secondary: "#262626",
+          secondaryForeground: "#ffffff",
+          accent: "#66b0ff",
+          accentForeground: "#000000",
+          background: "#000000",
+          foreground: "#ffffff",
+          mutedForeground: "#d4d4d4",
+          gold: "#66b0ff",
+          goldForeground: "#000000",
+          navy: "#000000",
+        },
+      },
+      fontFamily: "noto-sans",
+      fontHeading: "noto-serif",
+      shape: "sharp",
+    },
+  },
+];
+
+/**
+ * Theme Engine Phase 4 — mock content for the corporate homepage sections
+ * (features / testimonials / pricing). Bilingual; section chrome (eyebrow /
+ * title / subtitle) lives in the dictionaries, item copy lives here. Fetched
+ * only via `getCorporateContent()` in `src/lib/data-service.ts`.
+ */
+export const mockCorporateContent: CorporateContent = {
+  features: [
+    {
+      id: "feat-transparency",
+      title: { th: "ความโปร่งใสครบวงจร", en: "Full transparency" },
+      desc: {
+        th: "เปิดเผยข้อมูลสำคัญขององค์กรทุกด้าน ตั้งแต่งบประมาณ การจัดซื้อจัดจ้าง ไปจนถึงผลการดำเนินงาน ตรวจสอบได้ทุกเวลา",
+        en: "Key organizational data — budgets, procurement, performance — disclosed and verifiable at any time.",
+      },
+    },
+    {
+      id: "feat-digital",
+      title: { th: "บริการดิจิทัลครบวงจร", en: "Digital services" },
+      desc: {
+        th: "ยื่นคำขอ ชำระค่าธรรมเนียม และติดตามสถานะได้ออนไลน์ ไม่ต้องเดินทางมาเสียเวลาที่สำนักงาน",
+        en: "Submit requests, pay fees and track status online — no need to visit the office.",
+      },
+    },
+    {
+      id: "feat-open-data",
+      title: { th: "ข้อมูลเปิดและชุดข้อมูล API", en: "Open data & APIs" },
+      desc: {
+        th: "ชุดข้อมูลมาตรฐานพร้อม API สำหรับนักพัฒนาและหน่วยงานที่ต้องการนำข้อมูลไปใช้ต่อ",
+        en: "Standardized datasets with APIs for developers and organizations that want to reuse the data.",
+      },
+    },
+    {
+      id: "feat-accessibility",
+      title: { th: "เข้าถึงได้ทุกกลุ่ม", en: "Accessible by design" },
+      desc: {
+        th: "รองรับการปรับขนาดตัวอักษร โหมดคอนทราสต์สูง และการใช้งานผ่านแป้นพิมพ์ตามมาตรฐาน WCAG 2.1",
+        en: "Text scaling, high-contrast mode and keyboard navigation per WCAG 2.1.",
+      },
+    },
+    {
+      id: "feat-security",
+      title: { th: "ปลอดภัยและเคารพความเป็นส่วนตัว", en: "Secure & private" },
+      desc: {
+        th: "ข้อมูลส่วนบุคคลถูกจัดเก็บอย่างปลอดภัยตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA)",
+        en: "Personal data is stored securely and handled under the PDPA.",
+      },
+    },
+    {
+      id: "feat-support",
+      title: { th: "ทีมงานพร้อมช่วยเหลือ", en: "Dedicated support" },
+      desc: {
+        th: "เจ้าหน้าที่พร้อมให้คำปรึกษาและช่วยเหลือตลอดเวลาทำการ ทั้งทางโทรศัพท์ อีเมล และช่องทางออนไลน์",
+        en: "Staff are available during office hours by phone, email and online channels.",
+      },
+    },
+  ],
+  testimonials: [
+    {
+      id: "testimonial-1",
+      quote: {
+        th: "ค้นหาข้อมูลเอกสารได้ง่ายมาก แค่นั่งที่บ้านก็ตรวจสอบงบประมาณของตำบลได้ทั้งหมด รู้สึกว่าเป็นองค์กรที่น่าเชื่อถือจริงๆ",
+        en: "Finding documents is so easy — I can review the whole subdistrict budget from home. A truly trustworthy organization.",
+      },
+      author: { th: "คุณสมชาย วงษ์ดี", en: "Somchai Wongdee" },
+      role: { th: "ประชาชนในพื้นที่", en: "Local resident" },
+    },
+    {
+      id: "testimonial-2",
+      quote: {
+        th: "ประกาศจัดซื้อจัดจ้างเปิดเผยครบถ้วน มีเอกสารให้ดาวน์โหลดทุกขั้นตอน ทำให้ผู้ประกอบการรายเล็กอย่างผมมีโอกาสแข่งขันอย่างเป็นธรรม",
+        en: "Procurement notices are fully published with downloadable documents at every step — small businesses like mine get a fair chance to compete.",
+      },
+      author: { th: "คุณปราณี ศรีสุวรรณ", en: "Pranee Srisuwan" },
+      role: { th: "ผู้ประกอบการรายย่อย", en: "Small business owner" },
+    },
+    {
+      id: "testimonial-3",
+      quote: {
+        th: "การร่วมทำงานกับทีมงานราบรื่นมาก ข้อมูลเปิดเผย ตรงเวลา และพร้อมรับฟังข้อเสนอแนะจากภาคประชาสังคมอย่างจริงใจ",
+        en: "Working with the team has been smooth — data is open, on time, and they genuinely listen to civil-society feedback.",
+      },
+      author: { th: "คุณกมลชนก ใจดี", en: "Kamonchanok Jaidee" },
+      role: { th: "ตัวแทนเครือข่ายภาคประชาสังคม", en: "Civil-society network representative" },
+    },
+  ],
+  pricing: [
+    {
+      id: "tier-free",
+      name: { th: "ประชาชน", en: "Resident" },
+      price: { th: "ฟรี", en: "Free" },
+      description: {
+        th: "สำหรับประชาชนทั่วไปที่ต้องการติดตามข้อมูลข่าวสารและใช้บริการพื้นฐาน",
+        en: "For residents who want to follow announcements and use basic services.",
+      },
+      features: [
+        { th: "เข้าถึงข้อมูลเปิดทั้งหมด", en: "Access to all open data" },
+        { th: "ดาวน์โหลดเอกสารราชการ", en: "Download official documents" },
+        { th: "ติดตามประกาศจัดซื้อจัดจ้าง", en: "Track procurement notices" },
+        { th: "รับการแจ้งเตือนผ่านเว็บพุช", en: "Web push notifications" },
+      ],
+      popular: false,
+    },
+    {
+      id: "tier-business",
+      name: { th: "ผู้ประกอบการ", en: "Business" },
+      price: { th: "฿2,900 / ปี", en: "฿2,900 / yr" },
+      description: {
+        th: "สำหรับผู้ประกอบการที่ต้องการติดตามประมูลและนำข้อมูลไปใช้ประกอบการตัดสินใจ",
+        en: "For businesses that follow tenders and use the data for decisions.",
+      },
+      features: [
+        { th: "ทุกอย่างในแพ็กเกจประชาชน", en: "Everything in the Resident plan" },
+        { th: "การแจ้งเตือนประกวดราคาตามหมวดหมู่", en: "Category-based tender alerts" },
+        { th: "ดาวน์โหลดชุดข้อมูลแบบดิบ (CSV)", en: "Raw dataset downloads (CSV)" },
+        { th: "เข้าถึงรายงานการจัดซื้อจัดจ้างย้อนหลัง", en: "Historical procurement reports" },
+      ],
+      popular: true,
+    },
+    {
+      id: "tier-enterprise",
+      name: { th: "องค์กร / หน่วยงาน", en: "Organization" },
+      price: { th: "ตามตกลง", en: "Custom" },
+      description: {
+        th: "สำหรับหน่วยงานที่ต้องการเชื่อมต่อข้อมูลและบริการผ่าน API หรือความร่วมมือเชิงลึก",
+        en: "For agencies that need API integrations or deeper collaboration.",
+      },
+      features: [
+        { th: "ทุกอย่างในแพ็กเกจผู้ประกอบการ", en: "Everything in the Business plan" },
+        { th: "การเข้าถึง API และเอกสารประกอบ", en: "API access with documentation" },
+        { th: "ผู้ประสานงานโดยเฉพาะ", en: "Dedicated account manager" },
+        { th: "ข้อตกลงระดับหน่วยงาน (MOU)", en: "Organization-level agreement (MOU)" },
+      ],
+      popular: false,
+    },
+  ],
+};

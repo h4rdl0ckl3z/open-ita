@@ -4,6 +4,9 @@ import webpush from "web-push";
 
 import { defaultLocale } from "@/i18n/config";
 import { SITE_CONFIG } from "@/lib/config";
+import { publishSiteConfig, publishTheme } from "@/lib/data-service";
+import { validateTheme } from "@/lib/theme-engine";
+import type { SiteConfig, ThemeConfig } from "@/types/open-ita";
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
@@ -58,6 +61,82 @@ export async function unsubscribeUser(
 ): Promise<{ success: boolean }> {
   if (endpoint) subscriptions.delete(endpoint);
   return { success: true };
+}
+
+/**
+ * Publish a Theme Engine configuration (editor "Save").
+ *
+ * Persists via the data layer (`publishTheme`): with `DATABASE_URL` the org's
+ * `web_config` row is upserted (theme JSONB + `themeVersion` bump +
+ * `publishedAt`); without a DB it falls back to the demo `theme-override.json`
+ * file. The public site is statically generated, so the saved theme applies
+ * on the next `npm run build`. The draft is validated against WCAG 2.1 AA
+ * before saving unless `force` is set — same policy as the editor's contrast
+ * panel.
+ *
+ * NOTE: demo-only and intentionally unauthenticated, like `sendNotification`
+ * below — gate behind admin auth before deploying.
+ */
+export async function saveTheme(input: {
+  theme: ThemeConfig;
+  force?: boolean;
+}): Promise<{ ok: boolean; version?: number; errors?: string[] }> {
+  if (!SITE_CONFIG.isDemoMode) {
+    return { ok: false, errors: ["Theme editor is only available in demo mode"] };
+  }
+  const { theme, force } = input;
+  if (!theme || typeof theme !== "object" || !theme.tokens?.palette) {
+    return { ok: false, errors: ["Invalid theme payload"] };
+  }
+  try {
+    const errors = validateTheme(theme);
+    if (errors.length > 0 && !force) {
+      return { ok: false, errors };
+    }
+    const version = await publishTheme(theme);
+    return { ok: true, version };
+  } catch {
+    return { ok: false, errors: ["Could not save the theme"] };
+  }
+}
+
+/**
+ * Publish site settings (org identity / contact / social) — the
+ * site-settings editor's "Save". Persists via `publishSiteConfig` onto the
+ * org's `web_config` row (`site_config` JSONB); unlike the theme there is no
+ * no-DB demo fallback, so without `DATABASE_URL` the error is surfaced in the
+ * form. The public site is statically generated, so changes apply on the
+ * next `npm run build` (same contract as the theme editor).
+ *
+ * NOTE: intentionally unauthenticated like `saveTheme` — gate behind admin
+ * auth before deploying.
+ */
+export async function saveSiteConfig(input: {
+  siteConfig: SiteConfig;
+}): Promise<{ ok: boolean; errors?: string[] }> {
+  const { siteConfig } = input;
+  if (
+    !siteConfig ||
+    typeof siteConfig !== "object" ||
+    !siteConfig.contact ||
+    !siteConfig.orgName ||
+    !siteConfig.social
+  ) {
+    return { ok: false, errors: ["Invalid site settings payload"] };
+  }
+  try {
+    await publishSiteConfig(siteConfig);
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      errors: [
+        error instanceof Error
+          ? error.message
+          : "Could not save the site settings",
+      ],
+    };
+  }
 }
 
 /**

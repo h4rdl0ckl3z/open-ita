@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Geist_Mono, Noto_Sans_Thai, Noto_Serif_Thai } from "next/font/google";
 import { lang } from "next/root-params";
 import { notFound } from "next/navigation";
 
@@ -18,28 +17,11 @@ import { getDictionary } from "@/i18n/request";
 import { isLocale } from "@/i18n/config";
 import { a11yInitScript } from "@/lib/accessibility";
 import { SITE_CONFIG } from "@/lib/config";
-import { getOrgStats } from "@/lib/data-service";
+import { getOrgStats, getOrgTheme } from "@/lib/data-service";
+import { fontVariableClasses, geistMono } from "@/lib/fonts";
 import { orgJsonLd } from "@/lib/seo";
 import { themeInitScript } from "@/lib/theme";
-
-const notoSansThai = Noto_Sans_Thai({
-  variable: "--font-noto-sans-thai",
-  subsets: ["latin", "thai"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const notoSerifThai = Noto_Serif_Thai({
-  variable: "--font-noto-serif-thai",
-  subsets: ["latin", "thai"],
-  weight: ["500", "600", "700"],
-  display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { tokensToCss } from "@/lib/theme-engine";
 
 export async function generateStaticParams() {
   return [{ lang: "th" }, { lang: "en" }];
@@ -98,13 +80,27 @@ export default async function RootLayout({
   // nav, which both show a count badge on the ITA item.
   const { indicatorsTotal } = await getOrgStats();
 
+  // Theme Engine: fetch the active theme for token injection. All selectable
+  // font variables are applied on <html>: next/font emits every family's
+  // @font-face rule into the CSS bundle regardless, and files download only
+  // when a rendered element actually uses the family — so this costs no extra
+  // downloads and lets the theme editor preview any font live.
+  const theme = await getOrgTheme();
+  const fontVars = fontVariableClasses([
+    "noto-sans",
+    "noto-serif",
+    "sarabun",
+    "kanit",
+    "prompt",
+  ]);
+
   return (
     <html
       lang={currentLang}
       // The inline script below sets the theme class before React hydrates,
       // so suppress the (unavoidable) class attribute mismatch on <html>.
       suppressHydrationWarning
-      className={`${notoSansThai.variable} ${notoSerifThai.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistMono.variable} ${fontVars.join(" ")} h-full antialiased`}
       data-scroll-behavior="smooth"
     >
       <head>
@@ -114,6 +110,15 @@ export default async function RootLayout({
         <InlineScript id="a11y-init" html={a11yInitScript} />
         {/* Runs pre-paint to hide the consent banner when a choice was stored. */}
         <InlineScript id="consent-init" html={consentInitScript} />
+        {/* Theme Engine tokens — server-rendered pre-paint so there is no
+            flash of the default theme (see lib/theme-engine.ts). Rendered
+            only when a theme is configured (demo mode); in production the
+            globals.css defaults apply until a real theme query exists. */}
+        {theme ? (
+          <style id="theme-tokens" data-theme-version={theme.version}>
+            {tokensToCss(theme)}
+          </style>
+        ) : null}
       </head>
       <body className="flex min-h-svh flex-col bg-background text-foreground">
         <a

@@ -1,0 +1,1 @@
+ALTER TABLE "web_config" ADD COLUMN "site_config" jsonb;

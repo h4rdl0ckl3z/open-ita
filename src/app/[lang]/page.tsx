@@ -1,12 +1,6 @@
 import type { Metadata } from "next";
 
 import { AnnouncementPopup } from "@/components/AnnouncementPopup";
-import { HomeNews } from "@/components/HomeNews";
-import { HomeStats } from "@/components/HomeStats";
-import { OpenDataHub } from "@/components/OpenDataHub";
-import { PromoBanner } from "@/components/PromoBanner";
-import { EServicesPreview } from "@/components/eservices/EServicesPreview";
-import { ItaCta } from "@/components/ita/ItaCta";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { navUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
@@ -14,8 +8,11 @@ import {
   getEServices,
   getJobOpenings,
   getNews,
+  getOrgTheme,
   getProcurementNotices,
 } from "@/lib/data-service";
+import { renderHero } from "@/lib/hero-registry";
+import { FALLBACK_HOME_SECTIONS, renderSections } from "@/lib/section-registry";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [dict, lang] = await Promise.all([getDictionary(), getLocale()]);
@@ -32,15 +29,16 @@ export async function generateMetadata(): Promise<Metadata> {
  * 1. Header — brand, language, accessibility, search, primary nav.
  * 2. Hero / First Fold — promotional carousel (WCAG play/pause) + Main
  *    Highlights quick access, then the most popular e-Services.
- * 3. Main Content — a tabbed "Latest updates" feed (announcements, e-GP
- *    procurement, jobs) and the open-data hub (information center + stats).
+ * 3. Main Content — sections rendered from the Theme Engine registry
+ *    (`layout.sections`: order + visibility; see src/lib/section-registry.tsx).
  * 4. Footer — contact, map, social, stats, policies.
  * The full ITA transparency sections live on the dedicated /ita-portal page.
  */
 export default async function Page() {
-  const [dict, lang, news, eservices, notices, jobs] = await Promise.all([
+  const [dict, lang, theme, news, eservices, notices, jobs] = await Promise.all([
     getDictionary(),
     getLocale(),
+    getOrgTheme(),
     getNews(),
     getEServices(),
     getProcurementNotices(),
@@ -48,34 +46,36 @@ export default async function Page() {
   ]);
 
   // Job announcements live in the news section under the localized
-  // ประชาสัมพันธ์ (Public notice) category — the HomeNews jobs tab links there.
+  // ประชาสัมพันธ์ (Public notice) category — the jobs panel links there.
   const jobsCategory = news.find((item) => item.jobMeta)?.category[lang];
   const jobsViewAllHref = jobsCategory
     ? `${navUrl("news", lang)}?category=${encodeURIComponent(jobsCategory)}`
     : undefined;
 
+  // Theme-driven hero + section order (falls back to the pre-engine homepage
+  // when no theme is configured, e.g. production before a DB query exists).
+  const heroStyle = theme?.layout.heroStyle;
+  const sections = theme?.layout.sections ?? FALLBACK_HOME_SECTIONS;
+
   return (
     <>
-      {/* Hero / First Fold — full-bleed image carousel + Main Highlights
-          overlay, a gold stats band, then the icon-tile e-Service grid */}
-      <PromoBanner dict={dict} lang={lang} />
+      {/* Hero / First Fold — selected by the theme's heroStyle (gov-slider
+          carousel by default, or the search-centric / executive-split
+          presets) */}
+      {renderHero(heroStyle, { dict, lang })}
       {/* Announcement popup — reuses the first hero carousel slide (homepage
           data, single source of truth); once per session, dismissible */}
       <AnnouncementPopup dict={dict} lang={lang} slide={dict.promo.slides[0]} />
-      <HomeStats dict={dict} lang={lang} />
-      <EServicesPreview dict={dict} lang={lang} services={eservices} />
-      {/* Main Content — tabbed latest updates (announcements / e-GP /
-          jobs), open-data hub, then agency contact */}
-      <HomeNews
-        dict={dict}
-        lang={lang}
-        news={news}
-        notices={notices}
-        jobs={jobs}
-        jobsViewAllHref={jobsViewAllHref}
-      />
-      <OpenDataHub dict={dict} lang={lang} />
-      <ItaCta dict={dict} lang={lang} />
+      {/* Main Content — ordered, toggleable sections from the theme registry */}
+      {renderSections(sections, {
+        dict,
+        lang,
+        news,
+        services: eservices,
+        notices,
+        jobs,
+        jobsViewAllHref,
+      })}
     </>
   );
 }

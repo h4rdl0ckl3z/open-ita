@@ -54,3 +54,9 @@ LaunchChecklist.md
 
 # raw cover uploads (processed WebP covers are committed in public/images/covers/)
 /public/uploads/
+
+# Theme Engine demo publish target (written by the admin theme editor)
+/theme-override.json
+
+Note2.md
+Note3.md

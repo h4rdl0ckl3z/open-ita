@@ -1,0 +1,208 @@
+/**
+ * OpenITA — Theme Engine (pure, framework-free).
+ *
+ * Converts a `ThemeConfig` (stored JSON / mock) into CSS custom properties
+ * that override the design tokens in `src/app/globals.css`, plus a WCAG 2.1
+ * contrast validator for the editor.
+ *
+ * Why `html:root`? The token stylesheet is injected into `<head>` by the root
+ * layout, while `globals.css` defines the same variables on `:root`.
+ * `html:root` (specificity 0,1,1) wins over `:root` (0,1,0) regardless of
+ * stylesheet order, so there is no flash of the default theme.
+ *
+ * This module is intentionally free of runtime imports (only type imports)
+ * so it can run in Node for checks and on the client for live preview.
+ */
+
+import type { BodyFontId, HeadingFontId, ShapePreset, ThemeConfig, ThemePalette } from "@/types/open-ita";
+
+/**
+ * `--font-*` CSS var references for each selectable family. Keep in sync with
+ * the `variable` fields in `src/lib/font-options.ts` / `src/lib/fonts.ts`.
+ */
+const FONT_CSS_VAR: Record<BodyFontId | HeadingFontId, string> = {
+  "noto-sans": "var(--font-noto-sans-thai)",
+  "noto-serif": "var(--font-noto-serif-thai)",
+  sarabun: "var(--font-sarabun)",
+  kanit: "var(--font-kanit)",
+  prompt: "var(--font-prompt)",
+};
+
+/** Palette key → CSS custom property emitted by `tokensToCss`. */
+export const THEME_TOKEN_PROPS: ReadonlyArray<readonly [keyof ThemePalette, string]> = [
+  ["primary", "--primary"],
+  ["primaryForeground", "--primary-foreground"],
+  ["secondary", "--secondary"],
+  ["secondaryForeground", "--secondary-foreground"],
+  ["accent", "--accent"],
+  ["accentForeground", "--accent-foreground"],
+  ["background", "--background"],
+  ["foreground", "--foreground"],
+  ["mutedForeground", "--muted-foreground"],
+  ["gold", "--gold"],
+  ["goldForeground", "--gold-foreground"],
+  ["navy", "--navy"],
+];
+
+/**
+ * Global corner-radius mood → `--radius`. `rounded` maps to the current
+ * default (0.75rem) so the stock theme renders pixel-identical to before the
+ * engine existed; `sharp` maps to 0.25rem (Sharp & Formal, 0–4px range).
+ */
+export function shapeToRadius(shape: ShapePreset): string {
+  return shape === "sharp" ? "0.25rem" : "0.75rem";
+}
+
+function paletteToCss(palette: ThemePalette): string {
+  return THEME_TOKEN_PROPS.map(([key, prop]) => `${prop}:${palette[key]};`).join("");
+}
+
+/**
+ * Renders the theme as CSS custom properties for the root layout's
+ * `<style id="theme-tokens">`. Returns an empty string for a null theme.
+ */
+export function tokensToCss(theme: ThemeConfig): string {
+  const { palette } = theme.tokens;
+  const bodyVar = FONT_CSS_VAR[theme.tokens.fontFamily];
+  const headingVar = FONT_CSS_VAR[theme.tokens.fontHeading];
+
+  return [
+    "html:root{",
+    `--radius:${shapeToRadius(theme.tokens.shape)};`,
+    `--font-sans:${bodyVar};`,
+    `--font-heading:${headingVar};`,
+    paletteToCss(palette.light),
+    "}",
+    "html:root.dark{",
+    paletteToCss(palette.dark),
+    "}",
+  ].join("");
+}
+
+/* ==========================================================================
+   WCAG 2.1 contrast validation (used by the theme editor)
+   ========================================================================== */
+
+type RGB = { r: number; g: number; b: number };
+
+/** Parse `#rgb` / `#rrggbb` (alpha ignored) or `oklch(l c h [/ a])`. */
+export function parseColor(input: string): RGB | null {
+  const value = input.trim().toLowerCase();
+  if (value.startsWith("#")) return parseHex(value);
+  if (value.startsWith("oklch")) return parseOklch(value);
+  return null;
+}
+
+function parseHex(value: string): RGB | null {
+  const hex = value.replace(/^#/, "");
+  if (/^[0-9a-f]{3}$/.test(hex)) {
+    return {
+      r: parseInt(hex[0] + hex[0], 16) / 255,
+      g: parseInt(hex[1] + hex[1], 16) / 255,
+      b: parseInt(hex[2] + hex[2], 16) / 255,
+    };
+  }
+  if (/^[0-9a-f]{6}([0-9a-f]{2})?$/.test(hex)) {
+    return {
+      r: parseInt(hex.slice(0, 2), 16) / 255,
+      g: parseInt(hex.slice(2, 4), 16) / 255,
+      b: parseInt(hex.slice(4, 6), 16) / 255,
+    };
+  }
+  return null;
+}
+
+/**
+ * OKLCH → gamma-encoded sRGB (Björn Ottosson's OKLab → linear sRGB, then the
+ * sRGB transfer function). Out-of-gamut values are clamped — good enough for
+ * contrast validation. Returns the same gamma-encoded space as `parseHex`,
+ * which `relativeLuminance` linearizes back.
+ */
+function parseOklch(value: string): RGB | null {
+  const match = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*[\d.]+)?\s*\)$/.exec(
+    value,
+  );
+  if (!match) return null;
+  const L = Number(match[1]);
+  const C = Number(match[2]);
+  const H = Number(match[3]);
+
+  const a = C * Math.cos((H * Math.PI) / 180);
+  const b = C * Math.sin((H * Math.PI) / 180);
+
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+
+  const toGamma = (x: number) => {
+    const clamped = Math.min(1, Math.max(0, x));
+    return clamped <= 0.0031308
+      ? 12.92 * clamped
+      : 1.055 * clamped ** (1 / 2.4) - 0.055;
+  };
+  return {
+    r: toGamma(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    g: toGamma(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    b: toGamma(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+  };
+}
+
+/**
+ * WCAG 2.1 relative luminance. `parseColor` returns gamma-corrected (sRGB)
+ * components, so linearize each channel first (WCAG luminance is computed on
+ * linear sRGB).
+ */
+function relativeLuminance({ r, g, b }: RGB): number {
+  const linearize = (c: number) =>
+    c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  return (
+    0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b)
+  );
+}
+
+/** WCAG 2.1 contrast ratio (1–21). */
+export function contrastRatio(a: string | RGB, b: string | RGB): number {
+  const la = typeof a === "string" ? parseColor(a) : a;
+  const lb = typeof b === "string" ? parseColor(b) : b;
+  if (!la || !lb) return 0;
+  const l1 = relativeLuminance(la);
+  const l2 = relativeLuminance(lb);
+  const [hi, lo] = l1 >= l2 ? [l1, l2] : [l2, l1];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Pairs that must pass WCAG AA (4.5:1), validated per light/dark palette. */
+const CONTRAST_PAIRS: ReadonlyArray<readonly [keyof ThemePalette, keyof ThemePalette]> = [
+  ["primary", "primaryForeground"],
+  ["background", "foreground"],
+  ["accent", "accentForeground"],
+  ["gold", "goldForeground"],
+];
+
+/**
+ * Returns a list of human-readable WCAG 2.1 AA failures (empty = pass).
+ * White-on-navy (hero/footer surfaces) is validated against `#ffffff`.
+ */
+export function validateTheme(theme: ThemeConfig): string[] {
+  const failures: string[] = [];
+  for (const mode of ["light", "dark"] as const) {
+    const palette = theme.tokens.palette[mode];
+    for (const [fg, bg] of CONTRAST_PAIRS) {
+      const ratio = contrastRatio(palette[fg], palette[bg]);
+      if (ratio < 4.5) {
+        failures.push(
+          `${mode}: ${fg} vs ${bg} = ${ratio.toFixed(2)}:1 (needs ≥ 4.5)`,
+        );
+      }
+    }
+    const navyWhite = contrastRatio(palette.navy, "#ffffff");
+    if (navyWhite < 4.5) {
+      failures.push(`${mode}: navy vs #ffffff = ${navyWhite.toFixed(2)}:1 (needs ≥ 4.5)`);
+    }
+  }
+  return failures;
+}

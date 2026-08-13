@@ -1,14 +1,26 @@
 /**
  * OpenITA — Site configuration.
  * Central place for organisation identity, contact details and the Demo Mode flag.
+ *
+ * The admin-editable content (identity, contact, social, links, map) lives in
+ * `DEFAULT_SITE_CONFIG` — the typed baseline stored in the webconfig
+ * `site_config` JSONB column. `SITE_CONFIG` spreads it and adds the
+ * non-editable identity/env fields (`organizationId`, `egpId`,
+ * `isDemoMode`), so existing `SITE_CONFIG.…` consumers keep working while
+ * `getSiteConfig()` in data-service.ts can serve DB overrides.
  */
 
-export const SITE_CONFIG = {
+import type { SiteConfig } from "@/types/open-ita";
+
+/**
+ * Default (code) site configuration — the baseline admins can override via
+ * the webconfig row's `site_config` JSONB column. `getSiteConfig()` in
+ * data-service.ts deep-merges DB overrides on top of this.
+ */
+export const DEFAULT_SITE_CONFIG: SiteConfig = {
   name: "OpenITA",
   /** Canonical site origin (used for metadata, sitemap and structured data). */
   siteUrl: "https://thungsuk.example.go.th",
-  /** When true, the data-service layer serves the bundled mock dataset. */
-  isDemoMode: process.env.DEMO_MODE || true,
   orgName: {
     th: "องค์การบริหารส่วนตำบลทุ่งสุข",
     en: "Thung Suk Subdistrict Administrative Organization",
@@ -51,6 +63,14 @@ export const SITE_CONFIG = {
   /** OpenStreetMap embed for the footer location map (no API key required). */
   mapEmbedUrl:
     "https://www.openstreetmap.org/export/embed.html?bbox=100.57%2C13.58%2C100.63%2C13.62&layer=mapnik&marker=13.599%2C100.597",
-} as const;
+};
 
-export type SiteConfig = typeof SITE_CONFIG;
+export const SITE_CONFIG = {
+  ...DEFAULT_SITE_CONFIG,
+  /** Single-org identity key — matches `ThemeConfig.organizationId` and the webconfig PK (`src/db/schema/settings.ts`). */
+  organizationId: "gov-tsao-thungsuk",
+  /** Agency identifier in the national e-GP procurement system (webconfig `egp_id`). */
+  egpId: "tsao-thungsuk",
+  /** When true, the data-service layer serves the bundled mock dataset. */
+  isDemoMode: process.env.DEMO_MODE || true,
+};

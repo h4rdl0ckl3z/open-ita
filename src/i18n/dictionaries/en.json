@@ -351,6 +351,142 @@
     "statDownloads": "Total downloads",
     "statScore": "Transparency score"
   },
+  "heroPresets": {
+    "search": {
+      "label": "Search services and information",
+      "eyebrow": "Citizen Service Center",
+      "title": "Find the service or information you need",
+      "subtitle": "Search ITA documents, news and procurement notices in one place, and track your applications online.",
+      "trendingLabel": "Trending searches",
+      "trending": [
+        { "label": "#pay-tax", "target": "ita", "query": "tax" },
+        { "label": "#download-forms", "target": "ita", "query": "download" },
+        { "label": "#jobs", "target": "news", "query": "job" },
+        { "label": "#procurement", "target": "egp", "query": "procurement" }
+      ]
+    },
+    "executive": {
+      "label": "Message from the executive",
+      "eyebrow": "Message from the executive",
+      "title": "Thung Suk: transparent and open, moving forward together",
+      "subtitle": "Thung Suk Subdistrict Administrative Organization is committed to serving residents under good governance — disclosing public data across every ITA indicator and listening to every voice in the community.",
+      "ctaPrimary": "Explore ITA data",
+      "ctaSecondary": "Contact us",
+      "videoTitle": "Watch our organization intro on YouTube",
+      "videoLabel": "Open the TSAO Thung Suk YouTube channel"
+    }
+  },
+  "corporate": {
+    "features": {
+      "eyebrow": "Why choose us",
+      "title": "Everything you need, in one place",
+      "subtitle": "A modern digital experience built around transparency, accessibility and service quality."
+    },
+    "testimonials": {
+      "eyebrow": "Testimonials",
+      "title": "Trusted by the community",
+      "subtitle": "What residents, businesses and partners say about working with us."
+    },
+    "pricing": {
+      "eyebrow": "Plans & pricing",
+      "title": "Simple, transparent plans",
+      "subtitle": "Pick the level of access that fits you — no hidden fees, ever.",
+      "popular": "Most popular",
+      "cta": "Get started",
+      "contactHint": "Need a custom plan? Contact us."
+    },
+    "contact": {
+      "eyebrow": "Contact",
+      "title": "We're here to help",
+      "subtitle": "Reach us by phone, email or drop by the office during working hours.",
+      "addressLabel": "Office address",
+      "phoneLabel": "Phone",
+      "emailLabel": "Email",
+      "hoursLabel": "Office hours",
+      "mapLabel": "Location map",
+      "cta": "Send us an email"
+    }
+  },
+  "admin": {
+    "themeEditor": {
+      "title": "Theme editor",
+      "subtitle": "Customize colors, fonts, shape and the homepage layout in real time (demo mode — no admin authentication yet).",
+      "demoNotice": "Publishing writes the site's web configuration — the public site applies it on the next build (npm run build && npm run start).",
+      "presetsLabel": "Color presets",
+      "shapeLabel": "Corner shape",
+      "shapeSharp": "Sharp & formal",
+      "shapeRounded": "Rounded & modern",
+      "bodyFontLabel": "Body font",
+      "headingFontLabel": "Heading font",
+      "heroLabel": "Hero style (first fold)",
+      "paletteLabel": "Color palette",
+      "lightLabel": "Light",
+      "darkLabel": "Dark",
+      "sectionsLabel": "Homepage sections (order + visibility)",
+      "visibleLabel": "Show",
+      "moveUpLabel": "Move up",
+      "moveDownLabel": "Move down",
+      "contrastLabel": "Contrast check (WCAG 2.1 AA)",
+      "contrastPass": "Passes AA on all pairs",
+      "contrastFail": "Fails AA — fix before publishing",
+      "saveLabel": "Save theme",
+      "saveAnywayLabel": "Save anyway",
+      "savingLabel": "Saving…",
+      "savedLabel": "Saved (version {version}) — rebuild the site to publish",
+      "saveErrorLabel": "Could not save",
+      "resetLabel": "Reset to defaults",
+      "sectionLabels": {
+        "stats": "Transparency stats band",
+        "e-service-grid": "e-Services quick access",
+        "news-feed": "Latest updates (tabs)",
+        "announcements": "Procurement & job announcements",
+        "open-data": "Open data hub",
+        "gov-ita": "Contact / CTA",
+        "features": "Features",
+        "testimonials": "Testimonials",
+        "pricing": "Pricing table",
+        "contact-map": "Contact form & map"
+      },
+      "heroLabels": {
+        "gov-slider": "Government banner carousel",
+        "search-centric": "Citizen service search",
+        "executive-split": "Executive split"
+      }
+    },
+    "siteSettings": {
+      "title": "Site settings",
+      "subtitle": "Edit the organisation identity, contact details, external links and social media — saved to the site configuration (requires a database).",
+      "demoNotice": "Saving writes the site's web configuration — the public site applies it on the next build (npm run build && npm run start).",
+      "identityLabel": "Organisation identity",
+      "nameLabel": "Site name",
+      "siteUrlLabel": "Canonical site URL",
+      "orgNameLabel": "Organisation name",
+      "orgShortLabel": "Short name",
+      "thLabel": "Thai",
+      "enLabel": "English",
+      "contactLabel": "Contact details",
+      "emailLabel": "Email",
+      "phoneLabel": "Phone",
+      "addressLabel": "Address",
+      "hoursLabel": "Office hours",
+      "linksLabel": "External links",
+      "naccLabel": "NACC",
+      "itasLabel": "ITAS",
+      "urlLabel": "URL",
+      "socialLabel": "Social media",
+      "facebookLabel": "Facebook",
+      "lineLabel": "LINE",
+      "youtubeLabel": "YouTube",
+      "xLabel": "X (Twitter)",
+      "mapLabel": "Location map",
+      "mapEmbedUrlLabel": "Map embed URL",
+      "saveLabel": "Save settings",
+      "savingLabel": "Saving…",
+      "savedLabel": "Saved — rebuild the site to publish",
+      "saveErrorLabel": "Could not save",
+      "resetLabel": "Reset to defaults"
+    }
+  },
   "quick": {
     "eyebrow": "Data hub",
     "title": "Every category, one place",

@@ -211,6 +211,7 @@ src/
 │   ├── PromoBanner.tsx    # Homepage hero — full-bleed image carousel (hero-*.svg) + Main Highlights panel, WCAG play/pause ('use client')
 │   ├── RelatedDocRow.tsx  # Compact ITA-document row for related-documents sections
 │   ├── SearchBox.tsx      # Site search ('use client') — segmented target, URL-synced `?q=`; desktop pill + mobile row
+│   ├── sections/          # Theme Engine corporate homepage blocks (Phase 4): FeaturesSection, TestimonialsSection, PricingSection, ContactMapSection (server; content via getCorporateContent())
 │   └── ThemeToggle.tsx    # Dark-mode toggle ('use client', localStorage + system pref; `variant="navy"` for footer)
 ├── data/
 │   └── mock-data.ts       # Mock documents, news (with body), indicators, stats, e-services

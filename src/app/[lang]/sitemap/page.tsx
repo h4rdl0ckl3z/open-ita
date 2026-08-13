@@ -32,18 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-function SitemapLink({
-  href,
-  label,
-  nested = false,
-}: {
-  href: string;
-  label: string;
-  /** Indent dropdown children under their parent item (keeps valid ul > li). */
-  nested?: boolean;
-}) {
+function SitemapLink({ href, label }: { href: string; label: string }) {
   return (
-    <li className={nested ? "ml-4 border-l border-border pl-3" : undefined}>
+    <li>
       <Link
         href={href}
         className="inline-flex max-w-full items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
@@ -85,19 +76,22 @@ export default async function SitemapPage() {
                   {dict.sitemap.main}
                 </h2>
                 <ul className="mt-4 space-y-2.5">
-                  {/* Dropdown children (the ITA submenu) are flattened as
-                      indented sibling items to keep valid ul > li nesting. */}
-                  {mainLinks.flatMap((link) => [
-                    <SitemapLink key={link.href} href={link.href} label={link.label} />,
-                    ...(link.children?.map((child) => (
+                  {/* Dropdown children (the ITA submenu) are flattened in
+                      place of their parent — the ITA parent shares its href
+                      with the first child (/ita-portal), so listing both
+                      would duplicate the URL (and the React key). Same
+                      flattening as the footer. */}
+                  {mainLinks
+                    .flatMap((link) =>
+                      link.children?.length ? link.children : [link],
+                    )
+                    .map((link) => (
                       <SitemapLink
-                        key={child.href}
-                        href={child.href}
-                        label={child.label}
-                        nested
+                        key={link.href}
+                        href={link.href}
+                        label={link.label}
                       />
-                    )) ?? []),
-                  ])}
+                    ))}
                   <SitemapLink
                     href={siteUrl("/notifications", lang)}
                     label={dict.footer.notifications}

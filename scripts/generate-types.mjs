@@ -32,7 +32,12 @@ function generateType(obj, indent = "  ", optionalKeys = null) {
     let result = "{\n";
     for (const [key, value] of Object.entries(obj)) {
       const optional = optionalKeys && optionalKeys.has(key) ? "?" : "";
-      result += `${indent}${key}${optional}: ${generateType(value, indent + "  ")};\n`;
+      // Keys with hyphens/other non-identifier characters (e.g. SectionType
+      // values like `e-service-grid`) must be quoted to stay valid TS.
+      const keyStr = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)
+        ? key
+        : JSON.stringify(key);
+      result += `${indent}${keyStr}${optional}: ${generateType(value, indent + "  ")};\n`;
     }
     result += `${indent.substring(0, indent.length - 2)}}`;
     return result;

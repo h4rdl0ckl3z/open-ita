@@ -148,6 +148,205 @@ export interface JobOpening {
   fileSize?: string;
 }
 
+/**
+ * Theme Engine — domain models.
+ * A `ThemeConfig` fully describes the look (palette, fonts, shape) and the
+ * homepage layout (hero style + ordered, toggleable sections). It is stored
+ * as a JSON document (mock in demo mode, DB column in production) and
+ * rendered to CSS variables by `src/lib/theme-engine.ts`.
+ */
+
+/** The organisation type drives which sections/presets are relevant. */
+export type OrgType = "government" | "corporate";
+
+/** Selectable first-fold (hero) templates — see THEME_ENGINE.md §8. */
+export type HeroStyle = "gov-slider" | "search-centric" | "executive-split";
+
+/** Global corner-radius mood — drives `--radius` (and later shadows). */
+export type ShapePreset = "sharp" | "rounded";
+
+/** Body font families that can be selected as `fontFamily`. */
+export type BodyFontId = "noto-sans" | "sarabun" | "kanit" | "prompt";
+
+/** Heading font families that can be selected as `fontHeading`. */
+export type HeadingFontId = "noto-serif" | "sarabun" | "kanit" | "prompt";
+
+/**
+ * Homepage section block types. Existing gov blocks map to components in
+ * `src/components/`; the corporate blocks are implemented in Phase 4
+ * (THEME_ENGINE.md §8.3).
+ */
+export type SectionType =
+  // existing gov blocks
+  | "stats"
+  | "e-service-grid"
+  | "news-feed"
+  | "announcements"
+  | "open-data"
+  | "gov-ita"
+  // new corporate blocks (Phase 4)
+  | "features"
+  | "testimonials"
+  | "pricing"
+  | "contact-map";
+
+/** One entry of the homepage section list (order + visibility). */
+export interface ThemeSection {
+  id: string; // e.g. "sec-1"
+  type: SectionType;
+  visible: boolean;
+  order: number;
+}
+
+/**
+ * Color values are valid CSS colors (hex or `oklch(...)`), injected as CSS
+ * custom properties on `html` (see `src/lib/theme-engine.ts`). Keys map to
+ * the design tokens in `src/app/globals.css`; the remaining tokens (card,
+ * popover, sidebar, chart, ring, border…) keep their globals.css defaults.
+ */
+export interface ThemePalette {
+  primary: string; // --primary
+  primaryForeground: string; // --primary-foreground
+  secondary: string; // --secondary
+  secondaryForeground: string; // --secondary-foreground
+  accent: string; // --accent
+  accentForeground: string; // --accent-foreground
+  background: string; // --background
+  foreground: string; // --foreground
+  mutedForeground: string; // --muted-foreground
+  gold: string; // --gold
+  goldForeground: string; // --gold-foreground
+  navy: string; // --navy
+}
+
+export interface ThemeConfig {
+  organizationId: string; // matches the org identity (single-org in Phase 1)
+  orgType: OrgType;
+  /** Bump on breaking token changes (migrations / caching). */
+  version: number;
+  tokens: {
+    palette: { light: ThemePalette; dark: ThemePalette };
+    fontFamily: BodyFontId;
+    fontHeading: HeadingFontId;
+    shape: ShapePreset;
+  };
+  layout: {
+    heroStyle: HeroStyle;
+    sections: ThemeSection[];
+  };
+}
+
+/**
+ * A selectable token preset (palette + fonts + shape) for the theme editor.
+ * `layout` (optional) applies a default hero + section stack when the preset
+ * is picked — corporate presets swap the homepage to the corporate blocks.
+ */
+export interface ThemePreset {
+  id: string;
+  label: LocalizedText;
+  orgType: OrgType;
+  tokens: ThemeConfig["tokens"];
+  layout?: {
+    heroStyle: HeroStyle;
+    sections: ThemeSection[];
+  };
+}
+
+/**
+ * Persisted, admin-editable site configuration ("site config") — the
+ * `site_config` JSONB column of the webconfig row (see
+ * `src/db/schema/settings.ts`). Mirrors the content keys of `SITE_CONFIG` in
+ * `src/lib/config.ts` (minus the non-editable identity/env fields
+ * `organizationId`, `egpId` and `isDemoMode`, which stay table columns / env
+ * flags). Consumed through `getSiteConfig()` in data-service.ts, which merges
+ * DB overrides over the `DEFAULT_SITE_CONFIG` baseline.
+ */
+export interface SiteConfig {
+  name: string;
+  /** Canonical site origin (metadata, sitemap, structured data). */
+  siteUrl: string;
+  orgName: LocalizedText;
+  orgShort: LocalizedText;
+  contact: {
+    email: string;
+    phone: string;
+    address: LocalizedText;
+    hours: LocalizedText;
+  };
+  externalLinks: {
+    nacc: LocalizedText & { url: string };
+    itas: LocalizedText & { url: string };
+  };
+  social: {
+    facebook: { url: string };
+    line: { url: string };
+    youtube: { url: string };
+    x: { url: string };
+  };
+  /** OpenStreetMap embed for the footer location map (no API key). */
+  mapEmbedUrl: string;
+}
+
+/**
+ * Site-wide web configuration ("webconfig") — the persisted settings row for
+ * an organization, materialized by `src/db/schema/settings.ts` (one row per
+ * `organizationId`). `theme` and `siteConfig` are stored as JSONB columns
+ * typed with `ThemeConfig` / `SiteConfig`, so this interface mirrors the
+ * table's config columns and maps 1:1 to a row via Drizzle's `$type<…>()`.
+ */
+export interface WebConfig {
+  /** Matches `ThemeConfig.organizationId` / `SITE_CONFIG.organizationId`. */
+  organizationId: string;
+  /** Agency identifier in the national e-GP procurement system. */
+  egpId: string;
+  orgType: OrgType;
+  /** Active theme document; `null` renders the globals.css defaults. */
+  theme: ThemeConfig | null;
+  /** Bumped on every editor publish (mirrors `ThemeConfig.version`). */
+  themeVersion: number;
+  /** ISO timestamp of the last publish (null = never published). */
+  publishedAt: string | null;
+  /** Admin-editable site config overrides; `null` → `DEFAULT_SITE_CONFIG`. */
+  siteConfig: SiteConfig | null;
+}
+
+/* ==========================================================================
+   Corporate homepage content (Theme Engine Phase 4 — mock, bilingual)
+   ========================================================================== */
+
+/** One entry of the corporate `features` section (icon keyed by id in the component). */
+export interface CorporateFeature {
+  id: string;
+  title: LocalizedText;
+  desc: LocalizedText;
+}
+
+/** One quote card of the corporate `testimonials` section. */
+export interface CorporateTestimonial {
+  id: string;
+  quote: LocalizedText;
+  author: LocalizedText;
+  role: LocalizedText;
+}
+
+/** One tier of the corporate `pricing` section (price is a localized string). */
+export interface PricingTier {
+  id: string;
+  name: LocalizedText;
+  price: LocalizedText;
+  description: LocalizedText;
+  features: LocalizedText[];
+  /** Highlighted "most popular" tier. */
+  popular: boolean;
+}
+
+/** Mock content bundle for the corporate homepage sections (Phase 4). */
+export interface CorporateContent {
+  features: CorporateFeature[];
+  testimonials: CorporateTestimonial[];
+  pricing: PricingTier[];
+}
+
 /** A public e-service offered on the portal (LAO menu structure). */
 export interface EService {
   id: string;

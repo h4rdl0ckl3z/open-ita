@@ -6,18 +6,23 @@
  * `mock-data.ts` directly.
  */
 
-import { SITE_CONFIG } from "./config";
+import { DEFAULT_SITE_CONFIG, SITE_CONFIG } from "./config";
 import {
   mockArchiveReports,
+  mockCorporateContent,
   mockDocuments,
   mockEServices,
   mockIndicators,
   mockNews,
   mockProcurementNotices,
   mockStats,
+  mockTheme,
+  mockThemePresets,
 } from "@/data/mock-data";
+import { readThemeOverride, writeThemeOverride } from "./theme-override";
 import type {
   ArchiveReport,
+  CorporateContent,
   EService,
   EServiceCategory,
   ItaCategory,
@@ -27,6 +32,10 @@ import type {
   NewsItem,
   OrgStats,
   ProcurementNotice,
+  SiteConfig,
+  ThemeConfig,
+  ThemePreset,
+  WebConfig,
 } from "@/types/open-ita";
 
 const IS_DEMO_MODE = SITE_CONFIG.isDemoMode;
@@ -264,4 +273,210 @@ export async function getEServiceCategoryCounts(): Promise<
     },
     { citizen: 0, business: 0, tracking: 0 },
   );
+}
+
+/**
+ * Queries the org's webconfig row from the `web_config` table. Lazy imports
+ * the DB modules and is guarded by `DATABASE_URL`, so it never opens a
+ * connection during the static build when the env var is unset.
+ */
+async function queryWebConfigRow(): Promise<WebConfig | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ webConfig }, { db }, { eq }] = await Promise.all([
+    import("@/db/schema/settings"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const rows = await db
+    .select()
+    .from(webConfig)
+    .where(eq(webConfig.organizationId, SITE_CONFIG.organizationId))
+    .limit(1);
+  const row = rows[0];
+  if (!row) return undefined;
+
+  return {
+    organizationId: row.organizationId,
+    egpId: row.egpId,
+    orgType: row.orgType,
+    theme: row.theme,
+    themeVersion: row.themeVersion,
+    publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+    siteConfig: row.siteConfig,
+  };
+}
+
+/** Demo-mode webconfig derived from the editor-saved override file (fallback) or `mockTheme`. */
+function demoWebConfig(): WebConfig {
+  const theme = readThemeOverride() ?? mockTheme;
+  return {
+    organizationId: SITE_CONFIG.organizationId,
+    egpId: SITE_CONFIG.egpId,
+    orgType: theme.orgType,
+    theme,
+    themeVersion: theme.version,
+    publishedAt: null,
+    siteConfig: DEFAULT_SITE_CONFIG,
+  };
+}
+
+/**
+ * Deep-merges the admin-editable `siteConfig` overrides (from the webconfig
+ * row) over the `DEFAULT_SITE_CONFIG` baseline, so a partial DB document
+ * (e.g. only `contact.email` changed) never blanks out the other defaults.
+ */
+function mergeSiteConfig(overrides: SiteConfig | null): SiteConfig {
+  if (!overrides) return DEFAULT_SITE_CONFIG;
+  return {
+    ...DEFAULT_SITE_CONFIG,
+    ...overrides,
+    orgName: { ...DEFAULT_SITE_CONFIG.orgName, ...overrides.orgName },
+    orgShort: { ...DEFAULT_SITE_CONFIG.orgShort, ...overrides.orgShort },
+    contact: {
+      ...DEFAULT_SITE_CONFIG.contact,
+      ...overrides.contact,
+      address: { ...DEFAULT_SITE_CONFIG.contact.address, ...overrides.contact.address },
+      hours: { ...DEFAULT_SITE_CONFIG.contact.hours, ...overrides.contact.hours },
+    },
+    externalLinks: {
+      nacc: { ...DEFAULT_SITE_CONFIG.externalLinks.nacc, ...overrides.externalLinks.nacc },
+      itas: { ...DEFAULT_SITE_CONFIG.externalLinks.itas, ...overrides.externalLinks.itas },
+    },
+    social: {
+      facebook: { ...DEFAULT_SITE_CONFIG.social.facebook, ...overrides.social.facebook },
+      line: { ...DEFAULT_SITE_CONFIG.social.line, ...overrides.social.line },
+      youtube: { ...DEFAULT_SITE_CONFIG.social.youtube, ...overrides.social.youtube },
+      x: { ...DEFAULT_SITE_CONFIG.social.x, ...overrides.social.x },
+    },
+  };
+}
+
+/**
+ * The effective site configuration for the org: `DEFAULT_SITE_CONFIG` with
+ * the webconfig row's `site_config` overrides applied (admin-editable). With
+ * no DB, an unseeded row or in demo mode this returns the code defaults.
+ */
+export async function getSiteConfig(): Promise<SiteConfig> {
+  const config = await getWebConfig();
+  return mergeSiteConfig(config?.siteConfig ?? null);
+}
+
+/**
+ * Persist admin-edited site configuration overrides onto the org's webconfig
+ * row (`site_config` JSONB column). Requires a configured DB with a seeded
+ * webconfig row — unlike the theme, there is no no-DB demo fallback, so
+ * callers should surface the error when no database is available.
+ */
+export async function publishSiteConfig(siteConfig: SiteConfig): Promise<void> {
+  if (!process.env.DATABASE_URL) {
+    throw new Error("No DATABASE_URL configured — cannot persist site config");
+  }
+  const [{ webConfig }, { db }, { eq }] = await Promise.all([
+    import("@/db/schema/settings"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const updated = await db
+    .update(webConfig)
+    .set({ siteConfig })
+    .where(eq(webConfig.organizationId, SITE_CONFIG.organizationId))
+    .returning({ organizationId: webConfig.organizationId });
+  if (updated.length === 0) {
+    throw new Error("webconfig row not found — run `npm run db:seed` first");
+  }
+}
+
+/**
+ * The organization's web configuration ("webconfig") row. With `DATABASE_URL`
+ * set the DB is the source of truth (an empty table falls back to the demo
+ * dataset); without one, demo mode derives the row from the saved override
+ * file / `mockTheme`, and production returns undefined.
+ */
+export async function getWebConfig(): Promise<WebConfig | undefined> {
+  if (process.env.DATABASE_URL) {
+    const row = await queryWebConfigRow();
+    if (row) return row;
+  }
+  if (IS_DEMO_MODE) return demoWebConfig();
+  return undefined;
+}
+
+/**
+ * Active Theme Engine configuration (see THEME_ENGINE.md §10). With a DB the
+ * `theme` JSONB of the org's webconfig row wins; demo mode prefers the
+ * editor-saved override file over `mockTheme` (theme-override.ts). `undefined`
+ * → the layout skips token injection and renders globals.css defaults.
+ */
+export async function getOrgTheme(): Promise<ThemeConfig | undefined> {
+  if (process.env.DATABASE_URL) {
+    const config = await queryWebConfigRow();
+    if (config?.theme) return config.theme;
+  }
+  if (IS_DEMO_MODE) return readThemeOverride() ?? mockTheme;
+  return undefined;
+}
+
+/**
+ * Publish a Theme Engine configuration — the editor's write path (admin).
+ *
+ * Bumps the version and persists the theme: with `DATABASE_URL` the org's
+ * `web_config` row is upserted (theme JSONB + `themeVersion` + `publishedAt`);
+ * without one, the demo `theme-override.json` file is written so the no-DB
+ * demo flow keeps working (theme-override.ts). Returns the new version.
+ */
+export async function publishTheme(theme: ThemeConfig): Promise<number> {
+  const current = await getOrgTheme();
+  const version = (current?.version ?? 0) + 1;
+  const next = { ...theme, version };
+
+  if (!process.env.DATABASE_URL) {
+    writeThemeOverride(next);
+    return version;
+  }
+
+  const [{ webConfig }, { db }, { sql }] = await Promise.all([
+    import("@/db/schema/settings"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  await db
+    .insert(webConfig)
+    .values({
+      organizationId: SITE_CONFIG.organizationId,
+      egpId: SITE_CONFIG.egpId,
+      orgType: next.orgType,
+      theme: next,
+      themeVersion: version,
+      publishedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: webConfig.organizationId,
+      set: {
+        egpId: sql`excluded.egp_id`,
+        orgType: sql`excluded.org_type`,
+        theme: sql`excluded.theme`,
+        themeVersion: sql`excluded.theme_version`,
+        publishedAt: sql`excluded.published_at`,
+      },
+    });
+  return version;
+}
+
+/** Selectable theme presets for the theme editor (Phase 3). */
+export async function getThemePresets(): Promise<ThemePreset[]> {
+  if (IS_DEMO_MODE) return mockThemePresets;
+  // TODO: replace with a real query (database / API) when available.
+  return [];
+}
+
+/**
+ * Corporate homepage section content (Theme Engine Phase 4 — features /
+ * testimonials / pricing). Sections render nothing when a list is empty, so
+ * an empty result degrades gracefully in production before the query lands.
+ */
+export async function getCorporateContent(): Promise<CorporateContent> {
+  if (IS_DEMO_MODE) return mockCorporateContent;
+  // TODO: replace with a real query (database / API) when available.
+  return { features: [], testimonials: [], pricing: [] };
 }

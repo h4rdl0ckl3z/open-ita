@@ -247,6 +247,141 @@ export interface Dictionary {
     statDownloads: string;
     statScore: string;
   };
+  heroPresets: {
+    search: {
+      label: string;
+      eyebrow: string;
+      title: string;
+      subtitle: string;
+      trendingLabel: string;
+      trending: Array<{
+        label: string;
+        target: string;
+        query: string;
+      }>;
+    };
+    executive: {
+      label: string;
+      eyebrow: string;
+      title: string;
+      subtitle: string;
+      ctaPrimary: string;
+      ctaSecondary: string;
+      videoTitle: string;
+      videoLabel: string;
+    };
+  };
+  corporate: {
+    features: {
+      eyebrow: string;
+      title: string;
+      subtitle: string;
+    };
+    testimonials: {
+      eyebrow: string;
+      title: string;
+      subtitle: string;
+    };
+    pricing: {
+      eyebrow: string;
+      title: string;
+      subtitle: string;
+      popular: string;
+      cta: string;
+      contactHint: string;
+    };
+    contact: {
+      eyebrow: string;
+      title: string;
+      subtitle: string;
+      addressLabel: string;
+      phoneLabel: string;
+      emailLabel: string;
+      hoursLabel: string;
+      mapLabel: string;
+      cta: string;
+    };
+  };
+  admin: {
+    themeEditor: {
+      title: string;
+      subtitle: string;
+      demoNotice: string;
+      presetsLabel: string;
+      shapeLabel: string;
+      shapeSharp: string;
+      shapeRounded: string;
+      bodyFontLabel: string;
+      headingFontLabel: string;
+      heroLabel: string;
+      paletteLabel: string;
+      lightLabel: string;
+      darkLabel: string;
+      sectionsLabel: string;
+      visibleLabel: string;
+      moveUpLabel: string;
+      moveDownLabel: string;
+      contrastLabel: string;
+      contrastPass: string;
+      contrastFail: string;
+      saveLabel: string;
+      saveAnywayLabel: string;
+      savingLabel: string;
+      savedLabel: string;
+      saveErrorLabel: string;
+      resetLabel: string;
+      sectionLabels: {
+        stats: string;
+        "e-service-grid": string;
+        "news-feed": string;
+        announcements: string;
+        "open-data": string;
+        "gov-ita": string;
+        features: string;
+        testimonials: string;
+        pricing: string;
+        "contact-map": string;
+      };
+      heroLabels: {
+        "gov-slider": string;
+        "search-centric": string;
+        "executive-split": string;
+      };
+    };
+    siteSettings: {
+      title: string;
+      subtitle: string;
+      demoNotice: string;
+      identityLabel: string;
+      nameLabel: string;
+      siteUrlLabel: string;
+      orgNameLabel: string;
+      orgShortLabel: string;
+      thLabel: string;
+      enLabel: string;
+      contactLabel: string;
+      emailLabel: string;
+      phoneLabel: string;
+      addressLabel: string;
+      hoursLabel: string;
+      linksLabel: string;
+      naccLabel: string;
+      itasLabel: string;
+      urlLabel: string;
+      socialLabel: string;
+      facebookLabel: string;
+      lineLabel: string;
+      youtubeLabel: string;
+      xLabel: string;
+      mapLabel: string;
+      mapEmbedUrlLabel: string;
+      saveLabel: string;
+      savingLabel: string;
+      savedLabel: string;
+      saveErrorLabel: string;
+      resetLabel: string;
+    };
+  };
   quick: {
     eyebrow: string;
     title: string;
