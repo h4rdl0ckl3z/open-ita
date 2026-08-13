@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
-import { Slot } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
@@ -17,17 +16,25 @@ function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
 
 function DropdownMenuTrigger({
   asChild = false,
+  children,
   ...props
 }: MenuPrimitive.Trigger.Props & { asChild?: boolean }) {
   if (asChild) {
+    // base-ui merges its trigger behavior (click, aria, ref) onto the child
+    // element while preserving the child's own props and children.
     return (
-      <Slot.Root
+      <MenuPrimitive.Trigger
         data-slot="dropdown-menu-trigger"
-        {...(props as React.ComponentProps<"button">)}
+        render={React.Children.only(children) as React.ReactElement}
+        {...props}
       />
     )
   }
-  return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
+  return (
+    <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props}>
+      {children}
+    </MenuPrimitive.Trigger>
+  )
 }
 
 function DropdownMenuContent({
@@ -90,6 +97,7 @@ function DropdownMenuItem({
   inset,
   variant = "default",
   asChild = false,
+  children,
   ...props
 }: MenuPrimitive.Item.Props & {
   inset?: boolean
@@ -102,12 +110,13 @@ function DropdownMenuItem({
   )
   if (asChild) {
     return (
-      <Slot.Root
+      <MenuPrimitive.Item
         data-slot="dropdown-menu-item"
         data-inset={inset}
         data-variant={variant}
         className={classes}
-        {...(props as React.ComponentProps<"div">)}
+        render={React.Children.only(children) as React.ReactElement}
+        {...props}
       />
     )
   }
@@ -118,7 +127,9 @@ function DropdownMenuItem({
       data-variant={variant}
       className={classes}
       {...props}
-    />
+    >
+      {children}
+    </MenuPrimitive.Item>
   )
 }
 

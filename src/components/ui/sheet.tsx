@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
-import { Slot } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -14,32 +13,46 @@ function Sheet({ ...props }: SheetPrimitive.Root.Props) {
 
 function SheetTrigger({
   asChild = false,
+  children,
   ...props
 }: SheetPrimitive.Trigger.Props & { asChild?: boolean }) {
   if (asChild) {
+    // base-ui merges its trigger behavior (click, aria, ref) onto the child
+    // element while preserving the child's own props and children.
     return (
-      <Slot.Root
+      <SheetPrimitive.Trigger
         data-slot="sheet-trigger"
-        {...(props as React.ComponentProps<"button">)}
+        render={React.Children.only(children) as React.ReactElement}
+        {...props}
       />
     )
   }
-  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
+  return (
+    <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props}>
+      {children}
+    </SheetPrimitive.Trigger>
+  )
 }
 
 function SheetClose({
   asChild = false,
+  children,
   ...props
 }: SheetPrimitive.Close.Props & { asChild?: boolean }) {
   if (asChild) {
     return (
-      <Slot.Root
+      <SheetPrimitive.Close
         data-slot="sheet-close"
-        {...(props as React.ComponentProps<"button">)}
+        render={React.Children.only(children) as React.ReactElement}
+        {...props}
       />
     )
   }
-  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />
+  return (
+    <SheetPrimitive.Close data-slot="sheet-close" {...props}>
+      {children}
+    </SheetPrimitive.Close>
+  )
 }
 
 function SheetPortal({ ...props }: SheetPrimitive.Portal.Props) {
