@@ -485,6 +485,35 @@
       "savedLabel": "Saved — rebuild the site to publish",
       "saveErrorLabel": "Could not save",
       "resetLabel": "Reset to defaults"
+    },
+    "login": {
+      "title": "Admin sign in",
+      "subtitle": "Sign in to manage the theme editor and site settings.",
+      "emailLabel": "Email",
+      "passwordLabel": "Password",
+      "submitLabel": "Sign in",
+      "submittingLabel": "Signing in…",
+      "errorLabel": "Incorrect email or password",
+      "unauthorizedLabel": "This account does not have admin access",
+      "backLabel": "Back to home",
+      "demoHint": "Demo mode: a sample admin account is created automatically when no database is configured — use admin@thungsuk.go.th / admin1234 or set ADMIN_EMAIL / ADMIN_PASSWORD in your .env file.",
+      "signOutLabel": "Sign out",
+      "signedInAs": "Signed in as {email}"
+    }
+  },
+  "auth": {
+    "eyebrow": "Account",
+    "signIn": {
+      "title": "Sign in",
+      "subtitle": "Sign in to your account to manage your profile and access your services."
+    },
+    "signUp": {
+      "title": "Create an account",
+      "subtitle": "Register with your email and a password to get started."
+    },
+    "signOut": {
+      "title": "Signing out",
+      "subtitle": "You are being signed out…"
     }
   },
   "quick": {

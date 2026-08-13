@@ -6,7 +6,7 @@
  * `mock-data.ts` directly.
  */
 
-import { DEFAULT_SITE_CONFIG, SITE_CONFIG } from "./config";
+import { DEFAULT_SITE_CONFIG, SITE_CONFIG, WEB_CONFIG_ID } from "./config";
 import {
   mockArchiveReports,
   mockCorporateContent,
@@ -283,21 +283,21 @@ export async function getEServiceCategoryCounts(): Promise<
 async function queryWebConfigRow(): Promise<WebConfig | undefined> {
   if (!process.env.DATABASE_URL) return undefined;
 
-  const [{ webConfig }, { db }, { eq }] = await Promise.all([
+  const [{ webConfig }, { getDb }, { eq }] = await Promise.all([
     import("@/db/schema/settings"),
     import("@/db"),
     import("drizzle-orm"),
   ]);
+  const db = getDb();
   const rows = await db
     .select()
     .from(webConfig)
-    .where(eq(webConfig.organizationId, SITE_CONFIG.organizationId))
+    .where(eq(webConfig.id, WEB_CONFIG_ID))
     .limit(1);
   const row = rows[0];
   if (!row) return undefined;
 
   return {
-    organizationId: row.organizationId,
     egpId: row.egpId,
     orgType: row.orgType,
     theme: row.theme,
@@ -311,7 +311,6 @@ async function queryWebConfigRow(): Promise<WebConfig | undefined> {
 function demoWebConfig(): WebConfig {
   const theme = readThemeOverride() ?? mockTheme;
   return {
-    organizationId: SITE_CONFIG.organizationId,
     egpId: SITE_CONFIG.egpId,
     orgType: theme.orgType,
     theme,
@@ -372,16 +371,17 @@ export async function publishSiteConfig(siteConfig: SiteConfig): Promise<void> {
   if (!process.env.DATABASE_URL) {
     throw new Error("No DATABASE_URL configured — cannot persist site config");
   }
-  const [{ webConfig }, { db }, { eq }] = await Promise.all([
+  const [{ webConfig }, { getDb }, { eq }] = await Promise.all([
     import("@/db/schema/settings"),
     import("@/db"),
     import("drizzle-orm"),
   ]);
+  const db = getDb();
   const updated = await db
     .update(webConfig)
     .set({ siteConfig })
-    .where(eq(webConfig.organizationId, SITE_CONFIG.organizationId))
-    .returning({ organizationId: webConfig.organizationId });
+    .where(eq(webConfig.id, WEB_CONFIG_ID))
+    .returning({ id: webConfig.id });
   if (updated.length === 0) {
     throw new Error("webconfig row not found — run `npm run db:seed` first");
   }
@@ -435,15 +435,16 @@ export async function publishTheme(theme: ThemeConfig): Promise<number> {
     return version;
   }
 
-  const [{ webConfig }, { db }, { sql }] = await Promise.all([
+  const [{ webConfig }, { getDb }, { sql }] = await Promise.all([
     import("@/db/schema/settings"),
     import("@/db"),
     import("drizzle-orm"),
   ]);
+  const db = getDb();
   await db
     .insert(webConfig)
     .values({
-      organizationId: SITE_CONFIG.organizationId,
+      id: WEB_CONFIG_ID,
       egpId: SITE_CONFIG.egpId,
       orgType: next.orgType,
       theme: next,
@@ -451,7 +452,7 @@ export async function publishTheme(theme: ThemeConfig): Promise<number> {
       publishedAt: new Date(),
     })
     .onConflictDoUpdate({
-      target: webConfig.organizationId,
+      target: webConfig.id,
       set: {
         egpId: sql`excluded.egp_id`,
         orgType: sql`excluded.org_type`,

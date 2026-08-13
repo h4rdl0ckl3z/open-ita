@@ -60,6 +60,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --font-heading: var(--font-sans);
+  --font-sans: var(--font-sans);
 }
 
 /*
@@ -84,72 +86,72 @@
   color-scheme: light;
 
   /* Base */
-  --background: oklch(0.988 0.004 90);
-  --foreground: oklch(0.25 0.05 258);
 
   /* Card */
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.25 0.05 258);
+  --card-foreground: oklch(0.145 0 0);
 
   /* Popover */
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.25 0.05 258);
+  --popover-foreground: oklch(0.145 0 0);
 
   /* Primary */
-  --primary: oklch(0.46 0.15 262);
-  --primary-foreground: oklch(0.985 0.002 90);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
 
   /* Secondary */
-  --secondary: oklch(0.952 0.02 262);
-  --secondary-foreground: oklch(0.34 0.09 262);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
 
   /* Muted */
-  --muted: oklch(0.961 0.008 90);
+  --muted: oklch(0.97 0 0);
 
   /*
    * Dark enough to maintain readable contrast
    * on the warm paper background.
    */
-  --muted-foreground: oklch(0.47 0.035 258);
+  --muted-foreground: oklch(0.556 0 0);
 
   /* Accent */
-  --accent: oklch(0.957 0.03 90);
-  --accent-foreground: oklch(0.42 0.09 84);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
 
   /* Destructive */
   --destructive: oklch(0.577 0.245 27.325);
 
   /* Borders */
-  --border: oklch(0.915 0.012 262);
-  --input: oklch(0.915 0.012 262);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
 
   /* Focus */
-  --ring: oklch(0.46 0.15 262 / 40%);
+  --ring: oklch(0.708 0 0);
 
   /* Charts */
-  --chart-1: oklch(0.46 0.15 262);
-  --chart-2: oklch(0.77 0.13 84);
-  --chart-3: oklch(0.7 0.08 180);
-  --chart-4: oklch(0.66 0.1 310);
-  --chart-5: oklch(0.55 0.12 25);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
 
   /* Radius */
-  --radius: 0.75rem;
+  --radius: 0.625rem;
 
   /* Sidebar */
-  --sidebar: oklch(0.985 0.004 90);
-  --sidebar-foreground: oklch(0.25 0.05 258);
-  --sidebar-primary: oklch(0.46 0.15 262);
-  --sidebar-primary-foreground: oklch(0.985 0.002 90);
-  --sidebar-accent: oklch(0.957 0.03 90);
-  --sidebar-accent-foreground: oklch(0.42 0.09 84);
-  --sidebar-border: oklch(0.915 0.012 262);
-  --sidebar-ring: oklch(0.46 0.15 262 / 40%);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
 
   /* Civic accents */
   --gold: oklch(0.77 0.13 84);
   --gold-foreground: oklch(0.34 0.08 84);
   --navy: oklch(0.24 0.055 258);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
 }
 
 /* ==========================================================================
@@ -165,7 +167,7 @@
    * Keep background very dark but not pure black.
    * This makes cards and surfaces easier to distinguish.
    */
-  --background: oklch(0.155 0.028 258);
+  --background: oklch(0.145 0 0);
 
   /*
    * Main text
@@ -173,21 +175,21 @@
    * Previous value was too close to muted text.
    * This is intentionally bright.
    */
-  --foreground: oklch(0.97 0.004 90);
+  --foreground: oklch(0.985 0 0);
 
   /* -----------------------------------------------------------------------
      Card
      ----------------------------------------------------------------------- */
 
-  --card: oklch(0.215 0.038 258);
-  --card-foreground: oklch(0.97 0.004 90);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
 
   /* -----------------------------------------------------------------------
      Popover
      ----------------------------------------------------------------------- */
 
-  --popover: oklch(0.225 0.04 258);
-  --popover-foreground: oklch(0.97 0.004 90);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
 
   /* -----------------------------------------------------------------------
      Primary
@@ -196,15 +198,15 @@
   /*
    * Brighter blue for dark backgrounds.
    */
-  --primary: oklch(0.7 0.14 262);
-  --primary-foreground: oklch(0.13 0.025 258);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
 
   /* -----------------------------------------------------------------------
      Secondary
      ----------------------------------------------------------------------- */
 
-  --secondary: oklch(0.29 0.045 258);
-  --secondary-foreground: oklch(0.94 0.008 90);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
 
   /* -----------------------------------------------------------------------
      Muted
@@ -213,7 +215,7 @@
   /*
    * Surface is clearly separated from background.
    */
-  --muted: oklch(0.275 0.042 258);
+  --muted: oklch(0.269 0 0);
 
   /*
    * IMPORTANT:
@@ -225,20 +227,20 @@
    * New:
    * noticeably brighter and less blue-gray.
    */
-  --muted-foreground: oklch(0.85 0.014 258);
+  --muted-foreground: oklch(0.708 0 0);
 
   /* -----------------------------------------------------------------------
      Accent
      ----------------------------------------------------------------------- */
 
-  --accent: oklch(0.32 0.055 84);
-  --accent-foreground: oklch(0.94 0.06 84);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
 
   /* -----------------------------------------------------------------------
      Destructive
      ----------------------------------------------------------------------- */
 
-  --destructive: oklch(0.68 0.19 22);
+  --destructive: oklch(0.704 0.191 22.216);
 
   /* -----------------------------------------------------------------------
      Border / Input
@@ -249,40 +251,40 @@
    *
    * 10% white was too subtle against dark cards.
    */
-  --border: oklch(1 0 0 / 15%);
-  --input: oklch(1 0 0 / 18%);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
 
   /* -----------------------------------------------------------------------
      Focus
      ----------------------------------------------------------------------- */
 
-  --ring: oklch(0.7 0.14 262 / 60%);
+  --ring: oklch(0.556 0 0);
 
   /* -----------------------------------------------------------------------
      Charts
      ----------------------------------------------------------------------- */
 
-  --chart-1: oklch(0.7 0.14 262);
-  --chart-2: oklch(0.8 0.13 84);
-  --chart-3: oklch(0.75 0.08 180);
-  --chart-4: oklch(0.72 0.1 310);
-  --chart-5: oklch(0.65 0.12 25);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
 
   /* -----------------------------------------------------------------------
      Sidebar
      ----------------------------------------------------------------------- */
 
-  --sidebar: oklch(0.18 0.032 258);
-  --sidebar-foreground: oklch(0.97 0.004 90);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
 
-  --sidebar-primary: oklch(0.7 0.14 262);
-  --sidebar-primary-foreground: oklch(0.13 0.025 258);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
 
-  --sidebar-accent: oklch(0.32 0.055 84);
-  --sidebar-accent-foreground: oklch(0.94 0.06 84);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
 
-  --sidebar-border: oklch(1 0 0 / 15%);
-  --sidebar-ring: oklch(0.7 0.14 262 / 60%);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
 
   /* -----------------------------------------------------------------------
      Civic accents

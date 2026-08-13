@@ -3,6 +3,8 @@
 import webpush from "web-push";
 
 import { defaultLocale } from "@/i18n/config";
+import { auth } from "@/lib/auth";
+import { getAdminSession } from "@/lib/auth-guard";
 import { SITE_CONFIG } from "@/lib/config";
 import { publishSiteConfig, publishTheme } from "@/lib/data-service";
 import { validateTheme } from "@/lib/theme-engine";
@@ -64,6 +66,36 @@ export async function unsubscribeUser(
 }
 
 /**
+ * Demo-mode admin bootstrap. Without a `DATABASE_URL` auth runs on the
+ * in-memory adapter, so the seeded admin account does not exist — create it
+ * on demand (idempotent) so the login page works in the demo. With a
+ * database, the account comes from `npm run db:seed` instead.
+ */
+export async function ensureDemoAdmin(): Promise<{
+  ok: boolean;
+  error?: string;
+}> {
+  if (process.env.DATABASE_URL) {
+    return { ok: true }; // seeded via npm run db:seed
+  }
+  if (!SITE_CONFIG.isDemoMode) {
+    return { ok: false, error: "Admin bootstrap is only available in demo mode" };
+  }
+  const email = process.env.ADMIN_EMAIL ?? "admin@thungsuk.go.th";
+  const password = process.env.ADMIN_PASSWORD ?? "admin1234";
+  try {
+    await auth.api.signUpEmail({
+      body: { email, password, name: "Site Admin" },
+      asResponse: true,
+    });
+  } catch {
+    // Already exists (or email/password config issue) — the login form will
+    // surface the real error at submit time.
+  }
+  return { ok: true };
+}
+
+/**
  * Publish a Theme Engine configuration (editor "Save").
  *
  * Persists via the data layer (`publishTheme`): with `DATABASE_URL` the org's
@@ -81,6 +113,11 @@ export async function saveTheme(input: {
   theme: ThemeConfig;
   force?: boolean;
 }): Promise<{ ok: boolean; version?: number; errors?: string[] }> {
+  // Admin-only: requires a signed-in user with role `admin` (see auth-guard).
+  const session = await getAdminSession();
+  if (!session) {
+    return { ok: false, errors: ["Unauthorized — sign in as an admin first"] };
+  }
   if (!SITE_CONFIG.isDemoMode) {
     return { ok: false, errors: ["Theme editor is only available in demo mode"] };
   }
@@ -114,6 +151,11 @@ export async function saveTheme(input: {
 export async function saveSiteConfig(input: {
   siteConfig: SiteConfig;
 }): Promise<{ ok: boolean; errors?: string[] }> {
+  // Admin-only: requires a signed-in user with role `admin` (see auth-guard).
+  const session = await getAdminSession();
+  if (!session) {
+    return { ok: false, errors: ["Unauthorized — sign in as an admin first"] };
+  }
   const { siteConfig } = input;
   if (
     !siteConfig ||
@@ -156,9 +198,17 @@ export async function sendNotification(input: {
   total: number;
   error?: string;
 }> {
-  // Safety net: this action is intentionally unauthenticated for the demo
-  // (any visitor can broadcast). Refuse to run outside demo mode until it is
-  // gated behind an admin-only endpoint (planned Better Auth integration).
+  // Admin-only: requires a signed-in user with role `admin` (see auth-guard).
+  const session = await getAdminSession();
+  if (!session) {
+    return {
+      success: false,
+      sent: 0,
+      total: subscriptions.size,
+      error: "Unauthorized — sign in as an admin first",
+    };
+  }
+  // Refuse to run outside demo mode until a dedicated admin endpoint exists.
   if (!SITE_CONFIG.isDemoMode) {
     return {
       success: false,

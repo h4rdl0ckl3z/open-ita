@@ -22,6 +22,7 @@ import { fontVariableClasses, geistMono } from "@/lib/fonts";
 import { orgJsonLd } from "@/lib/seo";
 import { themeInitScript } from "@/lib/theme";
 import { tokensToCss } from "@/lib/theme-engine";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 export async function generateStaticParams() {
   return [{ lang: "th" }, { lang: "en" }];
@@ -142,7 +143,9 @@ export default async function RootLayout({
           lang={currentLang}
           indicatorCount={indicatorsTotal}
         />
-        <main id="main" className="flex-1">{children}</main>
+        <main id="main" className="flex-1">
+          <TooltipProvider>{children}</TooltipProvider>
+        </main>
         <Footer dict={dict} lang={currentLang} />
         {/* Mobile-only bottom navigation (hidden at lg+) */}
         <BottomNav

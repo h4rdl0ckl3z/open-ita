@@ -1,12 +1,14 @@
 import { adminClient, usernameClient } from "better-auth/client/plugins";
-import { createAuthClient } from "better-auth/react"
-export const authClient = createAuthClient({
-    /** The base URL of the server (optional if you're using the same domain) */
-    baseURL: "http://localhost:3000",
-    plugins: [
-        usernameClient(),
-        adminClient()
-    ]
-})
+import { createAuthClient } from "better-auth/react";
 
-export const { signIn, signUp, useSession } = createAuthClient()
+/**
+ * Better Auth client (browser). Single instance — signIn/signUp/signOut and
+ * useSession are destructured FROM this client so they share the same
+ * plugins (username + admin) and configuration. baseURL is omitted so it
+ * resolves to the current origin (same domain as the /api/auth handler).
+ */
+export const authClient = createAuthClient({
+  plugins: [usernameClient(), adminClient()],
+});
+
+export const { signIn, signUp, signOut, useSession } = authClient;

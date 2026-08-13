@@ -3,6 +3,8 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
 
+import { auth } from "@/lib/auth";
+
 export const runtime = "nodejs";
 
 /**
@@ -17,8 +19,10 @@ export const runtime = "nodejs";
  * enumerates public assets at startup — a file added later wouldn't be
  * served until restart, so the GET `/api/covers/[name]` route streams them.
  *
- * ⚠️ Demo-only: unauthenticated by design, like `sendNotification` in
- * `src/app/actions.ts`. Gate this behind admin auth before deploying.
+ * Admin-only: the POST handler verifies a Better Auth session with role
+ * `admin` (see src/lib/auth-guard.ts) before accepting uploads — the same
+ * policy as saveTheme/saveSiteConfig/sendNotification. GET /api/covers/[name]
+ * (serving stored files) stays public.
  */
 const MAX_BYTES = 8 * 1024 * 1024;
 const COVER_WIDTH = 1200;
@@ -37,7 +41,16 @@ function sanitizeSlug(input: string): string {
 }
 
 export async function POST(request: Request) {
+  // Admin-only upload endpoint. Rejects anonymous visitors and non-admin
+  // users before touching the form body (mirrors getAdminSession).
   try {
+    const session = await auth.api.getSession({ headers: request.headers });
+    if (!session?.user || session.user.role !== "admin") {
+      return NextResponse.json(
+        { ok: false, error: "unauthorized" },
+        { status: 401 },
+      );
+    }
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof File)) {

@@ -381,6 +381,35 @@ export interface Dictionary {
       saveErrorLabel: string;
       resetLabel: string;
     };
+    login: {
+      title: string;
+      subtitle: string;
+      emailLabel: string;
+      passwordLabel: string;
+      submitLabel: string;
+      submittingLabel: string;
+      errorLabel: string;
+      unauthorizedLabel: string;
+      backLabel: string;
+      demoHint: string;
+      signOutLabel: string;
+      signedInAs: string;
+    };
+  };
+  auth: {
+    eyebrow: string;
+    signIn: {
+      title: string;
+      subtitle: string;
+    };
+    signUp: {
+      title: string;
+      subtitle: string;
+    };
+    signOut: {
+      title: string;
+      subtitle: string;
+    };
   };
   quick: {
     eyebrow: string;

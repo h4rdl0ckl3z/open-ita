@@ -5,9 +5,13 @@
  * The admin-editable content (identity, contact, social, links, map) lives in
  * `DEFAULT_SITE_CONFIG` — the typed baseline stored in the webconfig
  * `site_config` JSONB column. `SITE_CONFIG` spreads it and adds the
- * non-editable identity/env fields (`organizationId`, `egpId`,
- * `isDemoMode`), so existing `SITE_CONFIG.…` consumers keep working while
- * `getSiteConfig()` in data-service.ts can serve DB overrides.
+ * non-editable identity/env fields (`egpId`, `isDemoMode`), so existing
+ * `SITE_CONFIG.…` consumers keep working while `getSiteConfig()` in
+ * data-service.ts can serve DB overrides.
+ *
+ * Single-org by design (Community Edition — no multi-tenancy): there is no
+ * org key anywhere; the `web_config` table is a single fixed row identified
+ * by `WEB_CONFIG_ID` (see `src/db/schema/settings.ts`).
  */
 
 import type { SiteConfig } from "@/types/open-ita";
@@ -65,10 +69,11 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     "https://www.openstreetmap.org/export/embed.html?bbox=100.57%2C13.58%2C100.63%2C13.62&layer=mapnik&marker=13.599%2C100.597",
 };
 
+/** Fixed primary key of the single `web_config` row (single-org — no org key). */
+export const WEB_CONFIG_ID = "default";
+
 export const SITE_CONFIG = {
   ...DEFAULT_SITE_CONFIG,
-  /** Single-org identity key — matches `ThemeConfig.organizationId` and the webconfig PK (`src/db/schema/settings.ts`). */
-  organizationId: "gov-tsao-thungsuk",
   /** Agency identifier in the national e-GP procurement system (webconfig `egp_id`). */
   egpId: "tsao-thungsuk",
   /** When true, the data-service layer serves the bundled mock dataset. */

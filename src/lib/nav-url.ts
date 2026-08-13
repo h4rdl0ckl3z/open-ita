@@ -67,3 +67,19 @@ export function policyUrl(
 ): string {
   return siteUrl(`/${page}`, lang);
 }
+
+/** Account/auth pages (Better Auth UI views), e.g. /auth/sign-in. */
+export function authUrl(
+  lang: Locale,
+  view:
+    | "redirect"
+    | "sign-in"
+    | "sign-up"
+    | "sign-out"
+    | "forgot-password"
+    | "reset-password"
+    | "reset-link-sent"
+    | "verify-email",
+): string {
+  return siteUrl(`/auth/${view}`, lang);
+}

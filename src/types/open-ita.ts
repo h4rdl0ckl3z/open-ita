@@ -220,7 +220,6 @@ export interface ThemePalette {
 }
 
 export interface ThemeConfig {
-  organizationId: string; // matches the org identity (single-org in Phase 1)
   orgType: OrgType;
   /** Bump on breaking token changes (migrations / caching). */
   version: number;
@@ -256,10 +255,10 @@ export interface ThemePreset {
  * Persisted, admin-editable site configuration ("site config") — the
  * `site_config` JSONB column of the webconfig row (see
  * `src/db/schema/settings.ts`). Mirrors the content keys of `SITE_CONFIG` in
- * `src/lib/config.ts` (minus the non-editable identity/env fields
- * `organizationId`, `egpId` and `isDemoMode`, which stay table columns / env
- * flags). Consumed through `getSiteConfig()` in data-service.ts, which merges
- * DB overrides over the `DEFAULT_SITE_CONFIG` baseline.
+ * `src/lib/config.ts` (minus the non-editable identity/env fields `egpId`
+ * and `isDemoMode`, which stay table columns / env flags). Consumed through
+ * `getSiteConfig()` in data-service.ts, which merges DB overrides over the
+ * `DEFAULT_SITE_CONFIG` baseline.
  */
 export interface SiteConfig {
   name: string;
@@ -288,15 +287,14 @@ export interface SiteConfig {
 }
 
 /**
- * Site-wide web configuration ("webconfig") — the persisted settings row for
- * an organization, materialized by `src/db/schema/settings.ts` (one row per
- * `organizationId`). `theme` and `siteConfig` are stored as JSONB columns
- * typed with `ThemeConfig` / `SiteConfig`, so this interface mirrors the
- * table's config columns and maps 1:1 to a row via Drizzle's `$type<…>()`.
+ * Site-wide web configuration ("webconfig") — the persisted settings row,
+ * materialized by `src/db/schema/settings.ts` (a single fixed row; the
+ * Community Edition is single-org — no org key). `theme` and `siteConfig`
+ * are stored as JSONB columns typed with `ThemeConfig` / `SiteConfig`, so
+ * this interface mirrors the table's config columns and maps 1:1 to a row
+ * via Drizzle's `$type<…>()`.
  */
 export interface WebConfig {
-  /** Matches `ThemeConfig.organizationId` / `SITE_CONFIG.organizationId`. */
-  organizationId: string;
   /** Agency identifier in the national e-GP procurement system. */
   egpId: string;
   orgType: OrgType;

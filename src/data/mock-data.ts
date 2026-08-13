@@ -4,7 +4,6 @@
  * Always go through `src/lib/data-service.ts`.
  */
 
-import { SITE_CONFIG } from "@/lib/config";
 import type {
   ArchiveReport,
   CorporateContent,
@@ -1420,8 +1419,6 @@ export const mockEServices: EService[] = [
  * `src/app/[lang]/page.tsx`. Swap `tokens`/`layout` to restyle the whole site.
  */
 export const mockTheme: ThemeConfig = {
-  /** Single source of org identity — SITE_CONFIG (matches the webconfig row). */
-  organizationId: SITE_CONFIG.organizationId,
   orgType: "government",
   version: 1,
   tokens: {

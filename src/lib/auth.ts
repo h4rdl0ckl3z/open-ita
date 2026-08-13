@@ -1,23 +1,44 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { db } from "@/db"; // your drizzle instance
+import { memoryAdapter } from "better-auth/adapters/memory";
 import { admin, username } from "better-auth/plugins";
 
+import { getDb } from "@/db";
+import { accounts, sessions, users, verifications } from "@/db/schema/auth-schema";
+
+/**
+ * Better Auth server instance — the /api/auth/* catch-all handler and the
+ * admin guard (src/lib/auth-guard.ts) both go through this.
+ *
+ * Storage: with `DATABASE_URL` the Postgres tables in src/db/schema/
+ * (users/accounts/sessions/verifications, seeded by `npm run db:seed`);
+ * without one — i.e. demo mode / the static build — it falls back to the
+ * in-memory adapter, so login works without a database (state is lost on
+ * restart; `ensureDemoAdmin` re-creates the demo admin on demand).
+ */
 export const auth = betterAuth({
-    database: drizzleAdapter(db, {
-        provider: "pg", // or "mysql", "sqlite"
+  database: process.env.DATABASE_URL
+    ? drizzleAdapter(getDb(), {
+        provider: "pg",
         usePlural: true,
-    }),
-    advanced: {
-        database: {
-            generateId: "uuid"
-        }
+        // Drizzle 0.45's new `drizzle({ client })` API doesn't carry the
+        // schema on the instance — pass the auth tables explicitly so the
+        // adapter can resolve the "users"/"sessions"/"accounts"/"verifications"
+        // models (plural keys match `usePlural: true`).
+        schema: { users, sessions, accounts, verifications },
+      })
+    : memoryAdapter({}),
+  /** Signing secret — required in production; dev auto-generates per process. */
+  secret: process.env.BETTER_AUTH_SECRET,
+  /** Canonical base URL (used for redirects/links); inferred from the request when unset. */
+  baseURL: process.env.BETTER_AUTH_URL,
+  advanced: {
+    database: {
+      generateId: "uuid",
     },
-    emailAndPassword: {
-        enabled: true
-    },
-    plugins: [
-        username(),
-        admin()
-    ]
+  },
+  emailAndPassword: {
+    enabled: true,
+  },
+  plugins: [username(), admin()],
 });

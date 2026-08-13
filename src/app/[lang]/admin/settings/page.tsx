@@ -17,8 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Site settings editor (admin tooling) — mirror of the theme editor.
- * Intentionally NOT linked from the public nav / sitemap (admin route, no
- * auth yet). Saving goes through `saveSiteConfig` → `publishSiteConfig` onto
+ * Intentionally NOT linked from the public nav / sitemap; the admin layout
+ * guard (src/app/[lang]/admin/layout.tsx) requires a signed-in admin session.
+ * Saving goes through `saveSiteConfig` → `publishSiteConfig` onto
  * the webconfig `site_config` JSONB; the public site is SSG, so changes
  * apply on the next build.
  */

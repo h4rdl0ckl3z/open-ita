@@ -1,12 +1,10 @@
 /**
  * OpenITA — Web configuration ("webconfig") schema.
  *
- * One row per organization. The `organization_id` primary key matches
- * `ThemeConfig.organizationId` (and `SITE_CONFIG.organizationId`), so the
- * theme engine's `WHERE organization_id = $1` read (THEME_ENGINE.md §10)
- * lands directly on this table. Multi-tenancy is out of scope for the
- * Community Edition (§11) — the org key stays because it costs nothing and
- * keeps a future multi-org edition a clean fork.
+ * Single fixed row (single-org — the Community Edition has no multi-tenancy
+ * and no org key). The `id` primary key is a constant (`WEB_CONFIG_ID` in
+ * `src/lib/config.ts`), so the theme engine's read/write (THEME_ENGINE.md
+ * §10) always targets that one row.
  *
  * The domain shape lives in `src/types/open-ita.ts` (`WebConfig`,
  * `ThemeConfig`, `SiteConfig`, `OrgType`) — the JSONB columns are typed with
@@ -29,8 +27,8 @@ import type { OrgType, SiteConfig, ThemeConfig } from "@/types/open-ita";
 export const webConfig = pgTable(
   "web_config",
   {
-    /** Matches `ThemeConfig.organizationId` / `SITE_CONFIG.organizationId`. */
-    organizationId: text("organization_id").primaryKey(),
+    /** Fixed single-row key — matches `WEB_CONFIG_ID` in `src/lib/config.ts`. */
+    id: text("id").primaryKey().default("default"),
     /**
      * Agency identifier in the national e-GP (electronic Government
      * Procurement) system — the /e-gp hub integration key for this org.
