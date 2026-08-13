@@ -41,8 +41,11 @@ import type {
 const IS_DEMO_MODE = SITE_CONFIG.isDemoMode;
 
 export async function getDocuments(): Promise<ItaDocument[]> {
+  if (process.env.DATABASE_URL) {
+    const rows = await queryDocuments();
+    if (rows.length > 0) return rows;
+  }
   if (IS_DEMO_MODE) return mockDocuments;
-  // TODO: replace with a real query (database / API) when available.
   return [];
 }
 
@@ -73,6 +76,10 @@ export async function getRecentDocuments(limit = 5): Promise<ItaDocument[]> {
 }
 
 export async function getNews(): Promise<NewsItem[]> {
+  if (process.env.DATABASE_URL) {
+    const rows = await queryNews();
+    if (rows.length > 0) return rows;
+  }
   if (IS_DEMO_MODE) return mockNews;
   return [];
 }
@@ -98,14 +105,17 @@ export async function getGalleryAlbums(): Promise<NewsItem[]> {
 export async function getProcurementNotices(
   limit?: number,
 ): Promise<ProcurementNotice[]> {
-  if (IS_DEMO_MODE) {
-    const sorted = [...mockProcurementNotices].sort((a, b) =>
-      b.publishDate.localeCompare(a.publishDate),
-    );
-    return limit ? sorted.slice(0, limit) : sorted;
+  let notices: ProcurementNotice[];
+  if (process.env.DATABASE_URL) {
+    notices = await queryProcurementNotices();
+    if (notices.length === 0 && IS_DEMO_MODE) notices = mockProcurementNotices;
+  } else {
+    notices = IS_DEMO_MODE ? mockProcurementNotices : [];
   }
-  // TODO: replace with a real query (database / API) when available.
-  return [];
+  const sorted = [...notices].sort((a, b) =>
+    b.publishDate.localeCompare(a.publishDate),
+  );
+  return limit ? sorted.slice(0, limit) : sorted;
 }
 
 /** Single procurement notice for the /e-gp/[id] detail page. */
@@ -214,11 +224,33 @@ export async function getRelatedDocumentsForNews(
 }
 
 export async function getIndicators(): Promise<ItaIndicator[]> {
+  if (process.env.DATABASE_URL) {
+    const rows = await queryIndicators();
+    if (rows.length > 0) return rows;
+  }
   if (IS_DEMO_MODE) return mockIndicators;
   return [];
 }
 
 export async function getOrgStats(): Promise<OrgStats> {
+  if (process.env.DATABASE_URL) {
+    const [documents, indicators, reports] = await Promise.all([
+      queryDocuments(),
+      queryIndicators(),
+      queryArchiveReports(),
+    ]);
+    if (documents.length > 0 || indicators.length > 0) {
+      return {
+        indicatorsTotal: indicators.length,
+        documentsTotal: documents.length,
+        // Display-only cumulative counter — no persisted column; keep the
+        // mock constant as the baseline.
+        downloadsTotal: mockStats.downloadsTotal,
+        // Newest report's score drives the band (matches the mock invariant).
+        transparencyScore: reports[0]?.score ?? mockStats.transparencyScore,
+      };
+    }
+  }
   if (IS_DEMO_MODE) return mockStats;
   return { indicatorsTotal: 0, documentsTotal: 0, downloadsTotal: 0, transparencyScore: 0 };
 }
@@ -235,11 +267,19 @@ export async function getCategoryCounts(): Promise<Record<ItaCategory, number>> 
 }
 
 export async function getArchiveReports(): Promise<ArchiveReport[]> {
+  if (process.env.DATABASE_URL) {
+    const rows = await queryArchiveReports();
+    if (rows.length > 0) return rows;
+  }
   if (IS_DEMO_MODE) return mockArchiveReports;
   return [];
 }
 
 export async function getEServices(): Promise<EService[]> {
+  if (process.env.DATABASE_URL) {
+    const rows = await queryEServices();
+    if (rows.length > 0) return rows;
+  }
   if (IS_DEMO_MODE) return mockEServices;
   return [];
 }
@@ -305,6 +345,175 @@ async function queryWebConfigRow(): Promise<WebConfig | undefined> {
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
     siteConfig: row.siteConfig,
   };
+}
+
+/* ==========================================================================
+   Content-entity DB queries (production path)
+   --------------------------------------------------------------------------
+   Lazy DB queries for the content tables in `src/db/schema/content.ts`
+   (`ita_documents`, `ita_indicators`, `news_items`, `procurement_notices`,
+   `archive_reports`, `e_services`, `corporate_content`). Each is guarded by
+   `DATABASE_URL` at the call site and maps rows back onto the domain types
+   field-for-field (JSONB columns are `$type<…>()`'d, so a row already has
+   the LocalizedText / array shapes; the `date` columns return `YYYY-MM-DD`
+   strings and `numeric` scores come back as numbers). The accessors below
+   are DB-first: when the table holds rows they win, otherwise the demo mock
+   dataset is the fallback (empty DB → mock in demo mode / empty otherwise).
+   ========================================================================== */
+
+async function queryDocuments(): Promise<ItaDocument[]> {
+  const [{ itaDocuments }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(itaDocuments)
+    .orderBy(asc(itaDocuments.itaCode));
+  return rows.map((row) => ({
+    id: row.id,
+    itaCode: row.itaCode,
+    title: row.title,
+    category: row.category,
+    fileUrl: row.fileUrl,
+    fileSize: row.fileSize,
+    publishDate: row.publishDate,
+    downloadCount: row.downloadCount,
+  }));
+}
+
+async function queryIndicators(): Promise<ItaIndicator[]> {
+  const [{ itaIndicators }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(itaIndicators)
+    .orderBy(asc(itaIndicators.code));
+  return rows.map((row) => ({
+    code: row.code,
+    title: row.title,
+    group: row.group,
+    status: row.status,
+    score: row.score,
+  }));
+}
+
+async function queryNews(): Promise<NewsItem[]> {
+  const [{ newsItems }, { getDb }, { desc }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(newsItems)
+    .orderBy(desc(newsItems.publishDate));
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    excerpt: row.excerpt,
+    body: row.body,
+    category: row.category,
+    publishDate: row.publishDate,
+    fileUrl: row.fileUrl ?? undefined,
+    fileSize: row.fileSize ?? undefined,
+    media: row.media ?? undefined,
+    jobMeta: row.jobMeta ?? undefined,
+  }));
+}
+
+async function queryProcurementNotices(): Promise<ProcurementNotice[]> {
+  const [{ procurementNotices }, { getDb }, { desc }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(procurementNotices)
+    .orderBy(desc(procurementNotices.publishDate));
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    refNo: row.refNo,
+    method: row.method,
+    department: row.department,
+    budget: row.budget,
+    description: row.description,
+    publishDate: row.publishDate,
+    deadline: row.deadline ?? undefined,
+    fileUrl: row.fileUrl,
+    fileSize: row.fileSize,
+  }));
+}
+
+async function queryArchiveReports(): Promise<ArchiveReport[]> {
+  const [{ archiveReports }, { getDb }, { desc }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(archiveReports)
+    .orderBy(desc(archiveReports.fiscalYear));
+  return rows.map((row) => ({
+    id: row.id,
+    fiscalYear: row.fiscalYear,
+    title: row.title,
+    fileUrl: row.fileUrl,
+    fileSize: row.fileSize,
+    publishDate: row.publishDate,
+    score: row.score,
+  }));
+}
+
+async function queryEServices(): Promise<EService[]> {
+  const [{ eServices }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(eServices)
+    .orderBy(asc(eServices.id));
+  return rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    shortDesc: row.shortDesc,
+    description: row.description,
+    category: row.category,
+    status: row.status,
+    audience: row.audience,
+    fees: row.fees,
+    processingTime: row.processingTime,
+    prerequisites: row.prerequisites,
+    steps: row.steps,
+    documents: row.documents,
+    thaId: row.thaId,
+  }));
+}
+
+async function queryCorporateContent(): Promise<CorporateContent | undefined> {
+  const [{ corporateContent }, { getDb }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+  ]);
+  const db = getDb();
+  const rows = await db.select().from(corporateContent).limit(1);
+  return rows[0]?.content;
 }
 
 /** Demo-mode webconfig derived from the editor-saved override file (fallback) or `mockTheme`. */
@@ -477,7 +686,10 @@ export async function getThemePresets(): Promise<ThemePreset[]> {
  * an empty result degrades gracefully in production before the query lands.
  */
 export async function getCorporateContent(): Promise<CorporateContent> {
+  if (process.env.DATABASE_URL) {
+    const content = await queryCorporateContent();
+    if (content) return content;
+  }
   if (IS_DEMO_MODE) return mockCorporateContent;
-  // TODO: replace with a real query (database / API) when available.
   return { features: [], testimonials: [], pricing: [] };
 }

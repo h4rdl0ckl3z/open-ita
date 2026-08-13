@@ -30,6 +30,7 @@ npm run start    # Serve the production build
 npm run lint     # ESLint
 npm run types    # Regenerate src/i18n/dictionaries/index.ts from en.json (run after editing dictionaries)
 npm run icons    # Regenerate the PWA icon set in public/icons/ (scripts/generate-pwa-icons.mjs)
+npm run diagrams # Render the DATA_SCHEMA.md ER diagrams (docs/diagrams/*.mmd → SVG+PNG via mermaid-cli + installed Chrome; scripts/render-diagrams.mjs)
 npm run validate:data  # Validate src/data/mock-data.ts against mock-data.schema.json + DATA_SCHEMA.md invariants (O1–O41 coverage, stats, placeholder PDFs; scripts/validate-mock-data.mjs)
 npm run screenshots  # Capture key pages as PNGs (desktop + mobile) via installed Chrome/Edge — needs a running server: `npm run build && npm run start` first; BASE_URL=/LOCALE=/PW_CHANNEL= env vars override host, locale and browser channel
 node scripts/verify-pwa.mjs   # End-to-end PWA/Web Push verification (needs `npm run build` + `npm run start`)

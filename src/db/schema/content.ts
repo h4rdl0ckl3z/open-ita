@@ -1,0 +1,305 @@
+/**
+ * OpenITA — Content schema.
+ *
+ * Production tables for the domain content entities defined in
+ * `src/types/open-ita.ts` (ItaDocument, ItaIndicator, NewsItem,
+ * ProcurementNotice, ArchiveReport, EService, CorporateContent). They map the
+ * domain types 1:1 and follow the conventions of `settings.ts`:
+ *
+ * - localized / structured fields are **JSONB** columns typed with
+ *   `$type<…>()`, so a row maps to the domain types and the documents can
+ *   evolve without migrations;
+ * - enums (`category`, `group`, `status`, …) are **text columns with inline
+ *   CHECK constraints** (not PG enum types), so adding a value is a plain
+ *   column-constraint change;
+ * - every table carries the standard `created_at` / `updated_at` audit
+ *   columns;
+ * - single-org — **no org key** (see THEME_ENGINE.md §11).
+ *
+ * Today the data service serves these entities from the mock dataset
+ * (`src/data/mock-data.ts`) behind `SITE_CONFIG.isDemoMode`; these tables are
+ * the production target for `getDocuments()` / `getIndicators()` /
+ * `getNews()` / `getProcurementNotices()` / `getArchiveReports()` /
+ * `getEServices()` / `getCorporateContent()`. There are intentionally **no
+ * foreign keys** — the cross-links (O-code pairing, news ↔ document category
+ * map) are conceptual and implemented in `src/lib/data-service.ts` (see the
+ * ER diagram: `docs/diagrams/er-content.mmd`, DATA_SCHEMA.md §9).
+ */
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+import type {
+  CorporateContent,
+  EServiceCategory,
+  EServiceStatus,
+  EServiceStep,
+  ItaCategory,
+  ItaGroup,
+  ItaStatus,
+  LocalizedText,
+  NewsItem,
+} from "@/types/open-ita";
+
+/**
+ * ITA documents — one row per disclosed O-code (O1–O41). `ita_code` is
+ * unique, mirroring the invariant that `mockDocuments` covers every code
+ * exactly once.
+ */
+export const itaDocuments = pgTable(
+  "ita_documents",
+  {
+    /** Stable record id, e.g. "doc-01". */
+    id: text("id").primaryKey(),
+    /** NACC indicator code, e.g. "O1", "O14", "O36" — one row per code. */
+    itaCode: text("ita_code").notNull().unique(),
+    title: jsonb("title").$type<LocalizedText>().notNull(),
+    category: text("category", {
+      enum: ["policy", "procurement", "hr", "budget"],
+    })
+      .$type<ItaCategory>()
+      .notNull(),
+    /** Path to the disclosed PDF under public/downloads/ in demo mode. */
+    fileUrl: text("file_url").notNull(),
+    /** Human-readable size, e.g. "1.2 MB". */
+    fileSize: text("file_size").notNull(),
+    /** ISO date, YYYY-MM-DD. */
+    publishDate: date("publish_date").notNull(),
+    downloadCount: integer("download_count").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("ita_documents_category_idx").on(table.category),
+  ],
+);
+
+/**
+ * ITA dashboard indicators — one row per code (O1–O41), same O-coverage as
+ * `ita_documents`; `code` is the shared join key between the two arrays.
+ */
+export const itaIndicators = pgTable(
+  "ita_indicators",
+  {
+    /** NACC indicator code, e.g. "O1" … "O41". */
+    code: text("code").primaryKey(),
+    title: jsonb("title").$type<LocalizedText>().notNull(),
+    group: text("group", {
+      enum: ["basic", "procurement", "hr", "integrity"],
+    })
+      .$type<ItaGroup>()
+      .notNull(),
+    status: text("status", {
+      enum: ["published", "preparing", "pending"],
+    })
+      .$type<ItaStatus>()
+      .notNull(),
+    /** 0–100 disclosure-completeness score. */
+    score: integer("score").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("ita_indicators_group_idx").on(table.group),
+  ],
+);
+
+/**
+ * News / announcements / job postings / events. Structured fields (`body`,
+ * `category`, `media`, `jobMeta`) are JSONB so they map 1:1 to `NewsItem`;
+ * `media` and `jobMeta` are nullable — a plain text post has neither.
+ */
+export const newsItems = pgTable(
+  "news_items",
+  {
+    /** Stable record id, e.g. "news-01". */
+    id: text("id").primaryKey(),
+    title: jsonb("title").$type<LocalizedText>().notNull(),
+    excerpt: jsonb("excerpt").$type<LocalizedText>().notNull(),
+    /** Full article — paragraphs separated by blank lines. */
+    body: jsonb("body").$type<LocalizedText>().notNull(),
+    /** Free-form bilingual category; `th` is the canonical key. */
+    category: jsonb("category").$type<LocalizedText>().notNull(),
+    /** ISO date, YYYY-MM-DD. */
+    publishDate: date("publish_date").notNull(),
+    /** Optional downloadable attachment (e.g. a job-posting PDF). */
+    fileUrl: text("file_url"),
+    fileSize: text("file_size"),
+    /** Optional rich media (events): coverImage, images[], videoUrl, youtubeId. */
+    media: jsonb("media").$type<NewsItem["media"]>(),
+    /** Present ⇒ this item is a job announcement. */
+    jobMeta: jsonb("job_meta").$type<NewsItem["jobMeta"]>(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("news_items_publish_date_idx").on(table.publishDate),
+  ],
+);
+
+/**
+ * e-GP procurement announcements — shown on the homepage Main Content band
+ * and the /e-gp hub.
+ */
+export const procurementNotices = pgTable(
+  "procurement_notices",
+  {
+    /** Stable record id, e.g. "egp-01". */
+    id: text("id").primaryKey(),
+    title: jsonb("title").$type<LocalizedText>().notNull(),
+    /** Announcement reference number, e.g. "ฉ. 12/2569". */
+    refNo: jsonb("ref_no").$type<LocalizedText>().notNull(),
+    /** Procurement method, e.g. "ประกวดราคาอิเล็กทรอนิกส์ (e-bidding)". */
+    method: jsonb("method").$type<LocalizedText>().notNull(),
+    /** Owning division, e.g. "กองช่าง". */
+    department: jsonb("department").$type<LocalizedText>().notNull(),
+    /** Approved budget (localized currency string). */
+    budget: jsonb("budget").$type<LocalizedText>().notNull(),
+    /** Longer intro shown on the notice detail page. */
+    description: jsonb("description").$type<LocalizedText>().notNull(),
+    /** ISO date, YYYY-MM-DD. */
+    publishDate: date("publish_date").notNull(),
+    /** ISO date by which bids must be submitted, YYYY-MM-DD (optional). */
+    deadline: date("deadline"),
+    fileUrl: text("file_url").notNull(),
+    fileSize: text("file_size").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("procurement_notices_publish_date_idx").on(table.publishDate),
+  ],
+);
+
+/**
+ * Annual ITA assessment reports, one per Buddhist Era fiscal year
+ * (`fiscal_year` is unique).
+ */
+export const archiveReports = pgTable(
+  "archive_reports",
+  {
+    /** Stable record id, e.g. "ita-2569". */
+    id: text("id").primaryKey(),
+    /** Buddhist Era fiscal year, e.g. 2569 (= CE 2026). */
+    fiscalYear: integer("fiscal_year").notNull(),
+    title: jsonb("title").$type<LocalizedText>().notNull(),
+    fileUrl: text("file_url").notNull(),
+    fileSize: text("file_size").notNull(),
+    /** ISO date, YYYY-MM-DD. */
+    publishDate: date("publish_date").notNull(),
+    /** 0–100 transparency score for that year (mode "number" → returns number). */
+    score: numeric("score", { precision: 5, scale: 2, mode: "number" }).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("archive_reports_fiscal_year_idx").on(table.fiscalYear),
+  ],
+);
+
+/**
+ * LAO e-services — the /eservices module. List/structured fields
+ * (`prerequisites`, `steps`, `documents`) are JSONB arrays typed with
+ * `LocalizedText[]` / `EServiceStep[]`; `slug` is unique and drives
+ * `/eservices/[slug]`.
+ */
+export const eServices = pgTable(
+  "e_services",
+  {
+    /** Stable record id, e.g. "es-01". */
+    id: text("id").primaryKey(),
+    /** URL slug, e.g. "tax-payment" — unique, drives /eservices/[slug]. */
+    slug: text("slug").notNull().unique(),
+    title: jsonb("title").$type<LocalizedText>().notNull(),
+    /** One-line summary used on cards and previews. */
+    shortDesc: jsonb("short_desc").$type<LocalizedText>().notNull(),
+    /** Longer introduction shown on the detail page. */
+    description: jsonb("description").$type<LocalizedText>().notNull(),
+    category: text("category", {
+      enum: ["citizen", "business", "tracking"],
+    })
+      .$type<EServiceCategory>()
+      .notNull(),
+    /** Delivery channel — drives the status badge. */
+    status: text("status", {
+      enum: ["online", "inperson", "hybrid"],
+    })
+      .$type<EServiceStatus>()
+      .notNull(),
+    /** Target audience. */
+    audience: jsonb("audience").$type<LocalizedText>().notNull(),
+    fees: jsonb("fees").$type<LocalizedText>().notNull(),
+    processingTime: jsonb("processing_time").$type<LocalizedText>().notNull(),
+    prerequisites: jsonb("prerequisites").$type<LocalizedText[]>().notNull(),
+    steps: jsonb("steps").$type<EServiceStep[]>().notNull(),
+    documents: jsonb("documents").$type<LocalizedText[]>().notNull(),
+    /** Supports ThaID national digital-ID sign-in. */
+    thaId: boolean("tha_id").notNull().default(true),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("e_services_category_idx").on(table.category),
+  ],
+);
+
+/**
+ * Corporate homepage content (Theme Engine Phase 4) — a **single fixed row**
+ * (like `web_config`) holding the whole `CorporateContent` bundle
+ * (features + testimonials + pricing) as one JSONB document. Fetched by
+ * `getCorporateContent()`; section chrome lives in the dictionaries.
+ */
+export const corporateContent = pgTable("corporate_content", {
+  /** Fixed single-row key — same singleton pattern as `web_config`. */
+  id: text("id").primaryKey().default("default"),
+  /** The full { features, testimonials, pricing } bundle. */
+  content: jsonb("content").$type<CorporateContent>().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+});
+
+/** Full rows as returned by a SELECT (includes audit timestamps). */
+export type ItaDocumentRow = typeof itaDocuments.$inferSelect;
+export type NewItaDocumentRow = typeof itaDocuments.$inferInsert;
+export type ItaIndicatorRow = typeof itaIndicators.$inferSelect;
+export type NewItaIndicatorRow = typeof itaIndicators.$inferInsert;
+export type NewsItemRow = typeof newsItems.$inferSelect;
+export type NewNewsItemRow = typeof newsItems.$inferInsert;
+export type ProcurementNoticeRow = typeof procurementNotices.$inferSelect;
+export type NewProcurementNoticeRow = typeof procurementNotices.$inferInsert;
+export type ArchiveReportRow = typeof archiveReports.$inferSelect;
+export type NewArchiveReportRow = typeof archiveReports.$inferInsert;
+export type EServiceRow = typeof eServices.$inferSelect;
+export type NewEServiceRow = typeof eServices.$inferInsert;
+export type CorporateContentRow = typeof corporateContent.$inferSelect;
+export type NewCorporateContentRow = typeof corporateContent.$inferInsert;

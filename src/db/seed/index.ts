@@ -14,13 +14,38 @@
  * browser sign-up) and the `admin` role are all set in one call. Idempotent —
  * an existing account with the same email is left untouched (re-running does
  * not reset the password).
+ *
+ * Finally, seeds the **content tables** (`src/db/schema/content.ts`) from the
+ * mock dataset — the production target for `getDocuments()` / `getNews()` /
+ * `getProcurementNotices()` / `getArchiveReports()` / `getIndicators()` /
+ * `getEServices()` / `getCorporateContent()`. Each insert is
+ * `onConflictDoNothing()`, so re-running is a no-op for already-seeded rows
+ * (existing rows — including any edited in production — are never touched).
  */
 import { sql } from "drizzle-orm";
 
 import { getDb } from "@/db";
+import {
+  archiveReports,
+  corporateContent,
+  eServices,
+  itaDocuments,
+  itaIndicators,
+  newsItems,
+  procurementNotices,
+} from "@/db/schema/content";
 import { webConfig } from "@/db/schema/settings";
 import { users } from "@/db/schema/auth-schema";
-import { mockTheme } from "@/data/mock-data";
+import {
+  mockArchiveReports,
+  mockCorporateContent,
+  mockDocuments,
+  mockEServices,
+  mockIndicators,
+  mockNews,
+  mockProcurementNotices,
+  mockTheme,
+} from "@/data/mock-data";
 import { auth } from "@/lib/auth";
 import { DEFAULT_SITE_CONFIG, SITE_CONFIG, WEB_CONFIG_ID } from "@/lib/config";
 
@@ -52,6 +77,38 @@ export async function seedWebConfig(): Promise<void> {
         siteConfig: sql`excluded.site_config`,
       },
     });
+}
+
+/**
+ * Seeds the content tables from the mock dataset. Every insert is
+ * `onConflictDoNothing()` keyed on the natural primary key (`id` /
+ * `ita_code` / `code` / `fiscal_year` / `slug`), so the script is idempotent
+ * and never overwrites production edits.
+ */
+export async function seedContent(): Promise<void> {
+  const db = getDb();
+
+  // ITA documents + indicators — one row per O-code (O1–O41) in each table.
+  await db.insert(itaDocuments).values(mockDocuments).onConflictDoNothing();
+  await db.insert(itaIndicators).values(mockIndicators).onConflictDoNothing();
+
+  // News / announcements / job postings / events.
+  await db.insert(newsItems).values(mockNews).onConflictDoNothing();
+
+  // e-GP procurement notices.
+  await db.insert(procurementNotices).values(mockProcurementNotices).onConflictDoNothing();
+
+  // Annual ITA assessment reports.
+  await db.insert(archiveReports).values(mockArchiveReports).onConflictDoNothing();
+
+  // LAO e-services.
+  await db.insert(eServices).values(mockEServices).onConflictDoNothing();
+
+  // Corporate homepage content — single fixed row (like web_config).
+  await db
+    .insert(corporateContent)
+    .values({ id: "default", content: mockCorporateContent })
+    .onConflictDoNothing();
 }
 
 /** Creates the admin account (if missing) and promotes it to role `admin`. */
@@ -94,11 +151,14 @@ export async function seedAdmin(): Promise<void> {
 async function main() {
   await seedWebConfig();
   await seedAdmin();
+  await seedContent();
 }
 
 main()
   .then(() => {
-    console.log("Seeded web_config row.");
+    console.log(
+      "Seeded web_config row, admin account and content tables (mock → DB).",
+    );
     process.exit(0);
   })
   .catch((error) => {

@@ -1,0 +1,71 @@
+erDiagram
+    %% OpenITA persisted schema — src/db/schema/auth-schema.ts + settings.ts
+    %% ids are uuid via pg_catalog.gen_random_uuid(); timestamps default now()
+
+    users {
+        uuid id PK "gen_random_uuid()"
+        text name "NOT NULL"
+        text email UK "NOT NULL"
+        boolean email_verified "NOT NULL · default false · seeded admin = true"
+        text image "avatar URL"
+        text username UK
+        text display_username
+        text role "‘admin’ gates admin tooling"
+        boolean banned "default false"
+        text ban_reason
+        timestamp ban_expires
+        timestamp created_at "NOT NULL"
+        timestamp updated_at "NOT NULL · auto-update"
+    }
+
+    sessions {
+        uuid id PK "gen_random_uuid()"
+        timestamp expires_at "NOT NULL"
+        text token UK "NOT NULL"
+        text ip_address
+        text user_agent
+        uuid user_id FK "NOT NULL · ON DELETE CASCADE"
+        text impersonated_by "admin plugin"
+        timestamp created_at "NOT NULL"
+        timestamp updated_at "NOT NULL · auto-update"
+    }
+
+    accounts {
+        uuid id PK "gen_random_uuid()"
+        text account_id "NOT NULL"
+        text provider_id "NOT NULL"
+        uuid user_id FK "NOT NULL · ON DELETE CASCADE"
+        text access_token
+        text refresh_token
+        text id_token
+        timestamp access_token_expires_at
+        timestamp refresh_token_expires_at
+        text scope
+        text password "hashed credential · email/password sign-in"
+        timestamp created_at "NOT NULL"
+        timestamp updated_at "NOT NULL · auto-update"
+    }
+
+    verifications {
+        uuid id PK "gen_random_uuid()"
+        text identifier "NOT NULL · indexed"
+        text value "NOT NULL"
+        timestamp expires_at "NOT NULL"
+        timestamp created_at "NOT NULL"
+        timestamp updated_at "NOT NULL · auto-update"
+    }
+
+    web_config {
+        text id PK "fixed ‘default’ — single org, no org key"
+        text egp_id UK "NOT NULL · agency id in national e-GP"
+        text org_type "NOT NULL · OrgType union · default ‘government’"
+        jsonb theme "ThemeConfig | null → globals.css defaults"
+        jsonb site_config "SiteConfig | null → DEFAULT_SITE_CONFIG"
+        integer theme_version "NOT NULL · default 0 · bumped on publish"
+        timestamp published_at "timestamptz · null = never published"
+        timestamp created_at "NOT NULL"
+        timestamp updated_at "NOT NULL · auto-update"
+    }
+
+    users ||--o{ sessions : "sessions (CASCADE)"
+    users ||--o{ accounts : "accounts (CASCADE)"

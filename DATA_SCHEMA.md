@@ -2,7 +2,9 @@
 
 A reference for the OpenITA Community Edition **domain types** (`src/types/open-ita.ts`), the **centralized mock dataset** (`src/data/mock-data.ts`) and the **database schema** (`src/db/`). This is the single source of truth for the shape of every content entity, the invariants that keep the portal consistent, how the mock data maps onto the types, and how the types map onto the Postgres tables.
 
-> **Architecture rule:** UI components and pages **never import `src/data/mock-data.ts` directly**. All data access goes through `src/lib/data-service.ts`, which switches on `SITE_CONFIG.isDemoMode` between the mock dataset and future real DB queries.
+Every interface in §2–§4 and §6 is **field-for-field the TypeScript in `src/types/open-ita.ts`**; every export table in §7 is **verified against `src/data/mock-data.ts`** (ids, counts, category/status distributions). Where a type is not mocked directly — because it is derived or persisted — the section says so explicitly. §9 contains the **ER diagram**: the persisted Postgres tables and how the domain entities map onto them.
+
+> **Architecture rule:** UI components and pages **never import `src/data/mock-data.ts` directly**. All data access goes through `src/lib/data-service.ts`, which switches on `SITE_CONFIG.isDemoMode` between the mock dataset and future real DB queries. The accessor names cited below are the exported functions of `data-service.ts`.
 
 ---
 
@@ -15,15 +17,27 @@ A reference for the OpenITA Community Edition **domain types** (`src/types/open-
 | **Fiscal years** | `ArchiveReport.fiscalYear` is a **Buddhist Era** year (e.g. `2569` = CE 2026). |
 | **Files** | `fileUrl`/`fileSize` point at placeholder PDFs under `public/downloads/` in demo mode; keep them in sync with the mock records. |
 | **Scores** | Transparency scores are `0–100` numbers. |
+| **Mock ids** | Record ids follow stable prefixes: `doc-01…`, `news-01…`, `egp-01…`, `ita-2566…`, `es-01…` — routes and related-content lookups derive from them, so do not renumber existing records. |
 
 ---
 
 ## 2. Core content types
 
-### 2.1 `ItaDocument` — a disclosed ITA document
+### 2.1 `LocalizedText` — bilingual string
 
 ```ts
-interface ItaDocument {
+export type LocalizedText = { th: string; en: string };
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `th` | `string` | Thai variant (canonical — used for cross-matching, e.g. category ↔ document mapping). |
+| `en` | `string` | English variant. |
+
+### 2.2 `ItaDocument` — a disclosed ITA document
+
+```ts
+export interface ItaDocument {
   id: string;            // "doc-01"
   itaCode: string;       // "O1" | "O14" | "O36" … — must be one of O1–O41
   title: LocalizedText;
@@ -35,12 +49,25 @@ interface ItaDocument {
 }
 ```
 
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `string` | Unique record id (`doc-01`…`doc-41` in the mock). |
+| `itaCode` | `string` | NACC indicator code — **one of O1–O41**. The mock holds exactly one document per code. |
+| `title` | `LocalizedText` | Bilingual disclosure title. |
+| `category` | `ItaCategory` | `"policy"` \| `"procurement"` \| `"hr"` \| `"budget"`. |
+| `fileUrl` | `string` | Path to the disclosed PDF under `public/downloads/` in demo mode. |
+| `fileSize` | `string` | Human-readable size, e.g. `"1.2 MB"`. |
+| `publishDate` | `string` | ISO `YYYY-MM-DD`. |
+| `downloadCount` | `number` | Non-negative integer; shown on list/detail pages. |
+
 **Categories** (`ItaCategory`): `policy`, `procurement`, `hr`, `budget`.
 
-### 2.2 `ItaIndicator` — one ITA dashboard indicator (O1–O41)
+**Mock:** `mockDocuments` (41) — §7.1. **Access:** `getDocuments()`, `getDocumentByCode()`, `getRelatedDocuments()`, `getRecentDocuments()`, `getCategoryCounts()`.
+
+### 2.3 `ItaIndicator` — one ITA dashboard indicator (O1–O41)
 
 ```ts
-interface ItaIndicator {
+export interface ItaIndicator {
   code: string;              // "O1" … "O41"
   title: LocalizedText;
   group: ItaGroup;           // "basic" | "procurement" | "hr" | "integrity"
@@ -48,6 +75,14 @@ interface ItaIndicator {
   score: number;             // 0–100 disclosure completeness
 }
 ```
+
+| Field | Type | Notes |
+|---|---|---|
+| `code` | `string` | Indicator code `O1`…`O41` — one per code in the mock. |
+| `title` | `LocalizedText` | Bilingual indicator title. |
+| `group` | `ItaGroup` | NACC band — see table below. |
+| `status` | `ItaStatus` | `"published"` \| `"preparing"` \| `"pending"` — drives the dashboard status filter. |
+| `score` | `number` | 0–100 disclosure-completeness score; drives progress bars. |
 
 **Groups** (`ItaGroup`) mirror the NACC bands:
 
@@ -58,10 +93,12 @@ interface ItaIndicator {
 | `hr` | O18–O26 | การบริหารทรัพยากรบุคคล |
 | `integrity` | O27–O41 | การส่งเสริมความโปร่งใส / ต้านทุจริต |
 
-### 2.3 `NewsItem` — news, announcements, job postings, events
+**Mock:** `mockIndicators` (41, one per code) — §7.1. **Access:** `getIndicators()`.
+
+### 2.4 `NewsItem` — news, announcements, job postings, events
 
 ```ts
-interface NewsItem {
+export interface NewsItem {
   id: string;
   title: LocalizedText;
   excerpt: LocalizedText;
@@ -70,7 +107,7 @@ interface NewsItem {
   publishDate: string;        // ISO YYYY-MM-DD
   fileUrl?: string;           // optional attachment (e.g. job posting PDF)
   fileSize?: string;
-  media?: {
+  media?: {                   // rich media for event posts
     coverImage?: string;      // card thumbnail / article hero
     images?: string[];        // lightbox gallery on the detail page
     videoUrl?: string;        // self-hosted mp4/webm
@@ -84,14 +121,46 @@ interface NewsItem {
 }
 ```
 
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `string` | Unique record id (`news-01`…`news-14` in the mock). |
+| `title` | `LocalizedText` | Bilingual headline. |
+| `excerpt` | `LocalizedText` | One-line summary for list cards / homepage feed. |
+| `body` | `LocalizedText` | Full article — **paragraphs separated by blank lines** (`\n\n`); the detail page splits on them and feeds `NewsArticle` JSON-LD. |
+| `category` | `LocalizedText` | Free-form bilingual category (e.g. กิจกรรม/Events, ประชาสัมพันธ์/Public notice). `th` is the canonical key for filters and cross-links. |
+| `publishDate` | `string` | ISO `YYYY-MM-DD`. |
+| `fileUrl` | `string?` | Optional downloadable attachment (e.g. a job-posting PDF under `/downloads/`). |
+| `fileSize` | `string?` | Human-readable size of the attachment. |
+| `media` | `object?` | Present on rich-media event posts (§2.4.1). |
+| `jobMeta` | `object?` | Present ⇒ this item **is a job announcement** (§2.4.2). |
+
+**§2.4.1 `media` sub-object** — all fields optional; a plain text post needs none of them:
+
+| Field | Type | Notes |
+|---|---|---|
+| `coverImage` | `string?` | Card thumbnail + article hero. Cover containers use `aspect-[3/2]`; real uploads are normalized to 1200×800 / 640×427 WebP via `scripts/process-covers.mjs`. |
+| `images` | `string[]?` | Photo gallery rendered on the detail page (lightbox). |
+| `videoUrl` | `string?` | Self-hosted mp4/webm rendered with a `<video>` player. |
+| `youtubeId` | `string?` | YouTube video ID embedded on the detail page (lazy `youtube-nocookie` iframe). |
+
+**§2.4.2 `jobMeta` sub-object** — marks the item as a job vacancy:
+
+| Field | Type | Notes |
+|---|---|---|
+| `department` | `LocalizedText` | Hiring division (e.g. กองคลัง / Finance Division). |
+| `type` | `LocalizedText` | Employment type (e.g. พนักงานจ้างตามภารกิจ). |
+| `deadline` | `string` | ISO `YYYY-MM-DD` application deadline. |
+
 **Job openings are not a separate dataset** — the homepage jobs panel and `/news?category=ประชาสัมพันธ์` derive from `NewsItem`s that carry `jobMeta`, through `getJobOpenings()` in the data service.
 
-**Rich-media events** live in the `กิจกรรม`/`Events` category and use `media`. Cover containers are `aspect-[3/2]`; real uploads are normalized to 1200×800 / 640×427 WebP via `scripts/process-covers.mjs`.
+**Rich-media events** live in the `กิจกรรม`/`Events` category and use `media`; photo albums are derived by `getGalleryAlbums()` into the `/gallery` page.
 
-### 2.4 `ArchiveReport` — annual ITA assessment report
+**Mock:** `mockNews` (14) — §7.1. **Access:** `getNews()`, `getNewsById()`, `getRelatedNews()` (shares a category, matched on the `th` label), `getJobOpenings()` (items with `jobMeta`), `getGalleryAlbums()` (items with `media`).
+
+### 2.5 `ArchiveReport` — annual ITA assessment report
 
 ```ts
-interface ArchiveReport {
+export interface ArchiveReport {
   id: string;            // "ita-2569"
   fiscalYear: number;    // Buddhist Era, e.g. 2569
   title: LocalizedText;
@@ -102,10 +171,21 @@ interface ArchiveReport {
 }
 ```
 
-### 2.5 `OrgStats` — homepage stats band
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `string` | Unique id (`ita-2566`…`ita-2569` in the mock). |
+| `fiscalYear` | `number` | **Buddhist Era** fiscal year (2569 = CE 2026); drives the `/ita-reports` `?year=` filter. |
+| `title` | `LocalizedText` | Bilingual report title. |
+| `fileUrl` / `fileSize` | `string` | Placeholder PDF under `/downloads/` + human-readable size. |
+| `publishDate` | `string` | ISO `YYYY-MM-DD`. |
+| `score` | `number` | 0–100 transparency score for that year. |
+
+**Mock:** `mockArchiveReports` (4) — §7.1. **Access:** `getArchiveReports()`.
+
+### 2.6 `OrgStats` — homepage stats band
 
 ```ts
-interface OrgStats {
+export interface OrgStats {
   indicatorsTotal: number;    // 41
   documentsTotal: number;     // 41
   downloadsTotal: number;     // 12480
@@ -113,10 +193,19 @@ interface OrgStats {
 }
 ```
 
-### 2.6 `ProcurementNotice` — e-GP announcement
+| Field | Type | Notes |
+|---|---|---|
+| `indicatorsTotal` | `number` | Dashboard indicator count — must stay `41` (= length of `mockIndicators`). |
+| `documentsTotal` | `number` | Disclosed-document count — must stay `41` (= length of `mockDocuments`). |
+| `downloadsTotal` | `number` | Cumulative download counter (display only). |
+| `transparencyScore` | `number` | Latest ITA score — must match the newest `ArchiveReport.score` (86.4). |
+
+**Mock:** `mockStats` — §7.1. **Access:** `getOrgStats()`.
+
+### 2.7 `ProcurementNotice` — e-GP announcement
 
 ```ts
-interface ProcurementNotice {
+export interface ProcurementNotice {
   id: string;
   title: LocalizedText;
   refNo: LocalizedText;        // e.g. { th: "ประกาศเลขที่ ฉ. 12/2569", en: "Notice No. 12/2026" }
@@ -131,18 +220,60 @@ interface ProcurementNotice {
 }
 ```
 
-### 2.7 `JobOpening` — defined but not mocked directly
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `string` | Unique id (`egp-01`…`egp-04` in the mock). |
+| `title` | `LocalizedText` | Bilingual notice title. |
+| `refNo` | `LocalizedText` | Announcement reference number. |
+| `method` | `LocalizedText` | Procurement method (e-bidding / quotation / specific). |
+| `department` | `LocalizedText` | Owning division. |
+| `budget` | `LocalizedText` | Approved budget (localized currency string). |
+| `description` | `LocalizedText` | Longer intro shown on the `/e-gp/[id]` detail page. |
+| `publishDate` | `string` | ISO `YYYY-MM-DD`. |
+| `deadline` | `string?` | ISO bid-submission deadline (optional). |
+| `fileUrl` / `fileSize` | `string` | Placeholder PDF under `/downloads/` + human-readable size. |
 
-`JobOpening` is a convenience type for the homepage jobs panel. **There is no `mockJobOpenings` export** — the data service derives job openings from `NewsItem`s with `jobMeta` (`getJobOpenings()`).
+**Mock:** `mockProcurementNotices` (4) — §7.1. **Access:** `getProcurementNotices()`, `getProcurementNoticeById()`, `getRelatedProcurementNotices()`.
+
+### 2.8 `JobOpening` — defined but not mocked directly
+
+```ts
+export interface JobOpening {
+  id: string;
+  title: LocalizedText;
+  department: LocalizedText;
+  type: LocalizedText;         // e.g. "พนักงานจ้างตามภารกิจ"
+  publishDate: string;         // ISO YYYY-MM-DD
+  deadline: string;            // ISO YYYY-MM-DD
+  fileUrl?: string;
+  fileSize?: string;
+}
+```
+
+`JobOpening` is a convenience type for the homepage jobs panel. **There is no `mockJobOpenings` export** — the data service derives job openings from `NewsItem`s with `jobMeta` (`getJobOpenings()`, which maps `jobMeta.department`/`type`/`deadline` onto the flat shape above).
 
 ---
 
 ## 3. e-Services module
 
-### 3.1 `EService` — one LAO e-service
+### 3.1 `EServiceStep` — one step of a service guide
 
 ```ts
-interface EService {
+export interface EServiceStep {
+  title: LocalizedText;
+  desc: LocalizedText;
+}
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `title` | `LocalizedText` | Step heading. |
+| `desc` | `LocalizedText` | Step instructions. |
+
+### 3.2 `EService` — one LAO e-service
+
+```ts
+export interface EService {
   id: string;                 // "es-01"
   slug: string;               // URL slug, e.g. "tax-payment"
   title: LocalizedText;
@@ -160,7 +291,23 @@ interface EService {
 }
 ```
 
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `string` | Unique id (`es-01`…`es-09` in the mock). |
+| `slug` | `string` | URL slug (`tax-payment`, `requests-complaints`, …) — must be unique and stable; drives `/eservices/[slug]`. |
+| `title` / `shortDesc` / `description` | `LocalizedText` | Name, card summary, and detail-page intro. |
+| `category` | `EServiceCategory` | `"citizen"` (Citizen Services) \| `"business"` (Business Services) \| `"tracking"` (Tracking & Support) — LAO menu groups. |
+| `status` | `EServiceStatus` | `"online"` \| `"inperson"` \| `"hybrid"` — drives the status badge. |
+| `audience` | `LocalizedText` | Target audience. |
+| `fees` / `processingTime` | `LocalizedText` | Fee note and expected turnaround. |
+| `prerequisites` | `LocalizedText[]` | Requirements before applying. |
+| `steps` | `EServiceStep[]` | Ordered guidance steps. |
+| `documents` | `LocalizedText[]` | Documents the applicant should prepare (`"—"` when none). |
+| `thaId` | `boolean` | Supports ThaID national digital-ID sign-in (renders the `ThaIdButton`). |
+
 **Categories** (`EServiceCategory`): `citizen` (Citizen Services), `business` (Business Services), `tracking` (Tracking & Support). **Statuses** (`EServiceStatus`): `online` / `inperson` / `hybrid`.
+
+**Mock:** `mockEServices` (9) — §7.1. **Access:** `getEServices()`, `getEServiceBySlug()`, `getRelatedEServices()`, `getEServiceCategoryCounts()`.
 
 ---
 
@@ -179,10 +326,35 @@ Stored as JSON (mock object in demo mode, JSONB columns in production). Rendered
 | `HeadingFontId` | `"noto-serif"` \| `"sarabun"` \| `"kanit"` \| `"prompt"` |
 | `SectionType` | gov: `stats`, `e-service-grid`, `news-feed`, `announcements`, `open-data`, `gov-ita` · corporate: `features`, `testimonials`, `pricing`, `contact-map` |
 
-### 4.2 `ThemeConfig`
+### 4.2 `ThemeSection` — one homepage block entry
 
 ```ts
-interface ThemeConfig {
+export interface ThemeSection {
+  id: string;           // e.g. "sec-1"
+  type: SectionType;    // one of the §4.1 SectionType values
+  visible: boolean;     // toggle the block on/off
+  order: number;        // 1-based render order within the stack
+}
+```
+
+### 4.3 `ThemePalette` — design-token color set
+
+Color values are valid CSS colors (hex or `oklch(...)`), injected as CSS custom properties on `html`; keys map to the design tokens in `globals.css`. Remaining tokens (card, popover, sidebar, chart, ring, border…) keep their globals.css defaults.
+
+| Key | globals.css token |
+|---|---|
+| `primary` / `primaryForeground` | `--primary` / `--primary-foreground` |
+| `secondary` / `secondaryForeground` | `--secondary` / `--secondary-foreground` |
+| `accent` / `accentForeground` | `--accent` / `--accent-foreground` |
+| `background` / `foreground` | `--background` / `--foreground` |
+| `mutedForeground` | `--muted-foreground` |
+| `gold` / `goldForeground` | `--gold` / `--gold-foreground` |
+| `navy` | `--navy` |
+
+### 4.4 `ThemeConfig` — the active theme document
+
+```ts
+export interface ThemeConfig {
   orgType: OrgType;
   version: number;           // bump on breaking token changes
   tokens: {
@@ -198,14 +370,20 @@ interface ThemeConfig {
 }
 ```
 
-**`ThemePalette`** keys map to the design tokens in `globals.css` (values are valid CSS colors — hex or `oklch(...)`): `primary`, `primaryForeground`, `secondary`, `secondaryForeground`, `accent`, `accentForeground`, `background`, `foreground`, `mutedForeground`, `gold`, `goldForeground`, `navy`.
+| Field | Type | Notes |
+|---|---|---|
+| `orgType` | `OrgType` | `"government"` \| `"corporate"` — drives which presets/sections are relevant. |
+| `version` | `number` | Bumped on breaking token changes (migrations / caching). |
+| `tokens.palette` | `{ light, dark }` | Both variants required; each a `ThemePalette` (§4.3). |
+| `tokens.fontFamily` / `tokens.fontHeading` | `BodyFontId` / `HeadingFontId` | Body and heading font families. |
+| `tokens.shape` | `ShapePreset` | Corner-radius mood. |
+| `layout.heroStyle` | `HeroStyle` | First-fold template. |
+| `layout.sections` | `ThemeSection[]` | Ordered homepage section stack. |
 
-**`ThemeSection`**: `{ id: string; type: SectionType; visible: boolean; order: number }`.
-
-### 4.3 `ThemePreset`
+### 4.5 `ThemePreset` — selectable token preset
 
 ```ts
-interface ThemePreset {
+export interface ThemePreset {
   id: string;
   label: LocalizedText;
   orgType: OrgType;
@@ -214,14 +392,35 @@ interface ThemePreset {
 }
 ```
 
-### 4.4 `WebConfig` — persisted settings row
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `string` | Preset id (`gov-royal`, `corp-indigo`, `hc-yellow-black`, …). |
+| `label` | `LocalizedText` | Bilingual name shown in the theme editor. |
+| `orgType` | `OrgType` | Preset target organisation type. |
+| `tokens` | `ThemeConfig["tokens"]` | Same shape as `ThemeConfig.tokens`. |
+| `layout` | `object?` | Optional default hero + section stack — corporate presets carry it so picking one swaps the homepage to the corporate blocks. |
 
-`WebConfig` mirrors the single `web_config` table row (`src/db/schema/settings.ts`; fixed id — single-org, no org key): `egpId`, `orgType`, `theme: ThemeConfig | null`, `themeVersion`, `publishedAt: string | null`, `siteConfig: SiteConfig | null`.
+### 4.6 `WebConfig` — persisted settings row
 
-### 4.5 `SiteConfig` — admin-editable site settings
+`WebConfig` mirrors the single `web_config` table row (`src/db/schema/settings.ts`; fixed id — single-org, no org key):
 
 ```ts
-interface SiteConfig {
+export interface WebConfig {
+  egpId: string;                        // agency id in the national e-GP system
+  orgType: OrgType;
+  theme: ThemeConfig | null;            // active theme; null → globals.css defaults
+  themeVersion: number;                 // bumped on every publish (mirrors ThemeConfig.version)
+  publishedAt: string | null;           // ISO timestamp of last publish (null = never)
+  siteConfig: SiteConfig | null;        // admin-editable overrides; null → DEFAULT_SITE_CONFIG
+}
+```
+
+**Access:** `getWebConfig()`, `getOrgTheme()`, `publishTheme()`, `publishSiteConfig()` (data-service / admin-gated server actions).
+
+### 4.7 `SiteConfig` — admin-editable site settings
+
+```ts
+export interface SiteConfig {
   name: string;          // site name
   siteUrl: string;       // canonical origin
   orgName: LocalizedText;
@@ -233,7 +432,7 @@ interface SiteConfig {
 }
 ```
 
-Consumed via `getSiteConfig()` (data-service), which deep-merges DB overrides over `DEFAULT_SITE_CONFIG`. The row that persists both `theme` and `siteConfig` is documented in §5.
+Consumed via `getSiteConfig()` (data-service), which deep-merges DB overrides over `DEFAULT_SITE_CONFIG` (in `src/lib/config.ts`). The row that persists both `theme` and `siteConfig` is documented in §5.1.
 
 ---
 
@@ -241,12 +440,13 @@ Consumed via `getSiteConfig()` (data-service), which deep-merges DB overrides ov
 
 Production storage is **PostgreSQL 16+ via Drizzle ORM (postgres.js)**. The connection is **lazy** — `src/db/index.ts` never opens a socket at import time, so the static build and demo mode can import it safely; every caller guards on `process.env.DATABASE_URL` before calling `getDb()` (the data service does; Better Auth falls back to the in-memory adapter; `npm run db:seed` requires a database by design).
 
-Two schema modules:
+Three schema modules:
 
-- `src/db/schema/settings.ts` — the **`web_config`** row (theme engine + site settings; the `WebConfig` type in §4.4 maps to it).
+- `src/db/schema/settings.ts` — the **`web_config`** row (theme engine + site settings; the `WebConfig` type in §4.6 maps to it).
 - `src/db/schema/auth-schema.ts` — the **Better Auth** tables (`users`, `sessions`, `accounts`, `verifications`; `src/lib/auth.ts` wires them via `drizzleAdapter` when `DATABASE_URL` is set, `memoryAdapter` otherwise).
+- `src/db/schema/content.ts` — the **content tables** (`ita_documents`, `ita_indicators`, `news_items`, `procurement_notices`, `archive_reports`, `e_services`, `corporate_content`) — the production target for the §2/§3/§6 domain entities, seeded from the mock dataset (§5.4).
 
-JSONB columns are typed with Drizzle's `$type<…>()` so a row maps 1:1 to the domain types (`ThemeConfig`, `SiteConfig`, `OrgType`) and the JSON documents can evolve without migrations. `org_type` is a text column constrained to the `OrgType` union (inline CHECK, not a PG enum type), so adding a value later is a plain column-constraint change.
+JSONB columns are typed with Drizzle's `$type<…>()` so a row maps 1:1 to the domain types (`ThemeConfig`, `SiteConfig`, `OrgType`, `LocalizedText`, `NewsItem.media`, …) and the JSON documents can evolve without migrations. Enums (`category`, `group`, `status`, …) are text columns with inline CHECK constraints (not PG enum types), so adding a value later is a plain column-constraint change.
 
 ### 5.1 `web_config` — single fixed row (single-org)
 
@@ -301,6 +501,7 @@ Generated with `npm run db:generate` (`drizzle-kit generate`), applied with `npm
 | `0000` | Initial: auth tables + `web_config` (originally PK `organization_id`) |
 | `0001` | `web_config` gains the `site_config` jsonb column |
 | `0002` | **Remove the org key** — `web_config` PK becomes the fixed `id = 'default'`, `organization_id` dropped (single-org decision, THEME_ENGINE.md §11) |
+| `0003` | **Content tables** — `ita_documents`, `ita_indicators`, `news_items`, `procurement_notices`, `archive_reports`, `e_services`, `corporate_content` (JSONB localized/structured fields, unique `ita_code`/`slug`/`fiscal_year`, category/date indexes) |
 
 ### 5.4 Seed (`npm run db:seed`)
 
@@ -308,6 +509,7 @@ Generated with `npm run db:generate` (`drizzle-kit generate`), applied with `npm
 
 - **`seedWebConfig()`** — upserts the single `web_config` row: `theme` from `mockTheme`, `site_config` from `DEFAULT_SITE_CONFIG`, `egp_id` from `SITE_CONFIG.egpId`.
 - **`seedAdmin()`** — creates the admin account via the admin plugin's `auth.api.createUser` using `ADMIN_EMAIL` / `ADMIN_PASSWORD` (defaults `admin@thungsuk.go.th` / `admin1234`, see `.env.example`), then forces `role = 'admin'` + `email_verified = true`. An existing account with the same email is left untouched — re-running never resets the password.
+- **`seedContent()`** — seeds the seven content tables from the mock dataset (`mockDocuments` → `ita_documents`, `mockIndicators` → `ita_indicators`, `mockNews` → `news_items`, `mockProcurementNotices` → `procurement_notices`, `mockArchiveReports` → `archive_reports`, `mockEServices` → `e_services`, `mockCorporateContent` → the single `corporate_content` row). Every insert is `onConflictDoNothing()` keyed on the natural PK, so existing rows — including production edits — are never overwritten.
 
 ---
 
@@ -315,34 +517,38 @@ Generated with `npm run db:generate` (`drizzle-kit generate`), applied with `npm
 
 | Type | Shape |
 |---|---|
-| `CorporateFeature` | `{ id, title: LocalizedText, desc: LocalizedText }` — icon keyed by `id` |
+| `CorporateFeature` | `{ id, title: LocalizedText, desc: LocalizedText }` — icon keyed by `id` in the section component |
 | `CorporateTestimonial` | `{ id, quote, author, role }` (all `LocalizedText`) |
-| `PricingTier` | `{ id, name, price, description, features: LocalizedText[], popular: boolean }` — price is a localized string |
+| `PricingTier` | `{ id, name, price, description, features: LocalizedText[], popular: boolean }` — `price` is a localized string; `popular` marks the highlighted tier |
 | `CorporateContent` | `{ features: CorporateFeature[]; testimonials: CorporateTestimonial[]; pricing: PricingTier[] }` |
+
+**Mock:** `mockCorporateContent` (6 features + 3 testimonials + 3 pricing tiers) — §7.1. **Access:** `getCorporateContent()`.
 
 ---
 
 ## 7. Mock dataset (`src/data/mock-data.ts`)
 
-All exports and their current contents (verified against the source):
+All exports and their current contents (verified against the source). A machine-readable JSON Schema (`mock-data.schema.json`, draft-07) encodes the record shapes, and `scripts/validate-mock-data.mjs` (`npm run validate:data`, wired into CI) enforces the cross-array invariants from §8 — keep all three (doc, schema, validator) in sync when editing the dataset.
 
-| Export | Type | Count | IDs / notes |
-|---|---|---|---|
-| `mockDocuments` | `ItaDocument[]` | **41** | `doc-01`… — covers **every O-code O1–O41**. Categories: `policy` 20, `hr` 11, `procurement` 8, `budget` 2 |
-| `mockIndicators` | `ItaIndicator[]` | **41** | `O1`…`O41` — one per code, same O-coverage as `mockDocuments`. Groups: basic O1–O9, procurement O10–O17, hr O18–O26, integrity O27–O41 |
-| `mockNews` | `NewsItem[]` | 14 | `news-01`… Categories: `กิจกรรม` (Events) 7, `ประชาสัมพันธ์` (Public notice) 5, `ประกาศ` (Announcement) 1, `จัดซื้อจัดจ้าง` (Procurement) 1. Job postings carry `jobMeta` |
-| `mockProcurementNotices` | `ProcurementNotice[]` | 4 | `egp-01`…`egp-04` |
-| `mockArchiveReports` | `ArchiveReport[]` | 4 | `ita-2566`…`ita-2569` (Buddhist Era fiscal years) |
-| `mockStats` | `OrgStats` | — | `indicatorsTotal: 41`, `documentsTotal: 41`, `downloadsTotal: 12480`, `transparencyScore: 86.4` |
-| `mockEServices` | `EService[]` | 9 | `es-01`…`es-09` — at least one per category (citizen/business/tracking) |
-| `mockTheme` | `ThemeConfig` | — | Default government theme (`gov-slider`, rounded, noto fonts) |
-| `mockThemePresets` | `ThemePreset[]` | 6 | 2 government + 2 corporate + 2 high-contrast; corporate presets carry a `layout` |
-| `mockCorporateContent` | `CorporateContent` | 6 + 3 + 3 | 6 features, 3 testimonials, 3 pricing tiers |
+### 7.1 Export inventory
 
-### 6.1 Example records
+| Export | Type | Count | IDs | Distribution / notes | Access via |
+|---|---|---|---|---|---|
+| `mockDocuments` | `ItaDocument[]` | **41** | `doc-01`…`doc-41` | Covers **every O-code O1–O41**, one document each. Categories: `policy` 20, `hr` 11, `procurement` 8, `budget` 2 | `getDocuments()`, `getDocumentByCode()`, `getRelatedDocuments()`, `getRecentDocuments()`, `getCategoryCounts()` |
+| `mockIndicators` | `ItaIndicator[]` | **41** | `O1`…`O41` | One per code, same O-coverage as `mockDocuments`. Groups: `basic` O1–O9, `procurement` O10–O17, `hr` O18–O26, `integrity` O27–O41. Statuses: `published` 36, `preparing` 4 (O13, O17, O24, O41), `pending` 1 (O26) | `getIndicators()` |
+| `mockNews` | `NewsItem[]` | 14 | `news-01`…`news-14` | Categories: `กิจกรรม` (Events) 7, `ประชาสัมพันธ์` (Public notice) 5, `ประกาศ` (Announcement) 1, `จัดซื้อจัดจ้าง` (Procurement) 1. 4 items are job postings (`news-06`…`news-09`, carry `jobMeta` + `job-*.pdf`); 7 items carry `media` (`news-04`, `news-05`, `news-10`–`news-14`) | `getNews()`, `getNewsById()`, `getRelatedNews()`, `getJobOpenings()`, `getGalleryAlbums()` |
+| `mockProcurementNotices` | `ProcurementNotice[]` | 4 | `egp-01`…`egp-04` | All carry `deadline` + a placeholder PDF under `/downloads/` | `getProcurementNotices()`, `getProcurementNoticeById()`, `getRelatedProcurementNotices()` |
+| `mockArchiveReports` | `ArchiveReport[]` | 4 | `ita-2566`…`ita-2569` | Buddhist Era fiscal years, newest first: scores 86.4 (2569), 81.2 (2568), 78.5 (2567), 74.0 (2566) | `getArchiveReports()` |
+| `mockStats` | `OrgStats` | — | — | `indicatorsTotal: 41`, `documentsTotal: 41`, `downloadsTotal: 12480`, `transparencyScore: 86.4` (matches the newest report) | `getOrgStats()` |
+| `mockEServices` | `EService[]` | 9 | `es-01`…`es-09` | Categories: `citizen` 4 (`es-01`–`es-04`), `business` 2 (`es-05`–`es-06`), `tracking` 3 (`es-07`–`es-09`). Statuses: `online` 6, `hybrid` 2, `inperson` 1. `thaId: true` on all but `es-09` | `getEServices()`, `getEServiceBySlug()`, `getRelatedEServices()`, `getEServiceCategoryCounts()` |
+| `mockTheme` | `ThemeConfig` | — | — | Default government theme: `gov-slider` hero, `rounded` shape, noto fonts, `version: 1`, sections `stats` → `e-service-grid` → `announcements` → `open-data` → `gov-ita` | `getOrgTheme()` |
+| `mockThemePresets` | `ThemePreset[]` | 6 | `gov-royal`, `gov-forest`, `corp-indigo`, `corp-emerald`, `hc-yellow-black`, `hc-white-black` | 2 government + 2 corporate + 2 high-contrast; the corporate presets carry a `layout` (swap the homepage to the corporate stack) | `getThemePresets()` |
+| `mockCorporateContent` | `CorporateContent` | 6 + 3 + 3 | `feat-*` ×6, `testimonial-*` ×3, `tier-*` ×3 | 6 features, 3 testimonials, 3 pricing tiers (`tier-business` is `popular`) | `getCorporateContent()` |
+
+### 7.2 Example records
 
 ```ts
-// mockDocuments entry
+// mockDocuments entry (doc-01)
 {
   id: "doc-01",
   itaCode: "O1",
@@ -354,10 +560,37 @@ All exports and their current contents (verified against the source):
   downloadCount: 184,
 }
 
-// mockIndicators entry
+// mockIndicators entry (O33)
 { code: "O33", title: { th: "รายงานผลการประเมินคุณธรรมและความโปร่งใส", en: "ITA assessment report" }, group: "integrity", status: "published", score: 92 }
 
-// mockEServices entry (id es-01)
+// mockNews job posting (news-06 — category ประชาสัมพันธ์, carries jobMeta + attachment)
+{
+  id: "news-06",
+  title: { th: "ประกาศรับสมัครงาน นักวิชาการเงินและบัญชีปฏิบัติการ", en: "Job announcement: Accountant (professional level)" },
+  category: { th: "ประชาสัมพันธ์", en: "Public notice" },
+  publishDate: "2026-08-05",
+  fileUrl: "/downloads/job-accountant.pdf",
+  fileSize: "480 KB",
+  jobMeta: {
+    department: { th: "กองคลัง", en: "Finance Division" },
+    type: { th: "พนักงานจ้างตามภารกิจ", en: "Mission-based contract employee" },
+    deadline: "2026-08-28",
+  },
+}
+
+// mockNews event entry (news-10 — category กิจกรรม, carries media)
+{
+  id: "news-10",
+  category: { th: "กิจกรรม", en: "Events" },
+  publishDate: "2026-08-08",
+  media: {
+    coverImage: "/images/event-sports-1.svg",
+    images: ["/images/event-sports-1.svg", "/images/event-sports-2.svg", "/images/event-sports-3.svg"],
+    youtubeId: "aqz-KE-bpKQ",
+  },
+}
+
+// mockEServices entry (es-01)
 {
   id: "es-01",
   slug: "tax-payment",
@@ -365,9 +598,16 @@ All exports and their current contents (verified against the source):
   category: "citizen",
   status: "online",
   fees: { th: "ตามอัตราภาษีที่กฎหมายกำหนด", en: "As prescribed by law" },
-  // … prerequisites, steps, documents, thaId: true
+  // … audience, processingTime, prerequisites, steps, documents, thaId: true
 }
 ```
+
+### 7.3 Cross-array consistency notes
+
+- **`mockDocuments` and `mockIndicators` share the same O-code set** (O1–O41, one entry each) — the `/ita` list, homepage dashboard counts, `getCategoryCounts`, the sitemap and the SSG detail pages derive from both arrays.
+- **`mockStats.transparencyScore` (86.4) equals `mockArchiveReports[0]` (ita-2569) score** — keep them in sync when adding a new fiscal year.
+- **Job postings are `mockNews` items** (`jobMeta` present, category `ประชาสัมพันธ์`/`Public notice`), never a separate array.
+- **`mockThemePresets` reuses `mockTheme.tokens`** for the `gov-royal` preset; the corporate presets (`corp-indigo`, `corp-emerald`) share the `CORPORATE_HOME_LAYOUT` section stack.
 
 ---
 
@@ -383,3 +623,45 @@ When editing `mock-data.ts`, keep every rule below — the list pages, dashboard
 6. **e-Services:** keep at least one service per category so no LAO menu group renders empty.
 7. **Theme:** keep `mockTheme` consistent with `SITE_CONFIG` (single org); `getOrgTheme()` prefers `theme-override.json` (written by the admin theme editor) over `mockTheme`.
 8. **Access only through the data service** — never import `mock-data.ts` into UI components or pages, and never bypass `SITE_CONFIG.isDemoMode`.
+
+---
+
+## 9. ER diagram — persisted tables & domain entities
+
+Two views of the same model. §9.1 shows the **persisted tables** (Postgres 16 via Drizzle — `src/db/schema/auth-schema.ts` + `settings.ts`); §9.2 shows the **domain content entities** from `src/types/open-ita.ts` that are now also tables (`src/db/schema/content.ts`, migration `0003`). JSONB columns bridge the two views: `web_config.theme` / `web_config.site_config` persist the `ThemeConfig` / `SiteConfig` documents, and the content tables persist the §2/§3/§6 entities as typed JSONB rows.
+
+### 9.1 Persisted tables (Postgres)
+
+![ER diagram — persisted tables (Postgres)](docs/diagrams/er-persisted.png)
+
+<sup>Mermaid source: [`docs/diagrams/er-persisted.mmd`](docs/diagrams/er-persisted.mmd) — re-render (SVG also generated) with `npm run diagrams`.</sup>
+
+**Indexes & constraints** (besides the PKs above): `sessions.token` unique, `sessions_userId_idx` on `user_id`, `accounts_userId_idx` on `user_id`, `verifications_identifier_idx` on `identifier`, `users.email` unique, `users.username` unique, `web_config_egp_id_idx` on `egp_id`, `ita_documents.ita_code` unique, `ita_documents_category_idx`, `ita_indicators_group_idx`, `news_items_publish_date_idx`, `procurement_notices_publish_date_idx`, `archive_reports_fiscal_year_idx` unique, `e_services.slug` unique, `e_services_category_idx`. `web_config` and `corporate_content` are **singleton rows** (`id = 'default'`, §5.1) with no foreign keys — their content is JSONB, so nothing else references them; the content tables carry no FKs either (cross-links are conceptual, implemented in `data-service.ts`).
+
+### 9.2 Domain content entities (tables + derived views)
+
+![ER diagram — domain content entities](docs/diagrams/er-content.png)
+
+<sup>Mermaid source: [`docs/diagrams/er-content.mmd`](docs/diagrams/er-content.mmd) — re-render (SVG also generated) with `npm run diagrams`.</sup>
+
+**Cardinality notes.** The `ItaDocument` ↔ `ItaIndicator` pair is **1:1 by O-code** — both arrays cover O1–O41 exactly once, which is what keeps `/ita`, the dashboard counts and the sitemap consistent. `JobOpening` and `GalleryAlbum` are **derived views** (zero-or-one per source `NewsItem`), not stored rows. `OrgStats` is a singleton whose `transparencyScore` mirrors the newest `ArchiveReport`. The `NewsItem` ↔ `ItaDocument` line is a conceptual cross-link implemented by the category-mapping table in `data-service.ts` (`getRelatedNewsForDocument()` / `getRelatedDocumentsForNews()`), not a foreign key.
+
+### 9.3 Persistence status
+
+| Domain type (`open-ita.ts`) | Mock export (§7) | Persisted today | Production target |
+|---|---|---|---|
+| `WebConfig` | — (row shape) | `web_config` table | `web_config` table |
+| `ThemeConfig` | `mockTheme` | JSONB `web_config.theme` | JSONB `web_config.theme` |
+| `SiteConfig` | — (via `DEFAULT_SITE_CONFIG`) | JSONB `web_config.site_config` | JSONB `web_config.site_config` |
+| `ThemePreset` | `mockThemePresets` (6) | — (mock/static) | static preset registry |
+| `ItaDocument` | `mockDocuments` (41) | `ita_documents` table (seeded) | `ita_documents` table |
+| `ItaIndicator` | `mockIndicators` (41) | `ita_indicators` table (seeded) | `ita_indicators` table |
+| `NewsItem` | `mockNews` (14) | `news_items` table (seeded) | `news_items` table |
+| `JobOpening` | — (derived from `NewsItem.jobMeta`) | — | derived view |
+| `ArchiveReport` | `mockArchiveReports` (4) | `archive_reports` table (seeded) | `archive_reports` table |
+| `OrgStats` | `mockStats` | — (derived counts) | derived view |
+| `ProcurementNotice` | `mockProcurementNotices` (4) | `procurement_notices` table (seeded) | `procurement_notices` table |
+| `EService` | `mockEServices` (9) | `e_services` table (seeded) | `e_services` table |
+| `CorporateContent` | `mockCorporateContent` (6+3+3) | `corporate_content` table (seeded) | `corporate_content` table |
+
+**Data-service wiring (DB-first):** with `DATABASE_URL` set, the content accessors (`getDocuments()`, `getIndicators()`, `getNews()`, `getProcurementNotices()`, `getArchiveReports()`, `getEServices()`, `getCorporateContent()`, `getOrgStats()`) query these tables and only fall back to the mock dataset when the table is empty (demo mode) or no DB is configured. Run `npm run db:migrate` (applies migration `0003`) then `npm run db:seed` to populate them.
