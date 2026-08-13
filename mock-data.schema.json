@@ -1,0 +1,476 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://openita.example/schemas/mock-data.schema.json",
+  "title": "OpenITA mock dataset",
+  "description": "JSON Schema for src/data/mock-data.ts — the shape of every exported dataset, derived from DATA_SCHEMA.md (§2–§6) and src/types/open-ita.ts. Cross-array invariants (O1–O41 coverage, stats consistency, placeholder PDFs, e-service category coverage, corporate-preset layout rule) are enforced by scripts/validate-mock-data.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mockDocuments",
+    "mockIndicators",
+    "mockNews",
+    "mockProcurementNotices",
+    "mockArchiveReports",
+    "mockStats",
+    "mockEServices",
+    "mockTheme",
+    "mockThemePresets",
+    "mockCorporateContent"
+  ],
+  "properties": {
+    "mockDocuments": {
+      "type": "array",
+      "minItems": 41,
+      "items": { "$ref": "#/definitions/ItaDocument" }
+    },
+    "mockIndicators": {
+      "type": "array",
+      "minItems": 41,
+      "items": { "$ref": "#/definitions/ItaIndicator" }
+    },
+    "mockNews": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/NewsItem" }
+    },
+    "mockProcurementNotices": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/ProcurementNotice" }
+    },
+    "mockArchiveReports": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/ArchiveReport" }
+    },
+    "mockStats": { "$ref": "#/definitions/OrgStats" },
+    "mockEServices": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/EService" }
+    },
+    "mockTheme": { "$ref": "#/definitions/ThemeConfig" },
+    "mockThemePresets": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/ThemePreset" }
+    },
+    "mockCorporateContent": { "$ref": "#/definitions/CorporateContent" }
+  },
+  "definitions": {
+    "LocalizedText": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["th", "en"],
+      "properties": {
+        "th": { "type": "string" },
+        "en": { "type": "string" }
+      }
+    },
+    "ItaCategory": {
+      "enum": ["policy", "procurement", "hr", "budget"]
+    },
+    "ItaStatus": {
+      "enum": ["published", "preparing", "pending"]
+    },
+    "ItaGroup": {
+      "enum": ["basic", "procurement", "hr", "integrity"]
+    },
+    "ItaCode": {
+      "type": "string",
+      "pattern": "^O([1-9]|[1-3][0-9]|4[01])$",
+      "description": "One of the 41 NACC indicators O1–O41."
+    },
+    "Date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "ISO date, YYYY-MM-DD."
+    },
+    "DownloadFile": {
+      "type": "string",
+      "pattern": "^/downloads/.+",
+      "description": "Path to a placeholder PDF under public/downloads/."
+    },
+    "ItaDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "itaCode",
+        "title",
+        "category",
+        "fileUrl",
+        "fileSize",
+        "publishDate",
+        "downloadCount"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "itaCode": { "$ref": "#/definitions/ItaCode" },
+        "title": { "$ref": "#/definitions/LocalizedText" },
+        "category": { "$ref": "#/definitions/ItaCategory" },
+        "fileUrl": { "$ref": "#/definitions/DownloadFile" },
+        "fileSize": { "type": "string" },
+        "publishDate": { "$ref": "#/definitions/Date" },
+        "downloadCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ItaIndicator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "title", "group", "status", "score"],
+      "properties": {
+        "code": { "$ref": "#/definitions/ItaCode" },
+        "title": { "$ref": "#/definitions/LocalizedText" },
+        "group": { "$ref": "#/definitions/ItaGroup" },
+        "status": { "$ref": "#/definitions/ItaStatus" },
+        "score": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "NewsItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "excerpt", "body", "category", "publishDate"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "$ref": "#/definitions/LocalizedText" },
+        "excerpt": { "$ref": "#/definitions/LocalizedText" },
+        "body": { "$ref": "#/definitions/LocalizedText" },
+        "category": { "$ref": "#/definitions/LocalizedText" },
+        "publishDate": { "$ref": "#/definitions/Date" },
+        "fileUrl": { "$ref": "#/definitions/DownloadFile" },
+        "fileSize": { "type": "string" },
+        "media": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "coverImage": { "type": "string" },
+            "images": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "videoUrl": { "type": "string" },
+            "youtubeId": { "type": "string" }
+          }
+        },
+        "jobMeta": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["department", "type", "deadline"],
+          "properties": {
+            "department": { "$ref": "#/definitions/LocalizedText" },
+            "type": { "$ref": "#/definitions/LocalizedText" },
+            "deadline": { "$ref": "#/definitions/Date" }
+          }
+        }
+      }
+    },
+    "ArchiveReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "fiscalYear",
+        "title",
+        "fileUrl",
+        "fileSize",
+        "publishDate",
+        "score"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "fiscalYear": {
+          "type": "integer",
+          "description": "Buddhist Era fiscal year, e.g. 2569."
+        },
+        "title": { "$ref": "#/definitions/LocalizedText" },
+        "fileUrl": { "$ref": "#/definitions/DownloadFile" },
+        "fileSize": { "type": "string" },
+        "publishDate": { "$ref": "#/definitions/Date" },
+        "score": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "OrgStats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "indicatorsTotal",
+        "documentsTotal",
+        "downloadsTotal",
+        "transparencyScore"
+      ],
+      "properties": {
+        "indicatorsTotal": { "type": "integer", "minimum": 41 },
+        "documentsTotal": { "type": "integer", "minimum": 41 },
+        "downloadsTotal": { "type": "integer", "minimum": 0 },
+        "transparencyScore": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "ProcurementNotice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "refNo",
+        "method",
+        "department",
+        "budget",
+        "description",
+        "publishDate",
+        "fileUrl",
+        "fileSize"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "$ref": "#/definitions/LocalizedText" },
+        "refNo": { "$ref": "#/definitions/LocalizedText" },
+        "method": { "$ref": "#/definitions/LocalizedText" },
+        "department": { "$ref": "#/definitions/LocalizedText" },
+        "budget": { "$ref": "#/definitions/LocalizedText" },
+        "description": { "$ref": "#/definitions/LocalizedText" },
+        "publishDate": { "$ref": "#/definitions/Date" },
+        "deadline": { "$ref": "#/definitions/Date" },
+        "fileUrl": { "$ref": "#/definitions/DownloadFile" },
+        "fileSize": { "type": "string" }
+      }
+    },
+    "EServiceCategory": {
+      "enum": ["citizen", "business", "tracking"]
+    },
+    "EServiceStatus": {
+      "enum": ["online", "inperson", "hybrid"]
+    },
+    "EServiceStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "desc"],
+      "properties": {
+        "title": { "$ref": "#/definitions/LocalizedText" },
+        "desc": { "$ref": "#/definitions/LocalizedText" }
+      }
+    },
+    "EService": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "shortDesc",
+        "description",
+        "category",
+        "status",
+        "audience",
+        "fees",
+        "processingTime",
+        "prerequisites",
+        "steps",
+        "documents",
+        "thaId"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "slug": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "title": { "$ref": "#/definitions/LocalizedText" },
+        "shortDesc": { "$ref": "#/definitions/LocalizedText" },
+        "description": { "$ref": "#/definitions/LocalizedText" },
+        "category": { "$ref": "#/definitions/EServiceCategory" },
+        "status": { "$ref": "#/definitions/EServiceStatus" },
+        "audience": { "$ref": "#/definitions/LocalizedText" },
+        "fees": { "$ref": "#/definitions/LocalizedText" },
+        "processingTime": { "$ref": "#/definitions/LocalizedText" },
+        "prerequisites": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LocalizedText" }
+        },
+        "steps": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/EServiceStep" }
+        },
+        "documents": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LocalizedText" }
+        },
+        "thaId": { "type": "boolean" }
+      }
+    },
+    "OrgType": {
+      "enum": ["government", "corporate"]
+    },
+    "HeroStyle": {
+      "enum": ["gov-slider", "search-centric", "executive-split"]
+    },
+    "ShapePreset": {
+      "enum": ["sharp", "rounded"]
+    },
+    "BodyFontId": {
+      "enum": ["noto-sans", "sarabun", "kanit", "prompt"]
+    },
+    "HeadingFontId": {
+      "enum": ["noto-serif", "sarabun", "kanit", "prompt"]
+    },
+    "SectionType": {
+      "enum": [
+        "stats",
+        "e-service-grid",
+        "news-feed",
+        "announcements",
+        "open-data",
+        "gov-ita",
+        "features",
+        "testimonials",
+        "pricing",
+        "contact-map"
+      ]
+    },
+    "ThemeSection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "visible", "order"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "$ref": "#/definitions/SectionType" },
+        "visible": { "type": "boolean" },
+        "order": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "ThemePalette": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primary",
+        "primaryForeground",
+        "secondary",
+        "secondaryForeground",
+        "accent",
+        "accentForeground",
+        "background",
+        "foreground",
+        "mutedForeground",
+        "gold",
+        "goldForeground",
+        "navy"
+      ],
+      "properties": {
+        "primary": { "type": "string" },
+        "primaryForeground": { "type": "string" },
+        "secondary": { "type": "string" },
+        "secondaryForeground": { "type": "string" },
+        "accent": { "type": "string" },
+        "accentForeground": { "type": "string" },
+        "background": { "type": "string" },
+        "foreground": { "type": "string" },
+        "mutedForeground": { "type": "string" },
+        "gold": { "type": "string" },
+        "goldForeground": { "type": "string" },
+        "navy": { "type": "string" }
+      }
+    },
+    "ThemeConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["orgType", "version", "tokens", "layout"],
+      "properties": {
+        "orgType": { "$ref": "#/definitions/OrgType" },
+        "version": { "type": "integer", "minimum": 1 },
+        "tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["palette", "fontFamily", "fontHeading", "shape"],
+          "properties": {
+            "palette": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["light", "dark"],
+              "properties": {
+                "light": { "$ref": "#/definitions/ThemePalette" },
+                "dark": { "$ref": "#/definitions/ThemePalette" }
+              }
+            },
+            "fontFamily": { "$ref": "#/definitions/BodyFontId" },
+            "fontHeading": { "$ref": "#/definitions/HeadingFontId" },
+            "shape": { "$ref": "#/definitions/ShapePreset" }
+          }
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["heroStyle", "sections"],
+          "properties": {
+            "heroStyle": { "$ref": "#/definitions/HeroStyle" },
+            "sections": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/ThemeSection" }
+            }
+          }
+        }
+      }
+    },
+    "ThemePreset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "orgType", "tokens"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "$ref": "#/definitions/LocalizedText" },
+        "orgType": { "$ref": "#/definitions/OrgType" },
+        "tokens": { "$ref": "#/definitions/ThemeConfig/properties/tokens" },
+        "layout": { "$ref": "#/definitions/ThemeConfig/properties/layout" }
+      }
+    },
+    "CorporateFeature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "desc"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "$ref": "#/definitions/LocalizedText" },
+        "desc": { "$ref": "#/definitions/LocalizedText" }
+      }
+    },
+    "CorporateTestimonial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "quote", "author", "role"],
+      "properties": {
+        "id": { "type": "string" },
+        "quote": { "$ref": "#/definitions/LocalizedText" },
+        "author": { "$ref": "#/definitions/LocalizedText" },
+        "role": { "$ref": "#/definitions/LocalizedText" }
+      }
+    },
+    "PricingTier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "price", "description", "features", "popular"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "$ref": "#/definitions/LocalizedText" },
+        "price": { "$ref": "#/definitions/LocalizedText" },
+        "description": { "$ref": "#/definitions/LocalizedText" },
+        "features": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LocalizedText" }
+        },
+        "popular": { "type": "boolean" }
+      }
+    },
+    "CorporateContent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["features", "testimonials", "pricing"],
+      "properties": {
+        "features": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/CorporateFeature" }
+        },
+        "testimonials": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/CorporateTestimonial" }
+        },
+        "pricing": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/PricingTier" }
+        }
+      }
+    }
+  }
+}
