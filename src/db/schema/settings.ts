@@ -4,8 +4,9 @@
  * One row per organization. The `organization_id` primary key matches
  * `ThemeConfig.organizationId` (and `SITE_CONFIG.organizationId`), so the
  * theme engine's `WHERE organization_id = $1` read (THEME_ENGINE.md §10)
- * lands directly on this table and stays correct when multi-tenant routing
- * lands (§11).
+ * lands directly on this table. Multi-tenancy is out of scope for the
+ * Community Edition (§11) — the org key stays because it costs nothing and
+ * keeps a future multi-org edition a clean fork.
  *
  * The domain shape lives in `src/types/open-ita.ts` (`WebConfig`,
  * `ThemeConfig`, `SiteConfig`, `OrgType`) — the JSONB columns are typed with

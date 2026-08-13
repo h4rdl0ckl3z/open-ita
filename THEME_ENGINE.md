@@ -18,7 +18,8 @@ The engine is **config-driven**: a `ThemeConfig` JSON document (stored in DB in 
 Scope boundaries for this plan:
 
 - **In scope:** token engine (colors/radius/fonts), hero presets, homepage section registry (order + visibility), theme data model + data layer, live-preview editor.
-- **Out of scope for now (design for later):** multi-tenant routing (see §10), content management inside section blocks (block *data* editing), custom font upload, per-user theme override.
+- **Out of scope for now (design for later):** content management inside section blocks (block *data* editing), custom font upload, per-user theme override.
+- **Out of scope (Community Edition):** multi-tenant routing (see §11) — this edition is single-org by design.
 
 ---
 
@@ -323,13 +324,13 @@ Admin route `src/app/[lang]/admin/theme/page.tsx` (client editor, **gated behind
 
 ---
 
-## 11. Multi-tenancy — decision point (Note3 closing question)
+## 11. Multi-tenancy — decision (Community Edition)
 
-**Recommendation: defer routing, but shape the data for it now.**
+**Decision (2026-08-13): out of scope.** The Community Edition is **single-org by design** — no per-org routing, no org switcher, no multi-tenant data requirements.
 
-- `ThemeConfig.organizationId` + `orgType` already exist; `SITE_CONFIG` stays the single-org identity in Phase 1.
-- True per-org domains (`yourplatform.com/org-slug`) collides with this repo's core invariants: `[lang]` routes, `src/proxy.ts` locale redirect, static generation per locale, and `SITE_CONFIG`-driven metadata/JSON-LD. A `[orgSlug]/[lang]` tree or per-domain hosting is a **separate workstream**; revisit after the editor ships.
-- Until then, `getOrgTheme()` reads a single org, and the whole engine works unchanged when a `WHERE organization_id` filter is added.
+- `SITE_CONFIG` is the single org identity (`organizationId`, `egpId`, contact/social); `ThemeConfig.organizationId` mirrors it and `getOrgTheme()` always reads that one org.
+- True per-org domains (`yourplatform.com/org-slug`) would collide with this repo's core invariants: `[lang]` routes, `src/proxy.ts` locale redirect, static generation per locale, and `SITE_CONFIG`-driven metadata/JSON-LD. A `[orgSlug]/[lang]` tree or per-domain hosting is a **separate workstream** that belongs in a fork, not in CE.
+- The data model stays **org-keyed** anyway (`web_config.organization_id` PK, `ThemeConfig.organizationId`) — it costs nothing today and keeps a future multi-org edition a clean fork, but no CE work item depends on it.
 
 ---
 
@@ -387,7 +388,7 @@ Admin route `src/app/[lang]/admin/theme/page.tsx` (client editor, **gated behind
 - [x] DB write path for `saveTheme` — `publishTheme` in data-service.ts upserts the `web_config` row (theme JSONB + `themeVersion` + `publishedAt`); `theme-override.json` remains the no-DB demo fallback. Read path is DB-first when `DATABASE_URL` is set.
 - [ ] On-demand revalidation or ISR for published themes.
 - [ ] Custom font upload (self-hosted WOFF2) if required.
-- [ ] Multi-tenancy decision review (§11).
+- [x] Multi-tenancy decision — **out of scope** for the Community Edition, single-org by design (§11).
 
 **Phase 4 notes (2026-08-13):**
 
@@ -408,7 +409,7 @@ Admin route `src/app/[lang]/admin/theme/page.tsx` (client editor, **gated behind
 | 5 | **Editor must never bypass `react-hooks/set-state-*` lint** | Draft state from user input only; preview tokens via `<style>`, not effects |
 | 6 | **Admin route security** | Editor is demo-only until real auth (same policy as `sendNotification`/`/api/covers`) |
 | 7 | **Corporate mode has no content backend** | Phase 4 blocks read mock content; content management explicitly out of scope |
-| 8 | **Multi-tenant routing** | Deferred by decision (§11); data model already org-keyed |
+| 8 | **Multi-tenant routing** | **Out of scope** — CE is single-org by design (§11); data model stays org-keyed for a future fork |
 
 ---
 
