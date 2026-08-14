@@ -11,6 +11,8 @@ import {
   FileText,
   HeartHandshake,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Scale,
   Search,
   ShieldCheck,
@@ -29,6 +31,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { itaCodeSlug } from "@/lib/categories";
 import { itaDocUrl, siteUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
@@ -123,6 +130,9 @@ export function Sidebar({
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userOpen, setUserOpen] = useState<ItaNavCategoryKey[]>(DEFAULT_OPEN);
+  // Desktop collapse state (shadcn sidebar-07 collapsible="icon" pattern):
+  // when true, the w-80 accordion sidebar shrinks to an icon-only rail.
+  const [collapsed, setCollapsed] = useState(false);
 
   const byCode = useMemo(() => {
     const map = new Map<string, ItaIndicator>();
@@ -135,6 +145,12 @@ export function Sidebar({
     ITA_NAV_CATEGORIES.find((cat) =>
       cat.codes.includes(activeCode ?? ""),
     ) ?? null;
+
+  /** Icon-rail click: expand the sidebar and open the tapped category. */
+  const handleCategorySelect = (id: ItaNavCategoryKey) => {
+    setCollapsed(false);
+    setUserOpen((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
 
   // Filtered categories + items. Items keep the category's canonical code
   // order; a search query narrows by code or localized title and drops
@@ -189,17 +205,52 @@ export function Sidebar({
           lg:h-16 main bar + two 1px borders = 6.75rem + 2px); below lg the
           header is the h-14 main bar + mobile search row (h-10 + pb-2.5) +
           its 1px border = 6.625rem + 1px. Using rem keeps the offsets
-          aligned with the A−/A+ font-scale controls. */}
-      <aside className="hidden w-80 shrink-0 flex-col border-r border-border/70 bg-muted/30 lg:sticky lg:top-[calc(6.75rem+2px)] lg:flex lg:h-[calc(100svh-6.75rem-2px)] lg:overflow-y-auto">
-        <div className="flex items-center justify-between gap-3 border-b border-border/70 p-4">
-          <h2 className="text-sm font-bold tracking-tight text-foreground">
-            {dict.itaNav.title}
-          </h2>
-          <Badge variant="outline" className="shrink-0 rounded-full text-[10px]">
-            {indicators.length} {dict.itaNav.count}
-          </Badge>
-        </div>
-        <ItaNavMenuBody {...menuProps} />
+          aligned with the A−/A+ font-scale controls. Collapses to an
+          icon-only rail (shadcn sidebar-07 collapsible="icon" pattern). */}
+      <aside
+        className={cn(
+          "hidden shrink-0 flex-col border-r border-border/70 bg-muted/30 transition-[width] duration-200 ease-in-out lg:sticky lg:top-[calc(6.75rem+2px)] lg:flex lg:h-[calc(100svh-6.75rem-2px)]",
+          collapsed ? "w-16 lg:overflow-hidden" : "w-80 lg:overflow-y-auto",
+        )}
+      >
+        {collapsed ? (
+          <CollapsedNav
+            dict={dict}
+            activeCategory={activeCategory}
+            onExpandCategory={handleCategorySelect}
+            onExpand={() => setCollapsed(false)}
+          />
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-3 border-b border-border/70 p-4">
+              <h2 className="min-w-0 truncate text-sm font-bold tracking-tight text-foreground">
+                {dict.itaNav.title}
+              </h2>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Badge
+                  variant="outline"
+                  className="shrink-0 rounded-full text-[10px]"
+                >
+                  {indicators.length} {dict.itaNav.count}
+                </Badge>
+                <CollapseToggle
+                  collapsed={false}
+                  onToggle={() => setCollapsed(true)}
+                  label={dict.itaNav.collapse}
+                />
+              </div>
+            </div>
+            <ItaNavMenuBody {...menuProps} />
+          </>
+        )}
+        {/* Rail — the thin hover strip on the sidebar's right edge that
+            toggles collapse/expand on click (sidebar-07 SidebarRail). */}
+        <button
+          type="button"
+          onClick={() => setCollapsed((prev) => !prev)}
+          aria-label={collapsed ? dict.itaNav.expand : dict.itaNav.collapse}
+          className="absolute inset-y-0 right-0 z-20 w-1.5 cursor-pointer transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+        />
       </aside>
 
       {/* Mobile floating button + left sheet drawer (< lg only) */}
@@ -233,6 +284,102 @@ export function Sidebar({
       {/* Content column — min-w-0 prevents the flexbox overflow bug when a
           page contains long tables or untruncatable text (plan §4.1). */}
       <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Desktop collapse controls (shadcn sidebar-07 collapsible="icon" pattern)   */
+/* -------------------------------------------------------------------------- */
+
+/** Icon button that collapses/expands the desktop sidebar, with a tooltip. */
+function CollapseToggle({
+  collapsed,
+  onToggle,
+  label,
+}: {
+  collapsed: boolean;
+  onToggle: () => void;
+  label: string;
+}) {
+  const Icon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label={label}
+            className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+          />
+        }
+      >
+        <Icon className="size-4" aria-hidden />
+      </TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/**
+ * Icon-only rail shown when the desktop sidebar is collapsed — one icon per
+ * ITA category with a tooltip; the active route's category is highlighted.
+ * Clicking a category expands the sidebar and opens that group.
+ */
+function CollapsedNav({
+  dict,
+  activeCategory,
+  onExpandCategory,
+  onExpand,
+}: {
+  dict: Dictionary;
+  activeCategory: ItaNavCategory | null;
+  onExpandCategory: (id: ItaNavCategoryKey) => void;
+  onExpand: () => void;
+}) {
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex shrink-0 items-center justify-center border-b border-border/70 py-2">
+        <CollapseToggle collapsed onToggle={onExpand} label={dict.itaNav.expand} />
+      </div>
+      <nav
+        className="flex flex-1 flex-col items-center gap-1.5 py-3"
+        aria-label={dict.itaNav.title}
+      >
+        {ITA_NAV_CATEGORIES.map((cat) => {
+          const label = dict.itaNav.categories[cat.id].label;
+          const isActive = activeCategory?.id === cat.id;
+          return (
+            <Tooltip key={cat.id}>
+              <TooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    onClick={() => onExpandCategory(cat.id)}
+                    aria-label={label}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "flex size-10 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
+                      isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  />
+                }
+              >
+                <cat.icon className="size-5" aria-hidden />
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                {label}
+                <span className="ml-1 font-mono text-[10px] opacity-70">
+                  {dict.itaNav.categories[cat.id].range}
+                </span>
+              </TooltipContent>
+            </Tooltip>
+          );
+        })}
+      </nav>
     </div>
   );
 }

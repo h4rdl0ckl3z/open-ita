@@ -732,6 +732,8 @@ export interface Dictionary {
     searchPlaceholder: string;
     searchClear: string;
     menu: string;
+    collapse: string;
+    expand: string;
     ready: string;
     pending: string;
     empty: string;

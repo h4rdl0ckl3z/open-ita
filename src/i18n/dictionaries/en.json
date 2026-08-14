@@ -839,6 +839,8 @@
     "searchPlaceholder": "Search code or name, e.g. O14…",
     "searchClear": "Clear search",
     "menu": "ITA indicators (O1–O41)",
+    "collapse": "Collapse sidebar to icons",
+    "expand": "Expand sidebar",
     "ready": "Ready for assessment",
     "pending": "Awaiting update",
     "empty": "No indicators match your search",
