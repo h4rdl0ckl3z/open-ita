@@ -340,11 +340,11 @@
   }
 
   /*
-   * Note: the native search clear (×) is avoided by using `type="text"` on
+   * Note: the native search clear (x) is avoided by using `type="text"` on
    * the search input in SearchBox.tsx (a text input has no native clear
    * button in any browser; `appearance-none` on `type="search"` proved
    * unreliable in WebKit). Do not switch it back to `type="search"`, and do
-   * not add `::-webkit-search-cancel-button` rules here — the minifier drops
+   * not add `::-webkit-search-cancel-button` rules here - the minifier drops
    * them.
    */
 }
@@ -402,7 +402,7 @@ html.high-contrast.dark {
 
 /*
  * Navy is used for the shared hero, page headers and footer. The original
- * 60–75% white copy was too close to the navy surface, particularly on
+ * 60-75% white copy was too close to the navy surface, particularly on
  * smaller screens and lower-quality displays. Keep the visual hierarchy,
  * while setting every existing low-emphasis treatment on that surface to a
  * readable value.

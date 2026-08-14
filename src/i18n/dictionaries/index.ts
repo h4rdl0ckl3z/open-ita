@@ -676,6 +676,51 @@ export interface Dictionary {
     addressLabel: string;
     hoursLabel: string;
   };
+  itaNav: {
+    title: string;
+    count: string;
+    searchPlaceholder: string;
+    searchClear: string;
+    menu: string;
+    ready: string;
+    pending: string;
+    empty: string;
+    emptyHint: string;
+    categories: {
+      basic: {
+        label: string;
+        range: string;
+      };
+      participation: {
+        label: string;
+        range: string;
+      };
+      procurement: {
+        label: string;
+        range: string;
+      };
+      hr: {
+        label: string;
+        range: string;
+      };
+      budget: {
+        label: string;
+        range: string;
+      };
+      governance: {
+        label: string;
+        range: string;
+      };
+      eservices: {
+        label: string;
+        range: string;
+      };
+      ethics: {
+        label: string;
+        range: string;
+      };
+    };
+  };
   itaPage: {
     eyebrow: string;
     title: string;

@@ -1,5 +1,5 @@
 erDiagram
-    %% OpenITA persisted schema — src/db/schema/auth-schema.ts + settings.ts
+    %% OpenITA persisted schema — src/db/schema/auth-schema.ts + settings.ts + content.ts (workflow columns) + governance.ts
     %% ids are uuid via pg_catalog.gen_random_uuid(); timestamps default now()
 
     users {
@@ -14,6 +14,7 @@ erDiagram
         boolean banned "default false"
         text ban_reason
         timestamp ban_expires
+        uuid department_id FK "ON DELETE SET NULL · RBAC scoping unit"
         timestamp created_at "NOT NULL"
         timestamp updated_at "NOT NULL · auto-update"
     }
@@ -55,6 +56,62 @@ erDiagram
         timestamp updated_at "NOT NULL · auto-update"
     }
 
+    departments {
+        uuid id PK "gen_random_uuid()"
+        text code UK "NOT NULL · e.g. ‘FINANCE’"
+        jsonb name "NOT NULL · LocalizedText { th, en }"
+        text description
+        timestamp created_at "NOT NULL"
+        timestamp updated_at "NOT NULL · auto-update"
+    }
+
+    ita_documents {
+        text id PK "doc-01…doc-41"
+        text ita_code UK "O1–O41 · one per code"
+        jsonb title "LocalizedText"
+        text category "policy | procurement | hr | budget"
+        text file_url "NOT NULL"
+        text file_size "e.g. 1.2 MB"
+        date publish_date "NOT NULL"
+        integer download_count "NOT NULL · default 0"
+        text status "draft | pending_review | rejected | published | archived · default draft"
+        integer fiscal_year "NOT NULL · default 2569 (BE)"
+        jsonb description "LocalizedText | null"
+        text rejection_reason
+        uuid department_id FK "ON DELETE SET NULL"
+        uuid created_by_id FK "ON DELETE SET NULL"
+        uuid approved_by_id FK "ON DELETE SET NULL"
+        timestamp approved_at "timestamptz · null = not approved"
+        timestamp created_at "NOT NULL"
+        timestamp updated_at "NOT NULL · auto-update"
+    }
+
+    ita_document_versions {
+        uuid id PK "gen_random_uuid()"
+        text document_id FK "NOT NULL · ON DELETE CASCADE · matches ita_documents.id (text)"
+        integer version_number "NOT NULL · 1, 2, 3…"
+        text file_url "NOT NULL"
+        text file_name "NOT NULL"
+        integer file_size "NOT NULL · bytes"
+        uuid uploaded_by_id FK "NOT NULL · ON DELETE RESTRICT"
+        text change_note
+        timestamp uploaded_at "NOT NULL"
+        timestamp created_at "NOT NULL"
+        timestamp updated_at "NOT NULL · auto-update"
+    }
+
+    audit_logs {
+        uuid id PK "gen_random_uuid()"
+        text action "NOT NULL · e.g. ‘APPROVE_DOCUMENT’"
+        text details
+        text ip_address
+        text user_agent
+        uuid user_id FK "ON DELETE SET NULL"
+        uuid department_id FK "ON DELETE SET NULL"
+        text document_id FK "ON DELETE SET NULL · matches ita_documents.id (text)"
+        timestamp created_at "NOT NULL"
+    }
+
     web_config {
         text id PK "fixed ‘default’ — single org, no org key"
         text egp_id UK "NOT NULL · agency id in national e-GP"
@@ -69,3 +126,11 @@ erDiagram
 
     users ||--o{ sessions : "sessions (CASCADE)"
     users ||--o{ accounts : "accounts (CASCADE)"
+    users }o--|| departments : "department (SET NULL)"
+    departments ||--o{ users : "scopes RBAC"
+    departments ||--o{ ita_documents : "owns disclosures"
+    ita_documents ||--o{ ita_document_versions : "revision history (CASCADE)"
+    users ||--o{ ita_document_versions : "uploaded_by (RESTRICT)"
+    users ||--o{ audit_logs : "audit actor (SET NULL)"
+    departments ||--o{ audit_logs : "audit dept (SET NULL)"
+    ita_documents ||--o{ audit_logs : "audit doc (SET NULL)"

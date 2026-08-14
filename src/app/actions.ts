@@ -70,6 +70,10 @@ export async function unsubscribeUser(
  * in-memory adapter, so the seeded admin account does not exist — create it
  * on demand (idempotent) so the login page works in the demo. With a
  * database, the account comes from `npm run db:seed` instead.
+ *
+ * Uses the admin-plugin `createUser` endpoint (not the public sign-up) so
+ * the account gets the `superAdmin` role — the admin plugin's `defaultRole`
+ * is now `officer` (RBAC: src/lib/auth-permissions.ts).
  */
 export async function ensureDemoAdmin(): Promise<{
   ok: boolean;
@@ -84,8 +88,10 @@ export async function ensureDemoAdmin(): Promise<{
   const email = process.env.ADMIN_EMAIL ?? "admin@thungsuk.go.th";
   const password = process.env.ADMIN_PASSWORD ?? "admin1234";
   try {
-    await auth.api.signUpEmail({
-      body: { email, password, name: "Site Admin" },
+    // Called from a server action there is no request/session context, so
+    // the admin permission check is skipped (same path as the seed script).
+    await auth.api.createUser({
+      body: { email, password, name: "Site Admin", role: "superAdmin" },
       asResponse: true,
     });
   } catch {

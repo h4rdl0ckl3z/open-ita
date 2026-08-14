@@ -2,9 +2,10 @@ import "server-only";
 
 import { headers } from "next/headers";
 
+import { isAdminRole } from "@/lib/auth-permissions";
 import { auth } from "./auth";
 
-/** The session shape returned by `auth.api.getSession` with admin role. */
+/** The session shape returned by `auth.api.getSession` with an admin role. */
 export interface AdminSession {
   user: {
     id: string;
@@ -16,9 +17,10 @@ export interface AdminSession {
 
 /**
  * Resolves the current request's Better Auth session and returns it only for
- * users with the `admin` role (set on the seeded admin account — see
- * src/db/seed/index.ts). Returns null for anonymous visitors, non-admin
- * users, and when the session is missing/expired.
+ * users with an admin role (`superAdmin` — see src/lib/auth-permissions.ts;
+ * set on the seeded admin account, see src/db/seed/index.ts). Returns null
+ * for anonymous visitors, non-admin users, and when the session is
+ * missing/expired.
  *
  * Server-only (reads request headers). Used by the admin layout guard and by
  * the protected server actions / API routes (saveTheme, saveSiteConfig,
@@ -30,7 +32,7 @@ export async function getAdminSession(): Promise<AdminSession | null> {
       headers: await headers(),
     });
     if (!session?.user) return null;
-    if (session.user.role !== "admin") return null;
+    if (!isAdminRole(session.user.role)) return null;
     return {
       user: {
         id: session.user.id,

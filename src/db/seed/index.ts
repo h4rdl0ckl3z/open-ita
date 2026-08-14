@@ -34,8 +34,15 @@ import {
   newsItems,
   procurementNotices,
 } from "@/db/schema/content";
+import { departments } from "@/db/schema/governance";
 import { webConfig } from "@/db/schema/settings";
 import { users } from "@/db/schema/auth-schema";
+import type {
+  ItaCategory,
+  ItaPostContent,
+  LocalizedText,
+  RichTextJson,
+} from "@/types/open-ita";
 import {
   mockArchiveReports,
   mockCorporateContent,
@@ -85,6 +92,56 @@ export async function seedWebConfig(): Promise<void> {
  * `ita_code` / `code` / `fiscal_year` / `slug`), so the script is idempotent
  * and never overwrites production edits.
  */
+/** Build a starter Tiptap doc (heading + intro paragraph) for seed content. */
+function buildPostDoc(lang: "th" | "en", title: string, category: string): RichTextJson {
+  const intro =
+    lang === "th"
+      ? `เอกสารและข้อมูลตามตัวชี้วัดนี้เปิดเผยตามเกณฑ์การประเมินคุณธรรมและความโปร่งใสของหน่วยงานภาครัฐ (ITA) ประจำปีงบประมาณ พ.ศ. 2569 หมวด ${category} เนื้อหานี้แก้ไขได้จากตัวแก้ไข Tiptap ในส่วนผู้ดูแลระบบ`
+      : `Documents and data under this indicator are disclosed per the NACC Integrity and Transparency Assessment (ITA) criteria for fiscal year 2569 (2026), category: ${category}. This body is editable from the Tiptap editor in the admin area.`;
+  return {
+    type: "doc",
+    content: [
+      { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: title }] },
+      { type: "paragraph", content: [{ type: "text", text: intro }] },
+    ],
+  };
+}
+
+/**
+ * Fills the Tiptap `content` column for documents that don't have one yet
+ * (idempotent — production edits are never overwritten).
+ */
+export async function seedItaContent(): Promise<void> {
+  const db = getDb();
+
+  const rows = await db
+    .select({ id: itaDocuments.id, title: itaDocuments.title, category: itaDocuments.category })
+    .from(itaDocuments)
+    .where(sql`${itaDocuments.content} IS NULL`);
+
+  if (rows.length === 0) {
+    console.log("All ITA documents already have rich content — skipped.");
+    return;
+  }
+  const categoryLabel: Record<ItaCategory, string> = {
+    policy: "นโยบายและแผน",
+    procurement: "การจัดซื้อจัดจ้าง",
+    hr: "การบริหารงานบุคคล",
+    budget: "งบประมาณและการเงิน",
+  };
+  for (const row of rows) {
+    const content: ItaPostContent = {
+      th: buildPostDoc("th", row.title.th, categoryLabel[row.category]),
+      en: buildPostDoc("en", row.title.en, row.category),
+    };
+    await db
+      .update(itaDocuments)
+      .set({ content })
+      .where(sql`${itaDocuments.id} = ${row.id}`);
+  }
+  console.log(`Seeded Tiptap content for ${rows.length} ITA documents.`);
+}
+
 export async function seedContent(): Promise<void> {
   const db = getDb();
 
@@ -111,7 +168,86 @@ export async function seedContent(): Promise<void> {
     .onConflictDoNothing();
 }
 
-/** Creates the admin account (if missing) and promotes it to role `admin`. */
+/**
+ * The organisation's internal divisions (กอง/สำนัก) — the RBAC scoping unit
+ * for ITA document ownership (plan §7.3). The four divisions mirror the mock
+ * dataset's job postings / procurement notices. Idempotent: inserts skip
+ * existing `code`s; documents then get an owning department only when they
+ * don't have one yet (production edits are never overwritten).
+ */
+const SEED_DEPARTMENTS: {
+  code: string;
+  name: LocalizedText;
+  description: string;
+}[] = [
+  {
+    code: "OFFICE",
+    name: { th: "สำนักงานปลัด", en: "Office of the Permanent Secretary" },
+    description: "Policy, HR administration and general affairs.",
+  },
+  {
+    code: "FINANCE",
+    name: { th: "กองคลัง", en: "Finance Division" },
+    description: "Budget, treasury and procurement (O11–O17).",
+  },
+  {
+    code: "PUBLIC_WORKS",
+    name: { th: "กองช่าง", en: "Public Works Division" },
+    description: "Infrastructure, construction and public utilities.",
+  },
+  {
+    code: "PUBLIC_HEALTH",
+    name: { th: "กองสาธารณสุขและสิ่งแวดล้อม", en: "Public Health & Environment Division" },
+    description: "Public health services and environmental management.",
+  },
+];
+
+/** Owning division per ITA document category (only used for the seed default). */
+const DEPARTMENT_BY_CATEGORY: Record<ItaCategory, string> = {
+  policy: "OFFICE",
+  procurement: "FINANCE",
+  hr: "OFFICE",
+  budget: "FINANCE",
+};
+
+export async function seedGovernance(): Promise<void> {
+  const db = getDb();
+
+  // Divisions — keep a stable code → id lookup for the document assignment.
+  const rows = await db
+    .insert(departments)
+    .values(SEED_DEPARTMENTS)
+    .onConflictDoNothing({ target: departments.code })
+    .returning({ code: departments.code, id: departments.id });
+
+  const idsByCode = new Map<string, string>(
+    rows.map((row) => [row.code, row.id]),
+  );
+
+  // Departments that already existed keep their id; look them up for any code
+  // the insert skipped.
+  const existing = await db
+    .select({ code: departments.code, id: departments.id })
+    .from(departments)
+    .where(
+      sql`${departments.code} IN (${SEED_DEPARTMENTS.map((d) => d.code).join(",")})`,
+    );
+  existing.forEach((row) => idsByCode.set(row.code, row.id));
+
+  // Give unassigned documents their default owning division (per category).
+  for (const [category, code] of Object.entries(DEPARTMENT_BY_CATEGORY)) {
+    const departmentId = idsByCode.get(code);
+    if (!departmentId) continue;
+    await db
+      .update(itaDocuments)
+      .set({ departmentId })
+      .where(
+        sql`${itaDocuments.category} = ${category} AND ${itaDocuments.departmentId} IS NULL`,
+      );
+  }
+}
+
+/** Creates the admin account (if missing) and promotes it to role `superAdmin`. */
 export async function seedAdmin(): Promise<void> {
   const db = getDb();
 
@@ -132,7 +268,7 @@ export async function seedAdmin(): Promise<void> {
         email: ADMIN_EMAIL,
         password: ADMIN_PASSWORD,
         name: ADMIN_NAME,
-        role: "admin",
+        role: "superAdmin",
       },
     });
     console.log(`Created admin account "${user.email}".`);
@@ -141,17 +277,21 @@ export async function seedAdmin(): Promise<void> {
   }
 
   // `createUser` doesn't verify the email (no email-verification flow here)
-  // — mark the seeded admin as verified so sign-in is unconditional.
+  // — mark the seeded admin as verified so sign-in is unconditional. The
+  // role set here is `superAdmin` (RBAC: src/lib/auth-permissions.ts).
   await db
     .update(users)
-    .set({ role: "admin", emailVerified: true })
+    .set({ role: "superAdmin", emailVerified: true })
     .where(sql`lower(${users.email}) = lower(${ADMIN_EMAIL})`);
 }
 
 async function main() {
   await seedWebConfig();
   await seedAdmin();
+  // Departments first — the document-assignment step below needs their ids.
+  await seedGovernance();
   await seedContent();
+  await seedItaContent();
 }
 
 main()

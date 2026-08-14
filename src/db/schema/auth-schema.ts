@@ -1,4 +1,4 @@
-import { relations, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   text,
@@ -7,6 +7,8 @@ import {
   uuid,
   index,
 } from "drizzle-orm/pg-core";
+
+import { departments } from "./governance";
 
 export const users = pgTable("users", {
   id: uuid("id")
@@ -27,6 +29,10 @@ export const users = pgTable("users", {
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
+  /** Owning division — RBAC scoping unit (plan §7.3); null = not assigned. */
+  departmentId: uuid("department_id").references(() => departments.id, {
+    onDelete: "set null",
+  }),
 });
 
 export const sessions = pgTable(
@@ -95,21 +101,4 @@ export const verifications = pgTable(
   (table) => [index("verifications_identifier_idx").on(table.identifier)],
 );
 
-export const usersRelations = relations(users, ({ many }) => ({
-  sessions: many(sessions),
-  accounts: many(accounts),
-}));
 
-export const sessionsRelations = relations(sessions, ({ one }) => ({
-  users: one(users, {
-    fields: [sessions.userId],
-    references: [users.id],
-  }),
-}));
-
-export const accountsRelations = relations(accounts, ({ one }) => ({
-  users: one(users, {
-    fields: [accounts.userId],
-    references: [users.id],
-  }),
-}));

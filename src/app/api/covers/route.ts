@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import sharp from "sharp";
 
 import { auth } from "@/lib/auth";
+import { isAdminRole } from "@/lib/auth-permissions";
 
 export const runtime = "nodejs";
 
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
   // users before touching the form body (mirrors getAdminSession).
   try {
     const session = await auth.api.getSession({ headers: request.headers });
-    if (!session?.user || session.user.role !== "admin") {
+    if (!session?.user || !isAdminRole(session.user.role)) {
       return NextResponse.json(
         { ok: false, error: "unauthorized" },
         { status: 401 },

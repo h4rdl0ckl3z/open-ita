@@ -992,7 +992,10 @@ export const mockIndicators: ItaIndicator[] = [
   { code: "O31", title: { th: "รายงานผลการดำเนินงานตามแผนป้องกันการทุจริต", en: "Anti-corruption plan report" }, group: "integrity", status: "published", score: 84 },
   { code: "O32", title: { th: "การประเมินความเสี่ยงการทุจริต", en: "Corruption risk assessment" }, group: "integrity", status: "published", score: 86 },
   { code: "O33", title: { th: "รายงานผลการประเมินคุณธรรมและความโปร่งใส", en: "ITA assessment report" }, group: "integrity", status: "published", score: 92 },
-  { code: "O34", title: { th: "ช่องทางการร้องเรียน", en: "Complaint channels" }, group: "integrity", status: "published", score: 80 },
+  // O34 demonstrates the sidebar's custom redirect URL: the disclosure lives
+  // on the dedicated complaint e-service, so the sidebar links there instead
+  // of the /ita/o34 post page (remove to restore the default link).
+  { code: "O34", title: { th: "ช่องทางการร้องเรียน", en: "Complaint channels" }, group: "integrity", status: "published", score: 80, redirectUrl: "/eservices/requests-complaints" },
   { code: "O35", title: { th: "ข้อมูลสถิติการจัดการข้อร้องเรียน", en: "Complaint statistics" }, group: "integrity", status: "published", score: 76 },
   { code: "O36", title: { th: "การจัดการข้อร้องเรียน", en: "Complaint management" }, group: "integrity", status: "published", score: 79 },
   { code: "O37", title: { th: "ช่องทางการเข้าถึงข้อมูลข่าวสาร", en: "Information access channels" }, group: "integrity", status: "published", score: 88 },

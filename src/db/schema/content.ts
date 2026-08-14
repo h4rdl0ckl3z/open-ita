@@ -20,10 +20,17 @@
  * (`src/data/mock-data.ts`) behind `SITE_CONFIG.isDemoMode`; these tables are
  * the production target for `getDocuments()` / `getIndicators()` /
  * `getNews()` / `getProcurementNotices()` / `getArchiveReports()` /
- * `getEServices()` / `getCorporateContent()`. There are intentionally **no
- * foreign keys** — the cross-links (O-code pairing, news ↔ document category
- * map) are conceptual and implemented in `src/lib/data-service.ts` (see the
- * ER diagram: `docs/diagrams/er-content.mmd`, DATA_SCHEMA.md §9).
+ * `getEServices()` / `getCorporateContent()`. The cross-links (O-code
+ * pairing, news ↔ document category map) are conceptual and implemented in
+ * `src/lib/data-service.ts` (see the ER diagram: `docs/diagrams/er-content.mmd`,
+ * DATA_SCHEMA.md §9).
+ *
+ * `ita_documents` additionally carries the **document-workflow** columns
+ * (lifecycle `status`, fiscal year, owning department, creator/approver and
+ * rejection reason) — they are nullable/defaulted so existing seeded rows and
+ * the mock-first data service keep working unchanged. The FK targets
+ * (`departments`, `users`) and the version/audit tables live in
+ * `src/db/schema/governance.ts` (plan: docs/en/ita-indicators-plan.md §8).
  */
 import {
   boolean,
@@ -36,7 +43,11 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
+
+import { departments } from "./governance";
+import { users } from "./auth-schema";
 
 import type {
   CorporateContent,
@@ -44,11 +55,22 @@ import type {
   EServiceStatus,
   EServiceStep,
   ItaCategory,
+  ItaDocument,
+  ItaDocumentStatus,
   ItaGroup,
   ItaStatus,
   LocalizedText,
   NewsItem,
 } from "@/types/open-ita";
+
+/** `ita_documents.status` lifecycle states (see `ItaDocumentStatus`). */
+export const ITA_DOCUMENT_STATUSES = [
+  "draft",
+  "pending_review",
+  "rejected",
+  "published",
+  "archived",
+] as const;
 
 /**
  * ITA documents — one row per disclosed O-code (O1–O41). `ita_code` is
@@ -75,6 +97,37 @@ export const itaDocuments = pgTable(
     /** ISO date, YYYY-MM-DD. */
     publishDate: date("publish_date").notNull(),
     downloadCount: integer("download_count").notNull().default(0),
+
+    /* ── ITA document workflow (plan §8) ─────────────────────────────── */
+    /** Review/approval lifecycle state — see `ItaDocumentStatus`. */
+    status: text("status", { enum: ITA_DOCUMENT_STATUSES })
+      .$type<ItaDocumentStatus>()
+      .default("draft")
+      .notNull(),
+    /** Buddhist Era fiscal year the disclosure belongs to, e.g. 2569. */
+    fiscalYear: integer("fiscal_year").default(2569).notNull(),
+    /** Optional bilingual description shown above the file list. */
+    description: jsonb("description").$type<LocalizedText>(),
+    /** Bilingual Tiptap post body (ProseMirror JSON) — rendered on the
+     * indicator detail page; authored in the /admin/ita editor. */
+    content: jsonb("content").$type<ItaDocument["content"]>(),
+    /** Why the document was sent back for revision (when `status` = rejected). */
+    rejectionReason: text("rejection_reason"),
+    /** Owning division — the RBAC scoping unit (null = not yet assigned). */
+    departmentId: uuid("department_id").references(() => departments.id, {
+      onDelete: "set null",
+    }),
+    /** User who created/drafted the disclosure. */
+    createdById: uuid("created_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    /** User who approved the publication. */
+    approvedById: uuid("approved_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    /** When the document was approved/published (null = not yet approved). */
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -83,6 +136,9 @@ export const itaDocuments = pgTable(
   },
   (table) => [
     index("ita_documents_category_idx").on(table.category),
+    index("ita_documents_status_idx").on(table.status),
+    index("ita_documents_department_idx").on(table.departmentId),
+    index("ita_documents_code_year_idx").on(table.itaCode, table.fiscalYear),
   ],
 );
 
@@ -108,6 +164,10 @@ export const itaIndicators = pgTable(
       .notNull(),
     /** 0–100 disclosure-completeness score. */
     score: integer("score").notNull(),
+    /** Optional custom link target — overrides the indicator's post page
+     * (`/ita/[code]`, which renders the Tiptap-authored body) with a custom
+     * "Sidebar redirect URL" for disclosures hosted elsewhere. */
+    redirectUrl: text("redirect_url"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()

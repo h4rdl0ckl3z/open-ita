@@ -121,7 +121,8 @@
         "title": { "$ref": "#/definitions/LocalizedText" },
         "group": { "$ref": "#/definitions/ItaGroup" },
         "status": { "$ref": "#/definitions/ItaStatus" },
-        "score": { "type": "number", "minimum": 0, "maximum": 100 }
+        "score": { "type": "number", "minimum": 0, "maximum": 100 },
+        "redirectUrl": { "type": "string", "description": "Optional custom link target — overrides the indicator post page (/ita/[code])." }
       }
     },
     "NewsItem": {

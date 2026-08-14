@@ -783,6 +783,27 @@
     "addressLabel": "Address",
     "hoursLabel": "Office hours"
   },
+  "itaNav": {
+    "title": "ITA indicator index (O1–O41)",
+    "count": "indicators",
+    "searchPlaceholder": "Search code or name, e.g. O14…",
+    "searchClear": "Clear search",
+    "menu": "ITA indicators (O1–O41)",
+    "ready": "Ready for assessment",
+    "pending": "Awaiting update",
+    "empty": "No indicators match your search",
+    "emptyHint": "Try a code such as O14 or an indicator name.",
+    "categories": {
+      "basic": { "label": "Basic organisation info", "range": "O1–O9" },
+      "participation": { "label": "Public participation", "range": "O10" },
+      "procurement": { "label": "Procurement & assets", "range": "O11–O17" },
+      "hr": { "label": "Human resources", "range": "O18–O22" },
+      "budget": { "label": "Budget & finance", "range": "O23–O24" },
+      "governance": { "label": "Transparency & anti-corruption", "range": "O25–O33" },
+      "eservices": { "label": "Citizen services & e-Services", "range": "O34–O38" },
+      "ethics": { "label": "Ethics & ITA results", "range": "O39–O41" }
+    }
+  },
   "itaPage": {
     "eyebrow": "Open data hub",
     "title": "ITA disclosure documents (O1–O41)",

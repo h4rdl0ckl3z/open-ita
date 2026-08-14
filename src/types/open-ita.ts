@@ -15,8 +15,39 @@ export type ItaCategory = "policy" | "procurement" | "hr" | "budget";
 /** Publication readiness of an ITA disclosure. */
 export type ItaStatus = "published" | "preparing" | "pending";
 
+/**
+ * Document lifecycle status of an ITA disclosure — the review/approval
+ * workflow (plan: docs/en/ita-indicators-plan.md §8.1). Distinct from
+ * `ItaStatus`, which is the dashboard readiness of the indicator.
+ */
+export type ItaDocumentStatus =
+  | "draft"
+  | "pending_review"
+  | "rejected"
+  | "published"
+  | "archived";
+
 /** ITA indicator group — mirrors the O1–O41 bands defined by the NACC. */
 export type ItaGroup = "basic" | "procurement" | "hr" | "integrity";
+
+/**
+ * A Tiptap / ProseMirror document node (JSON). Loose by design — the editor
+ * writes it, the renderer (src/lib/tiptap-render.ts) interprets it.
+ */
+export type RichTextJson = {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: RichTextJson[];
+  marks?: { type: string; attrs?: Record<string, unknown> }[];
+  text?: string;
+  [key: string]: unknown;
+};
+
+/** Bilingual rich-text body for an ITA indicator post (authored in Tiptap). */
+export type ItaPostContent = {
+  th: RichTextJson;
+  en: RichTextJson;
+};
 
 export interface ItaDocument {
   id: string;
@@ -29,6 +60,64 @@ export interface ItaDocument {
   /** ISO date, YYYY-MM-DD */
   publishDate: string;
   downloadCount: number;
+  /** Optional Tiptap-authored post body shown on the detail page. */
+  content?: ItaPostContent;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Governance & ITA document workflow (plan: docs/en/ita-indicators-plan.md §7–§8) */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * An internal division (กอง/สำนัก/กลุ่มงาน) that owns indicators and their
+ * disclosure documents — the scoping unit for RBAC (a Finance officer only
+ * edits O11–O17). Persisted in `departments`.
+ */
+export interface Department {
+  id: string;
+  /** Stable machine code, e.g. "FINANCE" / "PROCUREMENT". */
+  code: string;
+  name: LocalizedText;
+  description?: string;
+  /** ISO timestamp */
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * One published revision of an ITA disclosure document (v1.0, v1.1, …) —
+ * kept so the original evidence can be produced if the NACC requests it.
+ * Persisted in `ita_document_versions`.
+ */
+export interface ItaDocumentVersion {
+  id: string;
+  documentId: string;
+  versionNumber: number;
+  fileUrl: string;
+  fileName: string;
+  /** File size in bytes. */
+  fileSize: number;
+  uploadedById: string;
+  changeNote?: string;
+  uploadedAt: string;
+}
+
+/**
+ * Immutable audit-trail entry recording every governance action
+ * (CREATE / UPDATE / APPROVE / DELETE) with who, when and from where.
+ * Persisted in `audit_logs`.
+ */
+export interface AuditLog {
+  id: string;
+  /** e.g. "CREATE_DOCUMENT", "APPROVE_DOCUMENT". */
+  action: string;
+  details?: string;
+  ipAddress?: string;
+  userAgent?: string;
+  userId?: string;
+  departmentId?: string;
+  documentId?: string;
+  createdAt: string;
 }
 
 export interface NewsItem {
@@ -76,6 +165,14 @@ export interface ItaIndicator {
   status: ItaStatus;
   /** 0–100 disclosure completeness score. */
   score: number;
+  /**
+   * Optional custom link target ("Sidebar custom redirect URL"). When set,
+   * sidebar/dashboard links point here instead of the indicator's post page
+   * (`/ita/[code]`, which renders the Tiptap-authored body) — for disclosures
+   * hosted elsewhere. A leading `/` is treated as a site path and
+   * locale-prefixed; anything else (e.g. `https://…`) is used as-is.
+   */
+  redirectUrl?: string;
 }
 
 /** Annual ITA assessment report, archived by Buddhist Era fiscal year. */

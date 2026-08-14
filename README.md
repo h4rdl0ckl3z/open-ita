@@ -322,6 +322,8 @@ The mock dataset covers **all 41 ITA indicators (O1–O41)** across the four ban
 | O18–O26 | HR & operations | Staffing, personnel, work manual, risk management |
 | O27–O41 | Integrity & anti-corruption | Anti-corruption practice, ITA report, whistleblowing, ethics (O41) |
 
+> **Planned upgrade — ITA O1–O41 disclosure portal:** reorganize the 41 indicators into an **8-category** structure with a searchable, responsive sidebar navigation (readiness dots per indicator), dynamic `/ita/[code]` routes, an RBAC document-approval workflow (Better Auth) scoped per department, and document versioning + audit trail for government compliance. See the planning documents: **[`docs/en/ita-indicators-plan.md`](docs/en/ita-indicators-plan.md)** (English) and **[`docs/th/ita-indicators-plan.md`](docs/th/ita-indicators-plan.md)** (ไทย).
+
 ---
 
 ## 📦 Data Models
@@ -427,6 +429,8 @@ With `SITE_CONFIG.isDemoMode = true` the site renders the bundled mock dataset a
 
 ## 🗓️ Roadmap
 
+- **Full ITA O1–O41 disclosure portal** — 8-category structure, searchable sidebar navigation with per-indicator readiness dots, and dynamic `/ita/[code]` routes (plan: `docs/en/ita-indicators-plan.md`)
+- **ITA document approval workflow** — Better Auth RBAC (officer / director / ITA coordinator / super admin) with department-scoped permissions, document versioning and audit trail (plan: `docs/en/ita-indicators-plan.md`)
 - Real **ThaID** (national digital ID) OAuth integration (Better Auth — email/password admin auth is live; OAuth providers are a next step)
 - Persist Web Push subscriptions in Postgres (demo mode keeps them in server memory) — the send action is already gated behind admin auth
 - e-GP integration with the real national system (the announcement hub + detail pages already ship in demo mode)

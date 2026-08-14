@@ -29,6 +29,27 @@
       "when": 1786633464340,
       "tag": "0003_military_chimera",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1786678894241,
+      "tag": "0004_strong_maximus",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1786680673312,
+      "tag": "0005_opposite_jack_flag",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1786681363861,
+      "tag": "0006_careful_blizzard",
+      "breakpoints": true
     }
   ]
 }

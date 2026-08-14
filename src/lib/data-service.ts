@@ -381,6 +381,7 @@ async function queryDocuments(): Promise<ItaDocument[]> {
     fileSize: row.fileSize,
     publishDate: row.publishDate,
     downloadCount: row.downloadCount,
+    content: row.content ?? undefined,
   }));
 }
 
@@ -401,6 +402,7 @@ async function queryIndicators(): Promise<ItaIndicator[]> {
     group: row.group,
     status: row.status,
     score: row.score,
+    redirectUrl: row.redirectUrl ?? undefined,
   }));
 }
 

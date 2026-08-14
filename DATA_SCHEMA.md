@@ -628,7 +628,7 @@ When editing `mock-data.ts`, keep every rule below — the list pages, dashboard
 
 ## 9. ER diagram — persisted tables & domain entities
 
-Two views of the same model. §9.1 shows the **persisted tables** (Postgres 16 via Drizzle — `src/db/schema/auth-schema.ts` + `settings.ts`); §9.2 shows the **domain content entities** from `src/types/open-ita.ts` that are now also tables (`src/db/schema/content.ts`, migration `0003`). JSONB columns bridge the two views: `web_config.theme` / `web_config.site_config` persist the `ThemeConfig` / `SiteConfig` documents, and the content tables persist the §2/§3/§6 entities as typed JSONB rows.
+Two views of the same model. §9.1 shows the **persisted tables** (Postgres 16 via Drizzle — `src/db/schema/auth-schema.ts` + `settings.ts` + `governance.ts`, plus the workflow columns on `ita_documents` in `content.ts`); §9.2 shows the **domain content entities** from `src/types/open-ita.ts` that are now also tables (`src/db/schema/content.ts`, migration `0003`). JSONB columns bridge the two views: `web_config.theme` / `web_config.site_config` persist the `ThemeConfig` / `SiteConfig` documents, and the content tables persist the §2/§3/§6 entities as typed JSONB rows. The **governance tables** (`departments`, `ita_document_versions`, `audit_logs` — plan: docs/en/ita-indicators-plan.md §8) back the ITA document workflow: department-scoped ownership, the review/approval lifecycle, revision history and the audit trail.
 
 ### 9.1 Persisted tables (Postgres)
 
@@ -636,7 +636,7 @@ Two views of the same model. §9.1 shows the **persisted tables** (Postgres 16 v
 
 <sup>Mermaid source: [`docs/diagrams/er-persisted.mmd`](docs/diagrams/er-persisted.mmd) — re-render (SVG also generated) with `npm run diagrams`.</sup>
 
-**Indexes & constraints** (besides the PKs above): `sessions.token` unique, `sessions_userId_idx` on `user_id`, `accounts_userId_idx` on `user_id`, `verifications_identifier_idx` on `identifier`, `users.email` unique, `users.username` unique, `web_config_egp_id_idx` on `egp_id`, `ita_documents.ita_code` unique, `ita_documents_category_idx`, `ita_indicators_group_idx`, `news_items_publish_date_idx`, `procurement_notices_publish_date_idx`, `archive_reports_fiscal_year_idx` unique, `e_services.slug` unique, `e_services_category_idx`. `web_config` and `corporate_content` are **singleton rows** (`id = 'default'`, §5.1) with no foreign keys — their content is JSONB, so nothing else references them; the content tables carry no FKs either (cross-links are conceptual, implemented in `data-service.ts`).
+**Indexes & constraints** (besides the PKs above): `sessions.token` unique, `sessions_userId_idx` on `user_id`, `accounts_userId_idx` on `user_id`, `verifications_identifier_idx` on `identifier`, `users.email` unique, `users.username` unique, `web_config_egp_id_idx` on `egp_id`, `ita_documents.ita_code` unique, `ita_documents_category_idx`, `ita_documents_status_idx`, `ita_documents_department_idx`, `ita_documents_code_year_idx`, `ita_indicators_group_idx`, `news_items_publish_date_idx`, `procurement_notices_publish_date_idx`, `archive_reports_fiscal_year_idx` unique, `e_services.slug` unique, `e_services_category_idx`, `departments.code` unique (`departments_code_idx`), `ita_document_versions_document_idx`, `ita_document_versions_uploaded_by_idx`, `audit_logs_user_idx`, `audit_logs_action_idx`, `audit_logs_document_idx`, `audit_logs_created_at_idx`. `web_config` and `corporate_content` are **singleton rows** (`id = 'default'`, §5.1) with no foreign keys — their content is JSONB, so nothing else references them; the content tables carry no FKs either (cross-links are conceptual, implemented in `data-service.ts`). The **workflow FKs** (`ita_documents.department_id / created_by_id / approved_by_id`, `ita_document_versions.document_id / uploaded_by_id`, `audit_logs.user_id / department_id / document_id`, `users.department_id`) are real foreign keys with `ON DELETE SET NULL` (RESTRICT for `uploaded_by_id`, CASCADE for version history) so the audit trail survives row deletion.
 
 ### 9.2 Domain content entities (tables + derived views)
 
@@ -663,5 +663,8 @@ Two views of the same model. §9.1 shows the **persisted tables** (Postgres 16 v
 | `ProcurementNotice` | `mockProcurementNotices` (4) | `procurement_notices` table (seeded) | `procurement_notices` table |
 | `EService` | `mockEServices` (9) | `e_services` table (seeded) | `e_services` table |
 | `CorporateContent` | `mockCorporateContent` (6+3+3) | `corporate_content` table (seeded) | `corporate_content` table |
+| `Department` | — (seeded: 4 divisions) | `departments` table (seeded) | `departments` table |
+| `ItaDocumentVersion` | — | `ita_document_versions` table | `ita_document_versions` table |
+| `AuditLog` | — | `audit_logs` table | `audit_logs` table |
 
 **Data-service wiring (DB-first):** with `DATABASE_URL` set, the content accessors (`getDocuments()`, `getIndicators()`, `getNews()`, `getProcurementNotices()`, `getArchiveReports()`, `getEServices()`, `getCorporateContent()`, `getOrgStats()`) query these tables and only fall back to the mock dataset when the table is empty (demo mode) or no DB is configured. Run `npm run db:migrate` (applies migration `0003`) then `npm run db:seed` to populate them.

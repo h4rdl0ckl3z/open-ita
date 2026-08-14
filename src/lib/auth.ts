@@ -5,6 +5,7 @@ import { admin, username } from "better-auth/plugins";
 
 import { getDb } from "@/db";
 import { accounts, sessions, users, verifications } from "@/db/schema/auth-schema";
+import { ac, roles } from "@/lib/auth-permissions";
 
 /**
  * Better Auth server instance — the /api/auth/* catch-all handler and the
@@ -40,5 +41,11 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
-  plugins: [username(), admin()],
+  plugins: [
+    username(),
+    // RBAC (plan §7): `ac`/`roles` gate the admin plugin's own endpoints;
+    // only `superAdmin` counts as an admin role for user management, and
+    // new sign-ups default to `officer` (the org's line-level ITA role).
+    admin({ ac, roles, adminRoles: ["superAdmin"], defaultRole: "officer" }),
+  ],
 });
