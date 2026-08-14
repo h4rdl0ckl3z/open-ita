@@ -322,7 +322,10 @@
      * Prevent accidental horizontal overflow caused by responsive
      * components.
      */
-    overflow-x: hidden;
+    /* `clip` (not `hidden`) keeps the page from becoming a scroll
+       container, which would break `position: sticky` on descendants
+       (e.g. the desktop ITA sidebar). */
+    overflow-x: clip;
   }
 
   body {
@@ -332,7 +335,7 @@
      * Keep the page viewport constrained.
      */
     min-width: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   ::selection {

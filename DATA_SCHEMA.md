@@ -119,7 +119,7 @@ export interface NewsItem {
     type: LocalizedText;      // e.g. "พนักงานจ้างตามภารกิจ"
     deadline: string;         // ISO YYYY-MM-DD
   };
-  content?: ItaPostContent;   // bilingual Tiptap body for the linked ITA indicator
+  content?: ItaPostContent;   // bilingual Tiptap body + data-component checklist
 }
 ```
 
@@ -127,7 +127,7 @@ export interface NewsItem {
 |---|---|---|
 | `id` | `string` | Unique record id (`news-01`…`news-14` in the mock). |
 | `itaId` | `string?` | Optional ITA indicator code (`O1`–`O41`) this post is linked to — persisted in the `posts.ita_id` column; lets a post stand in for an indicator's disclosure body. |
-| `content` | `ItaPostContent?` | Optional bilingual Tiptap body (`{ th, en }` ProseMirror JSON) composed in the `/[lang]/[itaId]` editor and persisted in `posts.content` — the ITA indicator's disclosure body per คู่มือการประเมิน. |
+| `content` | `ItaPostContent?` | Optional bilingual Tiptap body (`{ th, en }` ProseMirror JSON) **plus the structured องค์ประกอบด้านข้อมูล checklist (`components`)** — composed in the `/[lang]/[itaId]` editor and persisted in `posts.content` per คู่มือการประเมิน. |
 | `title` | `LocalizedText` | Bilingual headline. |
 | `excerpt` | `LocalizedText` | One-line summary for list cards / homepage feed. |
 | `body` | `LocalizedText` | Full article — **paragraphs separated by blank lines** (`\n\n`); the detail page splits on them and feeds `NewsArticle` JSON-LD. |
@@ -154,6 +154,16 @@ export interface NewsItem {
 | `department` | `LocalizedText` | Hiring division (e.g. กองคลัง / Finance Division). |
 | `type` | `LocalizedText` | Employment type (e.g. พนักงานจ้างตามภารกิจ). |
 | `deadline` | `string` | ISO `YYYY-MM-DD` application deadline. |
+
+**§2.4.3 `content` → `components` sub-object** — the structured องค์ประกอบด้านข้อมูล checklist for an ITA-linked post (authored in the `/[lang]/[itaId]` editor). The starter list per indicator comes from `src/lib/ita-data-components.ts` (manual ITA 2569 §6.5, OIT items o1–o26); staff may add custom entries.
+
+| Field | Type | Notes |
+|---|---|---|
+| `code` | `string` | Stable key within the post (e.g. `o1` manual item, `<code>-topic`, or a `custom-…` slug). |
+| `title` | `LocalizedText` | Bilingual component name (pre-filled from the manual template). |
+| `status` | `ItaComponentStatus` | `pending` → `in_progress` → `ready` → `published`. |
+| `fileUrls` | `string[]` | Evidence / attachment URLs (PDFs, published pages, e-GP links). |
+| `notes` | `LocalizedText?` | Free-form notes (what was published, caveats). |
 
 **Job openings are not a separate dataset** — the homepage jobs panel and `/news?category=ประชาสัมพันธ์` derive from `NewsItem`s that carry `jobMeta`, through `getJobOpenings()` in the data service.
 
@@ -508,7 +518,7 @@ Generated with `npm run db:generate` (`drizzle-kit generate`), applied with `npm
 | `0003` | **Content tables** — `ita_documents`, `ita_indicators`, `news_items`, `procurement_notices`, `archive_reports`, `e_services`, `corporate_content` (JSONB localized/structured fields, unique `ita_code`/`slug`/`fiscal_year`, category/date indexes) |
 | `0007` | **Rename `news_items` → `posts`** + add nullable `ita_id` (O-code link), rename the publish-date index to `posts_publish_date_idx` |
 | `0008` | **Drop the `content` column from `ita_documents`** — the Tiptap post body moved to the `posts` table (`posts.ita_id` links a post to its indicator) |
-| `0009` | **Add `posts.content`** — nullable bilingual Tiptap body (JSONB) for the linked ITA indicator, authored in the `/[lang]/[itaId]` editor (`saveItaPostContent` → `publishItaPost`) |
+| `0009` | **Add `posts.content`** — nullable bilingual Tiptap body (JSONB) for the linked ITA indicator, authored in the `/[lang]/[itaId]` editor (`saveItaPostContent` → `publishItaPost`). The same JSONB field also carries the structured `components` checklist (status/URLs/notes) — no schema change needed for that addition |
 
 ### 5.4 Seed (`npm run db:seed`)
 
@@ -516,7 +526,7 @@ Generated with `npm run db:generate` (`drizzle-kit generate`), applied with `npm
 
 - **`seedWebConfig()`** — upserts the single `web_config` row: `theme` from `mockTheme`, `site_config` from `DEFAULT_SITE_CONFIG`, `egp_id` from `SITE_CONFIG.egpId`.
 - **`seedAdmin()`** — creates the admin account via the admin plugin's `auth.api.createUser` using `ADMIN_EMAIL` / `ADMIN_PASSWORD` (defaults `admin@thungsuk.go.th` / `admin1234`, see `.env.example`), then forces `role = 'admin'` + `email_verified = true`. An existing account with the same email is left untouched — re-running never resets the password.
-- **`seedContent()`** — seeds the seven content tables from the mock dataset (`mockDocuments` → `ita_documents`, `mockIndicators` → `ita_indicators`, `mockNews` → `posts`, `mockProcurementNotices` → `procurement_notices`, `mockArchiveReports` → `archive_reports`, `mockEServices` → `e_services`, `mockCorporateContent` → the single `corporate_content` row). Every insert is `onConflictDoNothing()` keyed on the natural PK, so existing rows — including production edits — are never overwritten.
+- **`seedContent()`** — seeds the seven content tables from the mock dataset (`mockDocuments` → `ita_documents`, `mockIndicators` → `ita_indicators`, `mockNews` → `posts`, `mockProcurementNotices` → `procurement_notices`, `mockArchiveReports` → `archive_reports`, `mockEServices` → `e_services`, `mockCorporateContent` → the single `corporate_content` row). Every insert is `onConflictDoNothing()` keyed on the natural PK, so existing rows — including production edits — are never overwritten. The one exception: **ITA-linked posts** (`posts.ita_id` set) are upserted with `content` refreshed from the mock dataset (`ON CONFLICT DO UPDATE SET content = excluded.content`), so re-running the seed backfills / refreshes the disclosure body and the `components` checklist whenever the mock evolves (e.g. posts seeded before `content.components` existed). Non-ITA posts keep the insert-or-skip contract.
 
 ---
 

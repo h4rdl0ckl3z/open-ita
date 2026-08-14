@@ -86,6 +86,14 @@ export async function seedWebConfig(): Promise<void> {
  * `onConflictDoNothing()` keyed on the natural primary key (`id` /
  * `ita_code` / `code` / `fiscal_year` / `slug`), so the script is idempotent
  * and never overwrites production edits.
+ *
+ * The one deliberate exception is **ITA-linked posts** (`posts.ita_id` set):
+ * their `content` (disclosure body + the องค์ประกอบด้านข้อมูล checklist)
+ * follows the mock dataset as the source of truth, so re-running the seed
+ * *refreshes* it (`onConflictDoUpdate`) instead of skipping the row — this is
+ * what keeps the DB in sync when the manual checklist evolves (e.g. posts
+ * seeded before `content.components` existed). Non-ITA posts keep the
+ * insert-or-skip contract.
  */
 export async function seedContent(): Promise<void> {
   const db = getDb();
@@ -95,7 +103,17 @@ export async function seedContent(): Promise<void> {
   await db.insert(itaIndicators).values(mockIndicators).onConflictDoNothing();
 
   // News / announcements / job postings / events.
-  await db.insert(posts).values(mockNews).onConflictDoNothing();
+  await db
+    .insert(posts)
+    .values(mockNews.filter((post) => Boolean(post.itaId)))
+    .onConflictDoUpdate({
+      target: posts.id,
+      set: { content: sql`excluded.content` },
+    });
+  await db
+    .insert(posts)
+    .values(mockNews.filter((post) => !post.itaId))
+    .onConflictDoNothing();
 
   // e-GP procurement notices.
   await db.insert(procurementNotices).values(mockProcurementNotices).onConflictDoNothing();

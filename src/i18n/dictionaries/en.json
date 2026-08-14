@@ -505,9 +505,27 @@
       "subtitle": "Compose the data components for an indicator topic (O1–O41) with the Tiptap editor — content is keyed to the indicator code (itaId) and stored in the posts table",
       "thTab": "ไทย",
       "enTab": "English",
+      "componentsTab": "Data components",
       "thLabel": "Thai content",
       "enLabel": "English content",
       "emptyHint": "No content yet — start typing per the assessment manual",
+      "componentsHint": "Mark the status of each data component and attach evidence links — the starter list follows the ITA 2569 manual (items o1–o26)",
+      "componentStatusLabel": "Status",
+      "componentTitleLabel": "Component name",
+      "componentFilesLabel": "Evidence links (URL)",
+      "componentAddFileLabel": "Add link",
+      "componentRemoveFileLabel": "Remove",
+      "componentNotesLabel": "Notes",
+      "componentAddLabel": "Add component",
+      "componentRemoveLabel": "Remove component",
+      "componentCodeLabel": "Code",
+      "componentRequirementsLabel": "What the manual requires",
+      "statuses": {
+        "pending": "Pending",
+        "in_progress": "In progress",
+        "ready": "Ready",
+        "published": "Published"
+      },
       "saveLabel": "Save content",
       "savingLabel": "Saving…",
       "savedLabel": "Content saved",
@@ -605,7 +623,13 @@
       "searchPlaceholder": "Search indicators or codes (e.g. O33)…",
       "searchClear": "Clear search",
       "empty": "No indicators match your filters",
-      "emptyHint": "Try clearing the filters or changing your search."
+      "emptyHint": "Try clearing the filters or changing your search.",
+      "componentsPublished": "data components published",
+      "componentsAllPublished": "data components — all published",
+      "componentsSummary": "Data components published",
+      "componentsBreakdownToggle": "Show per-indicator breakdown",
+      "componentsTooltipTitle": "No data components published yet",
+      "componentsTooltipEdit": "Open the editor"
     }
   },
   "itaPortal": {
@@ -863,7 +887,19 @@
     "about": "This open document is published by Thung Suk Subdistrict Administrative Organization under the NACC Integrity and Transparency Assessment (ITA) framework, freely available for public review and download.",
     "related": "Related documents",
     "relatedNews": "Related news",
-    "notFoundTitle": "Document not found"
+    "notFoundTitle": "Document not found",
+    "components": {
+      "title": "Data components (องค์ประกอบด้านข้อมูล)",
+      "hint": "Each item the assessment manual requires for this indicator, with its current status and evidence links.",
+      "evidence": "Evidence links",
+      "notes": "Notes",
+      "statuses": {
+        "pending": "Pending",
+        "in_progress": "In progress",
+        "ready": "Ready",
+        "published": "Published"
+      }
+    }
   },
   "footer": {
     "aboutTitle": "About us",

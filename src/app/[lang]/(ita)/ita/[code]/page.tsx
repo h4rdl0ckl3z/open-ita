@@ -4,10 +4,13 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   Calendar,
+  CheckCircle2,
   ChevronRight,
   Download,
+  ExternalLink,
   FileDown,
   FolderOpen,
+  ListChecks,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -20,13 +23,21 @@ import { navUrl, newsItemUrl } from "@/lib/nav-url";
 import {
   getDocumentByCode,
   getDocuments,
+  getPostByItaId,
   getRelatedDocuments,
   getRelatedNewsForDocument,
 } from "@/lib/data-service";
+import { renderTiptap } from "@/lib/tiptap-render";
+import { cn } from "@/lib/utils";
 import { buildMetadata } from "@/lib/seo";
 import { formatDate } from "@/lib/format";
 import type { Locale } from "@/i18n/config";
-import type { NewsItem } from "@/types/open-ita";
+import type {
+  ItaComponentStatus,
+  ItaDataComponent,
+  NewsItem,
+} from "@/types/open-ita";
+import type { Dictionary } from "@/i18n/request";
 
 export async function generateStaticParams() {
   const documents = await getDocuments();
@@ -69,11 +80,17 @@ export default async function ItaDetailPage({
 
   if (!doc) notFound();
 
-  const [related, relatedNews] = await Promise.all([
+  const [related, relatedNews, post] = await Promise.all([
     getRelatedDocuments(doc),
     getRelatedNewsForDocument(doc),
+    getPostByItaId(doc.itaCode),
   ]);
   const nf = new Intl.NumberFormat(lang === "th" ? "th-TH" : "en-US");
+
+  // The post linked to this indicator (posts.ita_id) carries the disclosure
+  // body and the structured data-component checklist authored in the editor.
+  const disclosureBody = post?.content ? renderTiptap(post.content[lang]) : "";
+  const components = post?.content?.components ?? [];
 
   return (
     <>
@@ -167,6 +184,41 @@ export default async function ItaDetailPage({
               </aside>
             </div>
 
+            {/* Composed disclosure + data-component checklist */}
+            {(disclosureBody || components.length > 0) && (
+              <div className="mt-14">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ListChecks className="size-5 text-primary" aria-hidden />
+                  <h2 className="font-heading text-xl font-bold text-foreground">
+                    {dict.docDetail.components.title}
+                  </h2>
+                </div>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                  {dict.docDetail.components.hint}
+                </p>
+
+                {disclosureBody && (
+                  <div
+                    className="prose-ita mt-6 max-w-3xl rounded-2xl border border-border bg-card p-5 sm:p-8"
+                    dangerouslySetInnerHTML={{ __html: disclosureBody }}
+                  />
+                )}
+
+                {components.length > 0 && (
+                  <div className="mt-6 flex flex-col gap-3">
+                    {components.map((component) => (
+                      <ComponentCard
+                        key={component.code}
+                        component={component}
+                        lang={lang}
+                        dict={dict}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Related documents */}
             {related.length > 0 && (
               <div className="mt-14">
@@ -197,6 +249,92 @@ export default async function ItaDetailPage({
           </div>
         </section>
     </>
+  );
+}
+
+const COMPONENT_STATUS_STYLES: Record<ItaComponentStatus, string> = {
+  published:
+    "bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-300",
+  ready: "bg-gold/15 text-gold-foreground ring-gold/40 dark:text-gold",
+  in_progress:
+    "bg-blue-500/10 text-blue-700 ring-blue-500/25 dark:text-blue-300",
+  pending: "bg-muted text-muted-foreground ring-border dark:text-muted-foreground",
+};
+
+/** One row of the public data-component checklist for an indicator. */
+function ComponentCard({
+  component,
+  lang,
+  dict,
+}: {
+  component: ItaDataComponent;
+  lang: Locale;
+  dict: Dictionary;
+}) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Badge
+            variant="outline"
+            className="shrink-0 rounded-md font-mono text-[11px]"
+          >
+            {component.code}
+          </Badge>
+          <h3 className="min-w-0 text-sm leading-snug font-semibold text-foreground">
+            {component.title[lang] || component.title.th}
+          </h3>
+        </div>
+        <span
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ring-1",
+            COMPONENT_STATUS_STYLES[component.status],
+          )}
+        >
+          {component.status === "published" && (
+            <CheckCircle2 className="size-3" aria-hidden />
+          )}
+          {dict.docDetail.components.statuses[component.status]}
+        </span>
+      </div>
+
+      {component.fileUrls.filter(Boolean).length > 0 && (
+        <div className="mt-3">
+          <p className="text-xs font-medium text-muted-foreground">
+            {dict.docDetail.components.evidence}
+          </p>
+          <ul className="mt-1.5 flex flex-col gap-1.5">
+            {component.fileUrls
+              .filter(Boolean)
+              .map((url, index) => (
+                <li key={`${component.code}-${index}`}>
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex max-w-full items-center gap-1.5 break-all text-sm font-medium text-primary transition-colors hover:text-primary/80 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    <ExternalLink
+                      className="size-3.5 shrink-0"
+                      aria-hidden
+                    />
+                    {url}
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+
+      {component.notes?.[lang] && (
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          <span className="font-medium text-foreground">
+            {dict.docDetail.components.notes}:{" "}
+          </span>
+          {component.notes[lang]}
+        </p>
+      )}
+    </div>
   );
 }
 

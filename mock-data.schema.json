@@ -164,7 +164,53 @@
             "type": { "$ref": "#/definitions/LocalizedText" },
             "deadline": { "$ref": "#/definitions/Date" }
           }
+        },
+        "content": {
+          "$ref": "#/definitions/ItaPostContent",
+          "description": "Bilingual Tiptap body plus the structured data-component checklist for an ITA-linked post (posts.content)."
         }
+      }
+    },
+    "ItaPostContent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["th", "en"],
+      "properties": {
+        "th": { "$ref": "#/definitions/RichTextJson" },
+        "en": { "$ref": "#/definitions/RichTextJson" },
+        "components": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ItaDataComponent" }
+        }
+      }
+    },
+    "RichTextJson": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string" },
+        "content": { "type": "array", "items": { "$ref": "#/definitions/RichTextJson" } },
+        "text": { "type": "string" },
+        "attrs": { "type": "object" },
+        "marks": { "type": "array" }
+      }
+    },
+    "ItaDataComponent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "title", "status", "fileUrls"],
+      "properties": {
+        "code": { "type": "string" },
+        "title": { "$ref": "#/definitions/LocalizedText" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "in_progress", "ready", "published"]
+        },
+        "fileUrls": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "notes": { "$ref": "#/definitions/LocalizedText" }
       }
     },
     "ArchiveReport": {

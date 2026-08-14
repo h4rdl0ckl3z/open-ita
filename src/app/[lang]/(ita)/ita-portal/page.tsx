@@ -10,6 +10,7 @@ import { buildMetadata } from "@/lib/seo";
 import {
   getCategoryCounts,
   getIndicators,
+  getItaComponentProgress,
   getOrgStats,
   getRecentDocuments,
 } from "@/lib/data-service";
@@ -31,21 +32,34 @@ export async function generateMetadata(): Promise<Metadata> {
  * 41-indicator dashboard, latest documents and the disclosure process.
  */
 export default async function ItaPortalPage() {
-  const [dict, lang, indicators, stats, categoryCounts, recentDocuments] =
-    await Promise.all([
-      getDictionary(),
-      getLocale(),
-      getIndicators(),
-      getOrgStats(),
-      getCategoryCounts(),
-      getRecentDocuments(5),
-    ]);
+  const [
+    dict,
+    lang,
+    indicators,
+    stats,
+    categoryCounts,
+    recentDocuments,
+    componentProgress,
+  ] = await Promise.all([
+    getDictionary(),
+    getLocale(),
+    getIndicators(),
+    getOrgStats(),
+    getCategoryCounts(),
+    getRecentDocuments(5),
+    getItaComponentProgress(),
+  ]);
 
   return (
     <>
       <ItaHero dict={dict} stats={stats} lang={lang} />
       <ItaQuickAccess dict={dict} lang={lang} counts={categoryCounts} />
-      <ItaDashboard dict={dict} lang={lang} indicators={indicators} />
+      <ItaDashboard
+        dict={dict}
+        lang={lang}
+        indicators={indicators}
+        componentProgress={componentProgress}
+      />
       <ItaDocuments dict={dict} lang={lang} documents={recentDocuments} />
       <ItaProcess dict={dict} />
     </>

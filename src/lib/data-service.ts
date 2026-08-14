@@ -433,6 +433,36 @@ async function queryNews(): Promise<NewsItem[]> {
 }
 
 /**
+ * Published / total data-component counts per indicator code, derived from
+ * the posts' `content.components` checklist. Used by the ITA dashboard to
+ * show how many องค์ประกอบด้านข้อมูล of each indicator are actually published.
+ *
+ * Only components with a `published` status count as published; indicators
+ * with no post / checklist at all are absent from the map, so their cards
+ * show no count (an existing checklist with 0 published renders as "0/N").
+ */
+export async function getItaComponentProgress(): Promise<
+  Record<string, { published: number; total: number }>
+> {
+  const posts = await getNews();
+  const progress: Record<string, { published: number; total: number }> = {};
+  for (const post of posts) {
+    if (!post.itaId || !post.content?.components?.length) continue;
+    const code = post.itaId.trim().toUpperCase();
+    const components = post.content.components;
+    const published = components.filter(
+      (component) => component.status === "published",
+    ).length;
+    const current = progress[code] ?? { published: 0, total: 0 };
+    progress[code] = {
+      published: current.published + published,
+      total: current.total + components.length,
+    };
+  }
+  return progress;
+}
+
+/**
  * The post linked to an ITA indicator code (`posts.ita_id`), if any — the
  * Tiptap body composed in the `/ita/[itaId]` editor for that indicator.
  */

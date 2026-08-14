@@ -2,14 +2,27 @@
 
 import { useEffect, useMemo, useSyncExternalStore, useState } from "react";
 import Link from "next/link";
-import { FileDown, Search, X } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  CircleDashed,
+  FileDown,
+  Search,
+  X,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { itaCodeSlug } from "@/lib/categories";
 import { ITA_GROUP_ORDER } from "@/lib/nav-link";
-import { itaDocUrl, navUrl } from "@/lib/nav-url";
+import { itaDocUrl, navUrl, siteUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
 import type { ItaGroup, ItaIndicator, ItaStatus } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
@@ -75,10 +88,16 @@ export function ItaDashboard({
   dict,
   lang,
   indicators,
+  componentProgress,
 }: {
   dict: Dictionary;
   lang: Locale;
   indicators: ItaIndicator[];
+  /** Published/total data-component counts per indicator code (O-code). */
+  componentProgress?: Record<
+    string,
+    { published: number; total: number }
+  >;
 }) {
   const statusLabel: Record<ItaStatus, string> = {
     published: dict.ita.published,
@@ -142,7 +161,53 @@ export function ItaDashboard({
 
   const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
-  const summary = [
+  // Aggregate the per-indicator component checklists into one dashboard stat:
+  // the total number of published องค์ประกอบด้านข้อมูล across all indicators
+  // (published / total over every entry `componentProgress` has).
+  const componentEntries = Object.values(componentProgress ?? {});
+  const componentsPublishedTotal = componentEntries.reduce(
+    (sum, entry) => sum + entry.published,
+    0,
+  );
+  const componentsTotal = componentEntries.reduce(
+    (sum, entry) => sum + entry.total,
+    0,
+  );
+
+  // Per-indicator breakdown behind the components summary stat — which
+  // indicator codes contribute which published/total counts (shown when the
+  // card's chevron is expanded).
+  const [componentsOpen, setComponentsOpen] = useState(false);
+  const breakdownRows = useMemo(
+    () =>
+      Object.entries(componentProgress ?? {})
+        .map(([code, entry]) => {
+          const indicator = indicators.find((i) => i.code === code);
+          return {
+            code,
+            title: indicator?.title[lang] ?? "",
+            published: entry.published,
+            total: entry.total,
+            pct:
+              entry.total > 0
+                ? Math.round((entry.published / entry.total) * 100)
+                : 0,
+          };
+        })
+        .sort((a, b) =>
+          a.code.localeCompare(b.code, undefined, { numeric: true }),
+        ),
+    [componentProgress, indicators, lang],
+  );
+
+  const summary: {
+    label: string;
+    value: string;
+    pct: number;
+    dot: string;
+    bar: string;
+    expandable?: boolean;
+  }[] = [
     {
       label: dict.ita.summary.published,
       value: `${publishedCount}${total ? `/${total}` : ""}`,
@@ -170,6 +235,17 @@ export function ItaDashboard({
       pct: Math.round(avgScore),
       dot: "bg-primary",
       bar: "bg-primary",
+    },
+    {
+      label: dict.ita.summary.componentsSummary,
+      value: `${componentsPublishedTotal}/${componentsTotal}`,
+      pct:
+        componentsTotal > 0
+          ? Math.round((componentsPublishedTotal / componentsTotal) * 100)
+          : 0,
+      dot: "bg-teal-500",
+      bar: "bg-teal-500",
+      expandable: true,
     },
   ];
 
@@ -201,7 +277,7 @@ export function ItaDashboard({
         {/* Summary strip — counts + share of total with a mini progress bar.
             Cards are containers so their internals can adapt to the actual
             card width (2-up on phones, 4-up on desktop). */}
-        <dl className="mt-10 grid grid-cols-2 gap-4 @container lg:grid-cols-4">
+        <dl className="mt-10 grid grid-cols-2 gap-4 @container sm:grid-cols-3 lg:grid-cols-5">
           {summary.map((item) => (
             <div
               key={item.label}
@@ -212,9 +288,87 @@ export function ItaDashboard({
                   aria-hidden
                   className={cn("size-2.5 shrink-0 rounded-full", item.dot)}
                 />
-                <dt className="text-xs font-medium text-muted-foreground">
+                <dt className="min-w-0 truncate text-xs font-medium text-muted-foreground">
                   {item.label}
                 </dt>
+                {item.expandable && breakdownRows.length > 0 && (
+                  /* Floating breakdown — the per-indicator list opens in a
+                     portaled popover anchored to this chevron, so the summary
+                     card (and its grid row) keeps its height. */
+                  <Popover
+                    open={componentsOpen}
+                    onOpenChange={setComponentsOpen}
+                  >
+                    <PopoverTrigger
+                      id="components-breakdown-toggle"
+                      aria-label={dict.ita.summary.componentsBreakdownToggle}
+                      className={cn(
+                        "ml-auto flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
+                        componentsOpen && "bg-muted text-foreground",
+                      )}
+                    >
+                      <ChevronDown
+                        aria-hidden
+                        className={cn(
+                          "size-3.5 transition-transform duration-200",
+                          componentsOpen && "rotate-180",
+                        )}
+                      />
+                    </PopoverTrigger>
+                    <PopoverContent
+                      side="bottom"
+                      align="end"
+                      sideOffset={8}
+                      className="max-h-[60vh] w-72 gap-1 overflow-y-auto p-3"
+                    >
+                      <p className="px-1 text-xs font-semibold text-muted-foreground">
+                        {item.label}
+                      </p>
+                      <div className="mt-1 space-y-2.5">
+                        {breakdownRows.map((row) => (
+                          /* Each row jumps straight to the indicator's detail
+                             page (`/[lang]/ita/[code]`), where the
+                             data-component evidence links are listed. */
+                          <Link
+                            key={row.code}
+                            href={itaDocUrl(lang, itaCodeSlug(row.code))}
+                            className="group -mx-1 block rounded-md px-1 py-1 transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
+                                {row.code}
+                              </span>
+                              <span className="truncate text-xs text-foreground group-hover:underline">
+                                {row.title}
+                              </span>
+                              <span className="ml-auto shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
+                                {row.published}/{row.total}
+                              </span>
+                            </div>
+                            <div
+                              role="progressbar"
+                              aria-valuenow={row.pct}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-label={`${row.code} — ${item.label}`}
+                              className="mt-1 h-1 overflow-hidden rounded-full bg-muted"
+                            >
+                              <div
+                                className={cn(
+                                  "h-full rounded-full",
+                                  row.published > 0
+                                    ? "bg-emerald-500"
+                                    : "bg-muted-foreground/30",
+                                )}
+                                style={{ width: `${row.pct}%` }}
+                              />
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                )}
               </div>
               <dd className="mt-2 flex items-baseline gap-2 @max-[10rem]:flex-col @max-[10rem]:gap-0.5">
                 <span className="font-heading text-lg font-bold text-foreground sm:text-xl">
@@ -381,7 +535,9 @@ export function ItaDashboard({
                         key={indicator.code}
                         indicator={indicator}
                         lang={lang}
+                        dict={dict}
                         statusLabel={statusLabel[indicator.status]}
+                        progress={componentProgress?.[indicator.code]}
                       />
                     ))}
                   </div>
@@ -398,12 +554,24 @@ export function ItaDashboard({
 function IndicatorCard({
   indicator,
   lang,
+  dict,
   statusLabel,
+  progress,
 }: {
   indicator: ItaIndicator;
   lang: Locale;
+  dict: Dictionary;
   statusLabel: string;
+  progress?: { published: number; total: number };
 }) {
+  // Show the published/total count whenever the indicator has a checklist
+  // (`total > 0`) — including 0 published yet, so “0/N” is visible instead
+  // of the line disappearing. Indicators without any checklist keep nothing.
+  const showProgress = Boolean(progress && progress.total > 0);
+  const componentsPct =
+    progress && progress.total > 0
+      ? Math.round((progress.published / progress.total) * 100)
+      : 0;
   return (
     <Link
       href={itaDocUrl(lang, itaCodeSlug(indicator.code))}
@@ -428,6 +596,106 @@ function IndicatorCard({
         </div>
         <StatusBadge status={indicator.status} label={statusLabel} />
       </div>
+      {showProgress && progress && (
+        <div className="mt-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+          {progress.published > 0 ? (
+            <span className="flex min-w-0 items-center gap-1.5">
+              {/* A green check once at least one component is published. */}
+              <CheckCircle2
+                className="size-3.5 shrink-0 text-emerald-500"
+                aria-hidden
+              />
+              <span className="whitespace-nowrap tabular-nums">
+                {progress.published}/{progress.total}
+              </span>
+              <span className="truncate">
+                {progress.published === progress.total
+                  ? dict.ita.summary.componentsAllPublished
+                  : dict.ita.summary.componentsPublished}
+              </span>
+            </span>
+          ) : (
+            /* 0/N — the count row opens a hint popover pointing staff at the
+               editor (`/[lang]/[itaId]`) where component statuses are marked
+               published. A Popover (not a Tooltip) so it opens on tap/click
+               as well as hover — tooltips are disabled on touch devices.
+               `openOnHover` adds the hover behavior; click toggles it.
+               Clicks are stopped from bubbling so tapping the row shows the
+               hint instead of navigating the card link. The popover content
+               is portaled out of the card's own anchor, so its editor link
+               stays valid HTML. */
+            <Popover>
+              <PopoverTrigger
+                id={`ita-components-tooltip-${indicator.code}`}
+                nativeButton={false}
+                openOnHover
+                delay={150}
+                closeDelay={0}
+                render={
+                  <span
+                    className="flex min-w-0 cursor-help items-center gap-1.5"
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                    }}
+                  />
+                }
+              >
+                <CircleDashed
+                  className="size-3.5 shrink-0 text-muted-foreground/60"
+                  aria-hidden
+                />
+                <span className="whitespace-nowrap tabular-nums">
+                  {progress.published}/{progress.total}
+                </span>
+                <span className="truncate">
+                  {dict.ita.summary.componentsPublished}
+                </span>
+              </PopoverTrigger>
+              <PopoverContent
+                side="top"
+                sideOffset={6}
+                className="max-w-64 items-start gap-1.5 bg-foreground p-3 text-background"
+              >
+                <p className="leading-snug">
+                  {dict.ita.summary.componentsTooltipTitle}
+                </p>
+                <Link
+                  href={siteUrl(`/${itaCodeSlug(indicator.code)}`, lang)}
+                  className="inline-flex items-center gap-1 rounded-md bg-background/10 px-2 py-1 font-semibold underline-offset-2 transition-colors hover:bg-background/20 hover:underline"
+                >
+                  {dict.ita.summary.componentsTooltipEdit}
+                  <ChevronRight className="size-3" aria-hidden />
+                </Link>
+              </PopoverContent>
+            </Popover>
+          )}
+          {/* Mini bar — the published share of the data-component checklist,
+              coloured like the icon (emerald once anything is published). */}
+          <span
+            role="progressbar"
+            aria-valuenow={componentsPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`${indicator.code} — ${dict.ita.summary.componentsSummary}`}
+            className="h-1.5 min-w-6 flex-1 overflow-hidden rounded-full bg-muted"
+          >
+            <span
+              className={cn(
+                "block h-full rounded-full",
+                progress.published > 0
+                  ? "bg-emerald-500"
+                  : "bg-muted-foreground/30",
+              )}
+              style={{ width: `${componentsPct}%` }}
+            />
+          </span>
+        </div>
+      )}
       <div className="mt-auto flex items-center gap-3 pt-4">
         <div
           role="progressbar"

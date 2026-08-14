@@ -491,6 +491,72 @@ export const mockNews: NewsItem[] = [
     },
     category: { th: "ประกาศ", en: "Announcement" },
     publishDate: "2026-07-28",
+    content: {
+      th: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "อบต. ทุ่งสุข เผยแพร่ผลการประเมิน ITA 2569 และเอกสารประกอบตามองค์ประกอบด้านข้อมูลของตัวชี้วัด O33 ตามคู่มือการประเมิน",
+              },
+            ],
+          },
+        ],
+      },
+      en: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "Thung Suk TSAO publishes its FY 2026 ITA results and the supporting documents for indicator O33's data components, per the assessment manual.",
+              },
+            ],
+          },
+        ],
+      },
+      components: [
+        {
+          code: "o33-topic",
+          title: {
+            th: "ผลการประเมิน ITA ปี 2569",
+            en: "ITA 2026 assessment results",
+          },
+          status: "published",
+          fileUrls: [
+            "https://example.com/ita/2026/o33-results.pdf",
+            "https://example.com/ita/2026/scorecard.csv",
+          ],
+          notes: {
+            th: "ประกาศผลการประเมินระดับ AA คะแนน 86.40 จาก 100",
+            en: "AA rating, 86.40 out of 100",
+          },
+        },
+        {
+          code: "o25",
+          title: {
+            th: "การนำผลการประเมิน ITA ไปสู่การพัฒนาองค์กร",
+            en: "Using ITA results for development",
+          },
+          status: "published",
+          fileUrls: ["https://example.com/ita/2026/o33-improvement-plan.pdf"],
+        },
+        {
+          code: "o26",
+          title: {
+            th: "รายงานผลการส่งเสริมคุณธรรมและความโปร่งใสภายในหน่วยงาน",
+            en: "Integrity & transparency promotion report",
+          },
+          status: "in_progress",
+          fileUrls: [],
+        },
+      ],
+    },
   },
   {
     id: "news-02",
@@ -526,6 +592,56 @@ export const mockNews: NewsItem[] = [
     },
     category: { th: "จัดซื้อจัดจ้าง", en: "Procurement" },
     publishDate: "2026-07-08",
+    content: {
+      th: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "ประกาศผลผู้ชนะการเสนอราคาโครงการปรับปรุงถนนสายทุ่งสุข 3 พร้อมสรุปผลการจัดซื้อจัดจ้างตามองค์ประกอบด้านข้อมูลของตัวชี้วัด O16",
+              },
+            ],
+          },
+        ],
+      },
+      en: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "Contract award for the Thung Suk Road 3 improvement project, with procurement results per indicator O16's data components.",
+              },
+            ],
+          },
+        ],
+      },
+      components: [
+        {
+          code: "o16-topic",
+          title: {
+            th: "รายงานสรุปผลการจัดซื้อจัดจ้างหรือการจัดหาพัสดุประจำปี",
+            en: "Annual procurement results report",
+          },
+          status: "published",
+          fileUrls: ["https://example.com/egp/2026/o16-annual-report.pdf"],
+        },
+        {
+          code: "o12",
+          title: {
+            th: "สรุปผลการจัดซื้อจัดจ้างรายเดือน (สขร.1)",
+            en: "Monthly procurement summary (สขร.1)",
+          },
+          status: "ready",
+          fileUrls: [],
+        },
+      ],
+    },
   },
   {
     id: "news-04",

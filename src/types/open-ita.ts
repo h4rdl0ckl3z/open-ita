@@ -43,11 +43,40 @@ export type RichTextJson = {
   [key: string]: unknown;
 };
 
+/** Readiness of one structured data component (องค์ประกอบด้านข้อมูล). */
+export type ItaComponentStatus =
+  | "pending"
+  | "in_progress"
+  | "ready"
+  | "published";
+
+/**
+ * One structured data component (องค์ประกอบด้านข้อมูล) of an ITA indicator
+ * topic — a checklist entry with evidence URLs and a readiness status,
+ * authored in the `/ita/[itaId]` editor and persisted inside `posts.content`.
+ */
+export interface ItaDataComponent {
+  /** Stable key within the post, e.g. "o1" (manual OIT item) or a custom slug. */
+  code: string;
+  /** Bilingual component name (pre-filled from the manual template). */
+  title: LocalizedText;
+  /** Readiness of this component (pending → in_progress → ready → published). */
+  status: ItaComponentStatus;
+  /** Evidence / attachment URLs (PDFs, published pages, e-GP links…). */
+  fileUrls: string[];
+  /** Free-form notes for this component (what was published, caveats…). */
+  notes?: LocalizedText;
+}
+
 /** Bilingual Tiptap/ProseMirror body for an ITA indicator post (composed in
- * the `/ita/[itaId]` editor, persisted in `posts.content`). */
+ * the `/ita/[itaId]` editor, persisted in `posts.content`). In addition to
+ * the free-form prose body, a post carries the structured
+ * องค์ประกอบด้านข้อมูล checklist (`components`). */
 export type ItaPostContent = {
   th: RichTextJson;
   en: RichTextJson;
+  /** Structured data-component checklist for the linked indicator. */
+  components?: ItaDataComponent[];
 };
 
 export interface ItaDocument {

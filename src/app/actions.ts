@@ -220,6 +220,34 @@ export async function saveItaPostContent(input: {
   ) {
     return { ok: false, errors: ["Invalid ITA content payload"] };
   }
+  // The structured checklist is optional but must be well-formed: each
+  // component needs a code, a bilingual title and a known status.
+  const components = content.components;
+  if (components !== undefined) {
+    if (!Array.isArray(components)) {
+      return { ok: false, errors: ["Invalid ITA components payload"] };
+    }
+    for (const component of components) {
+      if (
+        !component ||
+        typeof component.code !== "string" ||
+        !component.code.trim() ||
+        !component.title ||
+        typeof component.title !== "object" ||
+        typeof component.title.th !== "string" ||
+        typeof component.title.en !== "string" ||
+        !["pending", "in_progress", "ready", "published"].includes(
+          component.status,
+        ) ||
+        !Array.isArray(component.fileUrls)
+      ) {
+        return {
+          ok: false,
+          errors: ["Invalid ITA component entry"],
+        };
+      }
+    }
+  }
   try {
     await publishItaPost({ itaId, document, content });
     return { ok: true };

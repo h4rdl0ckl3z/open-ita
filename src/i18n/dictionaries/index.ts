@@ -400,9 +400,27 @@ export interface Dictionary {
       subtitle: string;
       thTab: string;
       enTab: string;
+      componentsTab: string;
       thLabel: string;
       enLabel: string;
       emptyHint: string;
+      componentsHint: string;
+      componentStatusLabel: string;
+      componentTitleLabel: string;
+      componentFilesLabel: string;
+      componentAddFileLabel: string;
+      componentRemoveFileLabel: string;
+      componentNotesLabel: string;
+      componentAddLabel: string;
+      componentRemoveLabel: string;
+      componentCodeLabel: string;
+      componentRequirementsLabel: string;
+      statuses: {
+        pending: string;
+        in_progress: string;
+        ready: string;
+        published: string;
+      };
       saveLabel: string;
       savingLabel: string;
       savedLabel: string;
@@ -501,6 +519,12 @@ export interface Dictionary {
       searchClear: string;
       empty: string;
       emptyHint: string;
+      componentsPublished: string;
+      componentsAllPublished: string;
+      componentsSummary: string;
+      componentsBreakdownToggle: string;
+      componentsTooltipTitle: string;
+      componentsTooltipEdit: string;
     };
   };
   itaPortal: {
@@ -781,6 +805,18 @@ export interface Dictionary {
     related: string;
     relatedNews: string;
     notFoundTitle: string;
+    components: {
+      title: string;
+      hint: string;
+      evidence: string;
+      notes: string;
+      statuses: {
+        pending: string;
+        in_progress: string;
+        ready: string;
+        published: string;
+      };
+    };
   };
   footer: {
     aboutTitle: string;

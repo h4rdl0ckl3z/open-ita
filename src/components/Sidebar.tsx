@@ -183,9 +183,14 @@ export function Sidebar({
   };
 
   return (
-    <div className="flex w-full min-h-[calc(100svh-4rem)] flex-col lg:flex-row">
-      {/* Desktop sidebar — hidden below lg, sticky under the header */}
-      <aside className="hidden w-80 shrink-0 flex-col border-r border-border/70 bg-muted/30 lg:sticky lg:top-16 lg:flex lg:h-[calc(100svh-4rem)] lg:overflow-y-auto">
+    <div className="flex w-full min-h-[calc(100svh-6.625rem-1px)] flex-col lg:min-h-[calc(100svh-6.75rem-2px)] lg:flex-row">
+      {/* Desktop sidebar — hidden below lg, sticky under the header. The
+          sticky offset tracks the full header height (h-11 utility bar +
+          lg:h-16 main bar + two 1px borders = 6.75rem + 2px); below lg the
+          header is the h-14 main bar + mobile search row (h-10 + pb-2.5) +
+          its 1px border = 6.625rem + 1px. Using rem keeps the offsets
+          aligned with the A−/A+ font-scale controls. */}
+      <aside className="hidden w-80 shrink-0 flex-col border-r border-border/70 bg-muted/30 lg:sticky lg:top-[calc(6.75rem+2px)] lg:flex lg:h-[calc(100svh-6.75rem-2px)] lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-3 border-b border-border/70 p-4">
           <h2 className="text-sm font-bold tracking-tight text-foreground">
             {dict.itaNav.title}
