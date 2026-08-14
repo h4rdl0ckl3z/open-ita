@@ -343,6 +343,22 @@
   }
 
   /*
+   * Dark mode: keep native <select> dropdowns readable. Some browsers and
+   * WebViews ignore `color-scheme` for the native listbox popup, which then
+   * renders a white popup with the select's (light) text color - white on
+   * white. Pin the popup to dark surfaces + light text explicitly and force
+   * the control to the dark color-scheme at the element level.
+   */
+  .dark select {
+    color-scheme: dark;
+  }
+
+  .dark select option {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+  }
+
+  /*
    * Note: the native search clear (x) is avoided by using `type="text"` on
    * the search input in SearchBox.tsx (a text input has no native clear
    * button in any browser; `appearance-none` on `type="search"` proved
