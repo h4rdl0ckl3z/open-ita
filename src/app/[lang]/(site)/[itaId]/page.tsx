@@ -56,7 +56,14 @@ export default async function ItaContentPage({
     getPostByItaId(itaId),
   ]);
 
-  if (!session) redirect(siteUrl("/login", lang));
+  if (!session) {
+    // Send the visitor back to the editor they were trying to open.
+    redirect(
+      `${siteUrl("/auth/sign-in", lang)}?redirectTo=${encodeURIComponent(
+        siteUrl(`/${itaId}`, lang)
+      )}`
+    );
+  }
   if (!doc) notFound();
 
   return (

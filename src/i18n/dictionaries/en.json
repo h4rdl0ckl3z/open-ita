@@ -549,7 +549,8 @@
     "eyebrow": "Account",
     "signIn": {
       "title": "Sign in",
-      "subtitle": "Sign in to your account to manage your profile and access your services."
+      "subtitle": "Sign in to your account to manage your profile and access your services.",
+      "back": "Back to home"
     },
     "signUp": {
       "title": "Create an account",
@@ -881,6 +882,8 @@
   "docDetail": {
     "eyebrow": "Document details",
     "back": "Back to the document list",
+    "prevIndicator": "Previous indicator",
+    "nextIndicator": "Next indicator",
     "category": "Category",
     "published": "Published",
     "size": "File size",

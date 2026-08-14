@@ -1,34 +1,49 @@
-import Link from "next/link";
-import { ArrowRight, FileText, Scale, Users, Wallet, type LucideIcon } from "lucide-react";
+"use client";
 
-import { cn } from "@/lib/utils";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Building2,
+  Scale,
+  ShieldCheck,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+import { ITA_GROUP_ORDER } from "@/lib/nav-link";
 import { navUrl } from "@/lib/nav-url";
-import type { ItaCategory } from "@/types/open-ita";
+import { cn } from "@/lib/utils";
+import type { ItaGroup, ItaIndicator } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
-const CATEGORY_ICONS: Record<ItaCategory, LucideIcon> = {
-  policy: FileText,
+/** Group icons echo the ITA sidebar's category icons: building = org
+    structure, scale = procurement, users = staffing, shield = integrity. */
+const GROUP_ICONS: Record<ItaGroup, LucideIcon> = {
+  basic: Building2,
   procurement: Scale,
   hr: Users,
-  budget: Wallet,
+  integrity: ShieldCheck,
 };
 
+/**
+ * Quick access to the four ITA indicator groups — the portal's primary
+ * entry point to the 41 indicators (replacing the site-wide sidebar as the
+ * navigator). Each card deep-links to the matching dashboard group tab
+ * (`/ita-portal#group-<key>`), which lists every indicator in the group
+ * with its status and score.
+ */
 export function ItaQuickAccess({
   dict,
   lang,
-  counts,
+  indicators,
 }: {
   dict: Dictionary;
   lang: Locale;
-  counts: Record<ItaCategory, number>;
+  indicators: ItaIndicator[];
 }) {
-  const categories: { key: ItaCategory; title: string; desc: string }[] = [
-    { key: "policy", title: dict.quick.policy.title, desc: dict.quick.policy.desc },
-    { key: "procurement", title: dict.quick.procurement.title, desc: dict.quick.procurement.desc },
-    { key: "hr", title: dict.quick.hr.title, desc: dict.quick.hr.desc },
-    { key: "budget", title: dict.quick.budget.title, desc: dict.quick.budget.desc },
-  ];
+  const countFor = (group: ItaGroup) =>
+    indicators.filter((indicator) => indicator.group === group).length;
 
   return (
     <section id="quick" className="scroll-mt-28 bg-background">
@@ -46,12 +61,23 @@ export function ItaQuickAccess({
         </div>
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {categories.map((category) => {
-            const Icon = CATEGORY_ICONS[category.key];
+          {ITA_GROUP_ORDER.map((group) => {
+            const Icon = GROUP_ICONS[group];
+            const meta = dict.ita.groups[group];
             return (
               <Link
-                key={category.key}
-                href={`${navUrl("ita", lang)}?category=${category.key}`}
+                key={group}
+                href={`${navUrl("itaPortal", lang)}#group-${group}`}
+                onClick={(event) => {
+                  // Next Link's same-page hash navigation goes through
+                  // history.pushState, which does not fire the dashboard's
+                  // `hashchange` listener. Assign the hash directly instead
+                  // (this fires hashchange) so the dashboard tab opens and
+                  // scrolls into view. Cmd/middle-click still opens the URL
+                  // normally, where the hydration path picks up the hash.
+                  event.preventDefault();
+                  window.location.hash = `group-${group}`;
+                }}
                 className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10"
               >
                 <span
@@ -62,14 +88,19 @@ export function ItaQuickAccess({
                   <Icon className="size-6" aria-hidden />
                 </span>
                 <h3 className="font-heading text-lg font-semibold">
-                  {category.title}
+                  {meta.label}
                 </h3>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
-                  {category.desc}
+                  {meta.desc}
                 </p>
-                <span className="mt-5 flex items-center justify-between border-t border-border/70 pt-4">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {counts[category.key]} {dict.quick.docs}
+                <span className="mt-5 flex items-center justify-between gap-2 border-t border-border/70 pt-4">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
+                      {meta.range}
+                    </span>
+                    <span className="truncate text-xs font-medium text-muted-foreground">
+                      {countFor(group)} {dict.itaNav.count}
+                    </span>
                   </span>
                   <span
                     className={cn(
@@ -78,7 +109,7 @@ export function ItaQuickAccess({
                     )}
                   >
                     <ArrowRight className="size-4" aria-hidden />
-                    <span className="sr-only">{category.title}</span>
+                    <span className="sr-only">{meta.label}</span>
                   </span>
                 </span>
               </Link>

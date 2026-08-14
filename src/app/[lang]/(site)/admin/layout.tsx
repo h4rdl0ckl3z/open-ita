@@ -22,7 +22,14 @@ export default async function AdminLayout({
     getDictionary(),
   ]);
   const session = await getAdminSession();
-  if (!session) redirect(siteUrl("/login", currentLang));
+  if (!session) {
+    // Send the visitor back to where they came from after signing in.
+    redirect(
+      `${siteUrl("/auth/sign-in", currentLang)}?redirectTo=${encodeURIComponent(
+        siteUrl("/admin", currentLang)
+      )}`
+    );
+  }
 
   return (
     <div className="min-h-dvh bg-background">

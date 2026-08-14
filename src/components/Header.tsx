@@ -44,6 +44,8 @@ export function Header({
       </div>
 
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        {/* Main bar — brand, desktop nav (lg+) and the wider search box;
+            the mobile sheet trigger takes over below lg. */}
         <div className="flex h-14 items-center justify-between gap-4 lg:h-16">
           {/* Brand */}
           <Link
@@ -73,10 +75,10 @@ export function Header({
           <div className="flex shrink-0 items-center gap-2">
             <Suspense
               fallback={
-                <div className="hidden h-10 w-64 lg:flex xl:w-80" aria-hidden />
+                <div className="hidden h-10 w-64 lg:flex 2xl:w-80" aria-hidden />
               }
             >
-              <SearchBox dict={dict} className="hidden w-64 lg:flex xl:w-80" />
+              <SearchBox dict={dict} className="hidden w-64 lg:flex 2xl:w-80" />
             </Suspense>
             {/* Hidden on desktop — it's in the utility bar / sheet. */}
             <HeaderSheet

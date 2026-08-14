@@ -49,7 +49,7 @@ export function HeaderSheet({
         <Button
           variant="outline"
           size="icon"
-          className="size-10 lg:hidden"
+          className="size-10 xl:hidden"
           aria-label={dict.nav.menu}
         >
           <Menu />
@@ -87,19 +87,18 @@ export function HeaderSheet({
                       onClick={() => setItaOpen((value) => !value)}
                       aria-expanded={expanded}
                       className={cn(
-                        "flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-base font-medium transition-colors hover:bg-muted",
+                        "flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
                         active
-                          ? "bg-primary/5 text-primary"
-                          : "text-foreground",
+                          ? "bg-navy text-white"
+                          : "text-foreground hover:bg-muted",
                       )}
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        {link.label}
-                        <IndicatorCountBadge count={indicatorCount} />
-                      </span>
+                    >                        <span className="flex min-w-0 items-center gap-2">
+                          {link.label}
+                          <IndicatorCountBadge count={indicatorCount} />
+                        </span>
                       <ChevronDown
                         className={cn(
-                          "size-4 shrink-0 transition-transform duration-200",
+                          "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
                           expanded && "rotate-180",
                         )}
                         aria-hidden
@@ -110,15 +109,21 @@ export function HeaderSheet({
                         {link.children.map((child) => {
                           const childCurrent = isNavLinkActive(child.href, pathname, lang);
                           return (
-                            <SheetClose key={child.href} asChild>
+                            <SheetClose
+                              key={child.href}
+                              asChild
+                              // Renders an <a> (Link), not a <button> — opt out
+                              // of the native-button semantics Base UI would add.
+                              nativeButton={false}
+                            >
                               <Link
                                 href={child.href}
                                 aria-current={childCurrent ? "page" : undefined}
                                 className={cn(
-                                  "rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted",
+                                  "rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
                                   childCurrent
-                                    ? "bg-primary/5 text-primary"
-                                    : "text-foreground",
+                                    ? "bg-navy text-white"
+                                    : "text-foreground hover:bg-muted",
                                 )}
                               >
                                 {child.label}
@@ -132,15 +137,21 @@ export function HeaderSheet({
                 );
               }
               return (
-                <SheetClose key={link.href} asChild>
+                <SheetClose
+                  key={link.href}
+                  asChild
+                  // Renders an <a> (Link), not a <button> — opt out of the
+                  // native-button semantics Base UI would add.
+                  nativeButton={false}
+                >
                   <Link
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "rounded-lg px-3 py-2.5 text-base font-medium transition-colors hover:bg-muted",
+                      "rounded-lg px-3 py-2.5 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
                       active
-                        ? "bg-primary/5 text-primary"
-                        : "text-foreground",
+                        ? "bg-navy text-white"
+                        : "text-foreground hover:bg-muted",
                     )}
                   >
                     {link.label}

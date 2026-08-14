@@ -1,0 +1,89 @@
+import { lang } from "next/root-params";
+import { notFound } from "next/navigation";
+
+import { BottomNav } from "@/components/BottomNav";
+import { CookieConsent } from "@/components/CookieConsent";
+import { DemoBanner } from "@/components/DemoBanner";
+import { FloatingActions } from "@/components/FloatingActions";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
+import { InstallPrompt } from "@/components/InstallPrompt";
+import { PwaRegister } from "@/components/PwaRegister";
+import { Providers } from "@/components/providers";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { getDictionary } from "@/i18n/request";
+import { isLocale } from "@/i18n/config";
+import { getOrgStats } from "@/lib/data-service";
+
+/**
+ * Public site chrome (Gov Web 3.0). Every page of the `(site)` route group
+ * renders only its own content — the skip link, demo banner, full-width
+ * header, main and footer live here. The ITA disclosure documents are
+ * reached through their own surfaces (`/ita` documents hub, `/ita-portal`
+ * dashboard, `/ita-reports` archive) via the header nav, so there is no
+ * persistent app sidebar on the site. Wraps the routed content in the auth
+ * provider tree with locale-scoped `basePaths` so Better Auth UI views link
+ * to the current language (e.g. `/th/auth/sign-in`).
+ *
+ * Lives in a route group so the auth pages below this segment can opt out:
+ * `/[lang]/auth/*` is served by `auth/layout.tsx`, which renders its own
+ * standalone shell without any of this chrome.
+ */
+export default async function SiteLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const currentLang = await lang();
+  if (!isLocale(currentLang)) notFound();
+  const dict = await getDictionary();
+  // Total ITA indicators — passed to the header nav and the mobile bottom
+  // nav, which both show a count badge on the ITA item.
+  const { indicatorsTotal } = await getOrgStats();
+
+  return (
+    <>
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+      >
+        {dict.common.skipToContent}
+      </a>
+      <DemoBanner dict={dict} />
+      <div className="flex min-h-svh flex-col">
+        <Header
+          dict={dict}
+          lang={currentLang}
+          indicatorCount={indicatorsTotal}
+        />
+        <main id="main" className="min-w-0 flex-1">
+          <TooltipProvider>
+            <Providers
+              basePaths={{
+                auth: `/${currentLang}/auth`,
+                settings: `/${currentLang}/settings`,
+              }}
+            >
+              {children}
+            </Providers>
+          </TooltipProvider>
+        </main>
+      </div>
+      <Footer dict={dict} lang={currentLang} />
+      {/* Mobile-only bottom navigation (hidden at lg+) */}
+      <BottomNav
+        dict={dict}
+        lang={currentLang}
+        indicatorCount={indicatorsTotal}
+      />
+      {/* Floating action buttons (report shortcut + scroll to top) */}
+      <FloatingActions dict={dict} lang={currentLang} />
+      {/* PWA service-worker registration (production only, renders nothing) */}
+      <PwaRegister />
+      {/* Cookie-consent banner (Gov Web 3.0 / PDPA) — hidden after a choice */}
+      <CookieConsent dict={dict} lang={currentLang} />
+      {/* Install-to-home-screen prompt (beforeinstallprompt / iOS hint) */}
+      <InstallPrompt dict={dict} />
+    </>
+  );
+}

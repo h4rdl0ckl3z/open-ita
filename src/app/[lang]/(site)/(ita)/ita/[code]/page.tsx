@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowRight,
   Calendar,
   CheckCircle2,
   ChevronRight,
@@ -19,10 +20,11 @@ import { PageHeader } from "@/components/PageHeader";
 import { RelatedDocRow } from "@/components/RelatedDocRow";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { categoryLabel, itaCodeSlug } from "@/lib/categories";
-import { navUrl, newsItemUrl } from "@/lib/nav-url";
+import { itaDocUrl, navUrl, newsItemUrl } from "@/lib/nav-url";
 import {
   getDocumentByCode,
   getDocuments,
+  getIndicators,
   getPostByItaId,
   getRelatedDocuments,
   getRelatedNewsForDocument,
@@ -80,12 +82,30 @@ export default async function ItaDetailPage({
 
   if (!doc) notFound();
 
-  const [related, relatedNews, post] = await Promise.all([
+  const [related, relatedNews, post, allIndicators] = await Promise.all([
     getRelatedDocuments(doc),
     getRelatedNewsForDocument(doc),
     getPostByItaId(doc.itaCode),
+    getIndicators(),
   ]);
   const nf = new Intl.NumberFormat(lang === "th" ? "th-TH" : "en-US");
+
+  // O1–O41 ordered indicator list for the prev/next strip — the removed
+  // site-wide sidebar used to provide this "jump to the neighbouring
+  // indicator" navigation; without it the strip keeps the sequence.
+  const orderedIndicators = [...allIndicators].sort((a, b) => {
+    const num = (code: string) => Number.parseInt(code.replace(/\D/g, ""), 10);
+    return num(a.code) - num(b.code);
+  });
+  const currentIndex = orderedIndicators.findIndex(
+    (indicator) => indicator.code === doc.itaCode,
+  );
+  const prevIndicator =
+    currentIndex > 0 ? orderedIndicators[currentIndex - 1] : null;
+  const nextIndicator =
+    currentIndex >= 0 && currentIndex < orderedIndicators.length - 1
+      ? orderedIndicators[currentIndex + 1]
+      : null;
 
   // The post linked to this indicator (posts.ita_id) carries the disclosure
   // body and the structured data-component checklist authored in the editor.
@@ -117,6 +137,55 @@ export default async function ItaDetailPage({
               <ArrowLeft className="size-4" aria-hidden />
               {dict.docDetail.back}
             </Link>
+
+            {/* Prev / next indicator — walks the O1–O41 sequence in place
+                of the removed site-wide sidebar. */}
+            {(prevIndicator || nextIndicator) && (
+              <div className="mt-6 flex items-stretch justify-between gap-3">
+                {prevIndicator ? (
+                  <Link
+                    href={itaDocUrl(lang, itaCodeSlug(prevIndicator.code))}
+                    className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-border bg-card p-3 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    <ArrowLeft
+                      className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+                      aria-hidden
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                        {dict.docDetail.prevIndicator}
+                      </span>
+                      <span className="block truncate text-sm font-medium text-foreground">
+                        {prevIndicator.code} · {prevIndicator.title[lang]}
+                      </span>
+                    </span>
+                  </Link>
+                ) : (
+                  <span className="flex-1" aria-hidden />
+                )}
+                {nextIndicator ? (
+                  <Link
+                    href={itaDocUrl(lang, itaCodeSlug(nextIndicator.code))}
+                    className="group flex min-w-0 flex-1 items-center justify-end gap-2.5 rounded-xl border border-border bg-card p-3 text-right shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                        {dict.docDetail.nextIndicator}
+                      </span>
+                      <span className="block truncate text-sm font-medium text-foreground">
+                        {nextIndicator.code} · {nextIndicator.title[lang]}
+                      </span>
+                    </span>
+                    <ArrowRight
+                      className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+                      aria-hidden
+                    />
+                  </Link>
+                ) : (
+                  <span className="flex-1" aria-hidden />
+                )}
+              </div>
+            )}
 
             <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
               {/* Main content */}

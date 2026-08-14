@@ -445,6 +445,7 @@ export interface Dictionary {
     signIn: {
       title: string;
       subtitle: string;
+      back: string;
     };
     signUp: {
       title: string;
@@ -798,6 +799,8 @@ export interface Dictionary {
   docDetail: {
     eyebrow: string;
     back: string;
+    prevIndicator: string;
+    nextIndicator: string;
     category: string;
     published: string;
     size: string;

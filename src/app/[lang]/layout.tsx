@@ -4,26 +4,17 @@ import { lang } from "next/root-params";
 import { notFound } from "next/navigation";
 
 import "../globals.css";
-import { BottomNav } from "@/components/BottomNav";
-import { CookieConsent, consentInitScript } from "@/components/CookieConsent";
-import { DemoBanner } from "@/components/DemoBanner";
-import { FloatingActions } from "@/components/FloatingActions";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
+import { consentInitScript } from "@/components/CookieConsent";
 import { InlineScript } from "@/components/InlineScript";
-import { InstallPrompt } from "@/components/InstallPrompt";
-import { Sidebar } from "@/components/Sidebar";
-import { PwaRegister } from "@/components/PwaRegister";
 import { getDictionary } from "@/i18n/request";
 import { isLocale } from "@/i18n/config";
 import { a11yInitScript } from "@/lib/accessibility";
 import { SITE_CONFIG } from "@/lib/config";
-import { getIndicators, getOrgStats, getOrgTheme } from "@/lib/data-service";
+import { getOrgTheme } from "@/lib/data-service";
 import { fontVariableClasses, geistMono } from "@/lib/fonts";
 import { orgJsonLd } from "@/lib/seo";
 import { themeInitScript } from "@/lib/theme";
 import { tokensToCss } from "@/lib/theme-engine";
-import { TooltipProvider } from "@/components/ui/tooltip";
 
 export async function generateStaticParams() {
   return [{ lang: "th" }, { lang: "en" }];
@@ -70,6 +61,13 @@ export const viewport: Viewport = {
   ],
 };
 
+/**
+ * Root layout for every `/[lang]` route. Owns only the document shell (html,
+ * body, pre-paint inline scripts and theme tokens). The public site chrome
+ * (header, sidebar, footer, bottom nav, …) lives in the `(site)` route group
+ * below this segment, and the standalone auth pages get their own layout in
+ * `auth/layout.tsx` — so the two trees render independently of each other.
+ */
 export default async function RootLayout({
   children,
 }: {
@@ -77,14 +75,6 @@ export default async function RootLayout({
 }) {
   const currentLang = await lang();
   if (!isLocale(currentLang)) notFound();
-  const dict = await getDictionary();
-  // Total ITA indicators — passed to the header nav and the mobile bottom
-  // nav, which both show a count badge on the ITA item.
-  const { indicatorsTotal } = await getOrgStats();
-  // Full O1–O41 indicator list — drives the site-wide ITA navigation sidebar
-  // (Sidebar) that wraps every routed page below.
-  const indicators = await getIndicators();
-
   // Theme Engine: fetch the active theme for token injection. All selectable
   // font variables are applied on <html>: next/font emits every family's
   // @font-face rule into the CSS bundle regardless, and files download only
@@ -126,12 +116,6 @@ export default async function RootLayout({
         ) : null}
       </head>
       <body className="flex min-h-svh flex-col bg-background text-foreground">
-        <a
-          href="#main"
-          className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
-        >
-          {dict.common.skipToContent}
-        </a>
         <Script
           id="org-jsonld"
           type="application/ld+json"
@@ -139,38 +123,10 @@ export default async function RootLayout({
             __html: JSON.stringify(orgJsonLd(currentLang)),
           }}
         />
-        {/* Shared page chrome (Gov Web 3.0): every page renders only its own
-            content — the demo banner, header, main and footer live here. */}
-        <DemoBanner dict={dict} />
-        <Header
-          dict={dict}
-          lang={currentLang}
-          indicatorCount={indicatorsTotal}
-        />
-        <main id="main" className="flex-1">
-          {/* Site-wide ITA navigation sidebar (O1–O41) — the persistent app
-              sidebar: a sticky accordion on desktop, a floating-button sheet
-              drawer on mobile, beside the routed page content. Previously
-              scoped to the /ita zone only. */}
-          <Sidebar dict={dict} lang={currentLang} indicators={indicators}>
-            <TooltipProvider>{children}</TooltipProvider>
-          </Sidebar>
-        </main>
-        <Footer dict={dict} lang={currentLang} />
-        {/* Mobile-only bottom navigation (hidden at lg+) */}
-        <BottomNav
-          dict={dict}
-          lang={currentLang}
-          indicatorCount={indicatorsTotal}
-        />
-        {/* Floating action buttons (report shortcut + scroll to top) */}
-        <FloatingActions dict={dict} lang={currentLang} />
-        {/* PWA service-worker registration (production only, renders nothing) */}
-        <PwaRegister />
-        {/* Cookie-consent banner (Gov Web 3.0 / PDPA) — hidden after a choice */}
-        <CookieConsent dict={dict} lang={currentLang} />
-        {/* Install-to-home-screen prompt (beforeinstallprompt / iOS hint) */}
-        <InstallPrompt dict={dict} />
+        {/* The site chrome (skip link, demo banner, header, footer, …) is
+            rendered by the (site) route group layout; auth renders its own
+            chrome via auth/layout.tsx. */}
+        {children}
       </body>
     </html>
   );

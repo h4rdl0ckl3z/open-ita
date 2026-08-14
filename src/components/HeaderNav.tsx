@@ -24,7 +24,7 @@ import { Button } from "./ui/button";
  * trigger so the underline stays consistent across the desktop nav.
  */
 const NAV_ITEM_CLASS =
-  "relative rounded-lg px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary after:absolute after:inset-x-2.5 after:-bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-gold after:transition-transform after:duration-300";
+  "relative rounded-lg px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary after:absolute after:inset-x-2.5 after:-bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-gold after:transition-transform after:duration-300 xl:px-2";
 
 function navItemState(active: boolean) {
   return active
@@ -54,7 +54,7 @@ export function HeaderNav({
   const links = getNavLinks(lang, dict);
 
   return (
-    <nav aria-label={dict.nav.main} className="hidden items-center gap-0.5 lg:flex">
+    <nav aria-label={dict.nav.main} className="hidden items-center gap-0.5 xl:flex">
       {links.map((link) => {
         if (link.children?.length) {
           return (

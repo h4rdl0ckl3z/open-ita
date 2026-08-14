@@ -8,7 +8,6 @@ import { ItaQuickAccess } from "@/components/ita/ItaQuickAccess";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { buildMetadata } from "@/lib/seo";
 import {
-  getCategoryCounts,
   getIndicators,
   getItaComponentProgress,
   getOrgStats,
@@ -37,7 +36,6 @@ export default async function ItaPortalPage() {
     lang,
     indicators,
     stats,
-    categoryCounts,
     recentDocuments,
     componentProgress,
   ] = await Promise.all([
@@ -45,7 +43,6 @@ export default async function ItaPortalPage() {
     getLocale(),
     getIndicators(),
     getOrgStats(),
-    getCategoryCounts(),
     getRecentDocuments(5),
     getItaComponentProgress(),
   ]);
@@ -53,7 +50,7 @@ export default async function ItaPortalPage() {
   return (
     <>
       <ItaHero dict={dict} stats={stats} lang={lang} />
-      <ItaQuickAccess dict={dict} lang={lang} counts={categoryCounts} />
+      <ItaQuickAccess dict={dict} lang={lang} indicators={indicators} />
       <ItaDashboard
         dict={dict}
         lang={lang}
