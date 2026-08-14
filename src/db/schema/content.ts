@@ -55,9 +55,9 @@ import type {
   EServiceStatus,
   EServiceStep,
   ItaCategory,
-  ItaDocument,
   ItaDocumentStatus,
   ItaGroup,
+  ItaPostContent,
   ItaStatus,
   LocalizedText,
   NewsItem,
@@ -108,9 +108,6 @@ export const itaDocuments = pgTable(
     fiscalYear: integer("fiscal_year").default(2569).notNull(),
     /** Optional bilingual description shown above the file list. */
     description: jsonb("description").$type<LocalizedText>(),
-    /** Bilingual Tiptap post body (ProseMirror JSON) — rendered on the
-     * indicator detail page; authored in the /admin/ita editor. */
-    content: jsonb("content").$type<ItaDocument["content"]>(),
     /** Why the document was sent back for revision (when `status` = rejected). */
     rejectionReason: text("rejection_reason"),
     /** Owning division — the RBAC scoping unit (null = not yet assigned). */
@@ -180,15 +177,19 @@ export const itaIndicators = pgTable(
 );
 
 /**
- * News / announcements / job postings / events. Structured fields (`body`,
- * `category`, `media`, `jobMeta`) are JSONB so they map 1:1 to `NewsItem`;
- * `media` and `jobMeta` are nullable — a plain text post has neither.
+ * Posts — news / announcements / job postings / events. Structured fields
+ * (`body`, `category`, `media`, `jobMeta`) are JSONB so they map 1:1 to
+ * `NewsItem`; `media` and `jobMeta` are nullable — a plain text post has
+ * neither. `itaId` optionally links the post to an ITA indicator code
+ * (O1–O41), so a post can stand in for an indicator's disclosure body.
  */
-export const newsItems = pgTable(
-  "news_items",
+export const posts = pgTable(
+  "posts",
   {
     /** Stable record id, e.g. "news-01". */
     id: text("id").primaryKey(),
+    /** Optional ITA indicator code (O1–O41) this post is linked to. */
+    itaId: text("ita_id"),
     title: jsonb("title").$type<LocalizedText>().notNull(),
     excerpt: jsonb("excerpt").$type<LocalizedText>().notNull(),
     /** Full article — paragraphs separated by blank lines. */
@@ -204,6 +205,9 @@ export const newsItems = pgTable(
     media: jsonb("media").$type<NewsItem["media"]>(),
     /** Present ⇒ this item is a job announcement. */
     jobMeta: jsonb("job_meta").$type<NewsItem["jobMeta"]>(),
+    /** Optional bilingual Tiptap body (ProseMirror JSON) — composed in the
+     * `/ita/[itaId]` editor for the linked indicator (when `itaId` is set). */
+    content: jsonb("content").$type<ItaPostContent>(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -211,7 +215,7 @@ export const newsItems = pgTable(
       .notNull(),
   },
   (table) => [
-    index("news_items_publish_date_idx").on(table.publishDate),
+    index("posts_publish_date_idx").on(table.publishDate),
   ],
 );
 
@@ -353,8 +357,8 @@ export type ItaDocumentRow = typeof itaDocuments.$inferSelect;
 export type NewItaDocumentRow = typeof itaDocuments.$inferInsert;
 export type ItaIndicatorRow = typeof itaIndicators.$inferSelect;
 export type NewItaIndicatorRow = typeof itaIndicators.$inferInsert;
-export type NewsItemRow = typeof newsItems.$inferSelect;
-export type NewNewsItemRow = typeof newsItems.$inferInsert;
+export type PostRow = typeof posts.$inferSelect;
+export type NewPostRow = typeof posts.$inferInsert;
 export type ProcurementNoticeRow = typeof procurementNotices.$inferSelect;
 export type NewProcurementNoticeRow = typeof procurementNotices.$inferInsert;
 export type ArchiveReportRow = typeof archiveReports.$inferSelect;

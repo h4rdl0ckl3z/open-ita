@@ -100,6 +100,7 @@ export interface ItaIndicator {
 ```ts
 export interface NewsItem {
   id: string;
+  itaId?: string;             // optional ITA indicator code (O1–O41) this post is linked to
   title: LocalizedText;
   excerpt: LocalizedText;
   body: LocalizedText;        // paragraphs separated by blank lines ("\n\n")
@@ -118,12 +119,15 @@ export interface NewsItem {
     type: LocalizedText;      // e.g. "พนักงานจ้างตามภารกิจ"
     deadline: string;         // ISO YYYY-MM-DD
   };
+  content?: ItaPostContent;   // bilingual Tiptap body for the linked ITA indicator
 }
 ```
 
 | Field | Type | Notes |
 |---|---|---|
 | `id` | `string` | Unique record id (`news-01`…`news-14` in the mock). |
+| `itaId` | `string?` | Optional ITA indicator code (`O1`–`O41`) this post is linked to — persisted in the `posts.ita_id` column; lets a post stand in for an indicator's disclosure body. |
+| `content` | `ItaPostContent?` | Optional bilingual Tiptap body (`{ th, en }` ProseMirror JSON) composed in the `/[lang]/[itaId]` editor and persisted in `posts.content` — the ITA indicator's disclosure body per คู่มือการประเมิน. |
 | `title` | `LocalizedText` | Bilingual headline. |
 | `excerpt` | `LocalizedText` | One-line summary for list cards / homepage feed. |
 | `body` | `LocalizedText` | Full article — **paragraphs separated by blank lines** (`\n\n`); the detail page splits on them and feeds `NewsArticle` JSON-LD. |
@@ -444,7 +448,7 @@ Three schema modules:
 
 - `src/db/schema/settings.ts` — the **`web_config`** row (theme engine + site settings; the `WebConfig` type in §4.6 maps to it).
 - `src/db/schema/auth-schema.ts` — the **Better Auth** tables (`users`, `sessions`, `accounts`, `verifications`; `src/lib/auth.ts` wires them via `drizzleAdapter` when `DATABASE_URL` is set, `memoryAdapter` otherwise).
-- `src/db/schema/content.ts` — the **content tables** (`ita_documents`, `ita_indicators`, `news_items`, `procurement_notices`, `archive_reports`, `e_services`, `corporate_content`) — the production target for the §2/§3/§6 domain entities, seeded from the mock dataset (§5.4).
+- `src/db/schema/content.ts` — the **content tables** (`ita_documents`, `ita_indicators`, `posts`, `procurement_notices`, `archive_reports`, `e_services`, `corporate_content`) — the production target for the §2/§3/§6 domain entities, seeded from the mock dataset (§5.4).
 
 JSONB columns are typed with Drizzle's `$type<…>()` so a row maps 1:1 to the domain types (`ThemeConfig`, `SiteConfig`, `OrgType`, `LocalizedText`, `NewsItem.media`, …) and the JSON documents can evolve without migrations. Enums (`category`, `group`, `status`, …) are text columns with inline CHECK constraints (not PG enum types), so adding a value later is a plain column-constraint change.
 
@@ -502,6 +506,9 @@ Generated with `npm run db:generate` (`drizzle-kit generate`), applied with `npm
 | `0001` | `web_config` gains the `site_config` jsonb column |
 | `0002` | **Remove the org key** — `web_config` PK becomes the fixed `id = 'default'`, `organization_id` dropped (single-org decision, THEME_ENGINE.md §11) |
 | `0003` | **Content tables** — `ita_documents`, `ita_indicators`, `news_items`, `procurement_notices`, `archive_reports`, `e_services`, `corporate_content` (JSONB localized/structured fields, unique `ita_code`/`slug`/`fiscal_year`, category/date indexes) |
+| `0007` | **Rename `news_items` → `posts`** + add nullable `ita_id` (O-code link), rename the publish-date index to `posts_publish_date_idx` |
+| `0008` | **Drop the `content` column from `ita_documents`** — the Tiptap post body moved to the `posts` table (`posts.ita_id` links a post to its indicator) |
+| `0009` | **Add `posts.content`** — nullable bilingual Tiptap body (JSONB) for the linked ITA indicator, authored in the `/[lang]/[itaId]` editor (`saveItaPostContent` → `publishItaPost`) |
 
 ### 5.4 Seed (`npm run db:seed`)
 
@@ -509,7 +516,7 @@ Generated with `npm run db:generate` (`drizzle-kit generate`), applied with `npm
 
 - **`seedWebConfig()`** — upserts the single `web_config` row: `theme` from `mockTheme`, `site_config` from `DEFAULT_SITE_CONFIG`, `egp_id` from `SITE_CONFIG.egpId`.
 - **`seedAdmin()`** — creates the admin account via the admin plugin's `auth.api.createUser` using `ADMIN_EMAIL` / `ADMIN_PASSWORD` (defaults `admin@thungsuk.go.th` / `admin1234`, see `.env.example`), then forces `role = 'admin'` + `email_verified = true`. An existing account with the same email is left untouched — re-running never resets the password.
-- **`seedContent()`** — seeds the seven content tables from the mock dataset (`mockDocuments` → `ita_documents`, `mockIndicators` → `ita_indicators`, `mockNews` → `news_items`, `mockProcurementNotices` → `procurement_notices`, `mockArchiveReports` → `archive_reports`, `mockEServices` → `e_services`, `mockCorporateContent` → the single `corporate_content` row). Every insert is `onConflictDoNothing()` keyed on the natural PK, so existing rows — including production edits — are never overwritten.
+- **`seedContent()`** — seeds the seven content tables from the mock dataset (`mockDocuments` → `ita_documents`, `mockIndicators` → `ita_indicators`, `mockNews` → `posts`, `mockProcurementNotices` → `procurement_notices`, `mockArchiveReports` → `archive_reports`, `mockEServices` → `e_services`, `mockCorporateContent` → the single `corporate_content` row). Every insert is `onConflictDoNothing()` keyed on the natural PK, so existing rows — including production edits — are never overwritten.
 
 ---
 
@@ -636,7 +643,7 @@ Two views of the same model. §9.1 shows the **persisted tables** (Postgres 16 v
 
 <sup>Mermaid source: [`docs/diagrams/er-persisted.mmd`](docs/diagrams/er-persisted.mmd) — re-render (SVG also generated) with `npm run diagrams`.</sup>
 
-**Indexes & constraints** (besides the PKs above): `sessions.token` unique, `sessions_userId_idx` on `user_id`, `accounts_userId_idx` on `user_id`, `verifications_identifier_idx` on `identifier`, `users.email` unique, `users.username` unique, `web_config_egp_id_idx` on `egp_id`, `ita_documents.ita_code` unique, `ita_documents_category_idx`, `ita_documents_status_idx`, `ita_documents_department_idx`, `ita_documents_code_year_idx`, `ita_indicators_group_idx`, `news_items_publish_date_idx`, `procurement_notices_publish_date_idx`, `archive_reports_fiscal_year_idx` unique, `e_services.slug` unique, `e_services_category_idx`, `departments.code` unique (`departments_code_idx`), `ita_document_versions_document_idx`, `ita_document_versions_uploaded_by_idx`, `audit_logs_user_idx`, `audit_logs_action_idx`, `audit_logs_document_idx`, `audit_logs_created_at_idx`. `web_config` and `corporate_content` are **singleton rows** (`id = 'default'`, §5.1) with no foreign keys — their content is JSONB, so nothing else references them; the content tables carry no FKs either (cross-links are conceptual, implemented in `data-service.ts`). The **workflow FKs** (`ita_documents.department_id / created_by_id / approved_by_id`, `ita_document_versions.document_id / uploaded_by_id`, `audit_logs.user_id / department_id / document_id`, `users.department_id`) are real foreign keys with `ON DELETE SET NULL` (RESTRICT for `uploaded_by_id`, CASCADE for version history) so the audit trail survives row deletion.
+**Indexes & constraints** (besides the PKs above): `sessions.token` unique, `sessions_userId_idx` on `user_id`, `accounts_userId_idx` on `user_id`, `verifications_identifier_idx` on `identifier`, `users.email` unique, `users.username` unique, `web_config_egp_id_idx` on `egp_id`, `ita_documents.ita_code` unique, `ita_documents_category_idx`, `ita_documents_status_idx`, `ita_documents_department_idx`, `ita_documents_code_year_idx`, `ita_indicators_group_idx`, `posts_publish_date_idx`, `procurement_notices_publish_date_idx`, `archive_reports_fiscal_year_idx` unique, `e_services.slug` unique, `e_services_category_idx`, `departments.code` unique (`departments_code_idx`), `ita_document_versions_document_idx`, `ita_document_versions_uploaded_by_idx`, `audit_logs_user_idx`, `audit_logs_action_idx`, `audit_logs_document_idx`, `audit_logs_created_at_idx`. `web_config` and `corporate_content` are **singleton rows** (`id = 'default'`, §5.1) with no foreign keys — their content is JSONB, so nothing else references them; the content tables carry no FKs either (cross-links are conceptual, implemented in `data-service.ts`). The **workflow FKs** (`ita_documents.department_id / created_by_id / approved_by_id`, `ita_document_versions.document_id / uploaded_by_id`, `audit_logs.user_id / department_id / document_id`, `users.department_id`) are real foreign keys with `ON DELETE SET NULL` (RESTRICT for `uploaded_by_id`, CASCADE for version history) so the audit trail survives row deletion.
 
 ### 9.2 Domain content entities (tables + derived views)
 
@@ -656,7 +663,7 @@ Two views of the same model. §9.1 shows the **persisted tables** (Postgres 16 v
 | `ThemePreset` | `mockThemePresets` (6) | — (mock/static) | static preset registry |
 | `ItaDocument` | `mockDocuments` (41) | `ita_documents` table (seeded) | `ita_documents` table |
 | `ItaIndicator` | `mockIndicators` (41) | `ita_indicators` table (seeded) | `ita_indicators` table |
-| `NewsItem` | `mockNews` (14) | `news_items` table (seeded) | `news_items` table |
+| `NewsItem` | `mockNews` (14) | `posts` table (seeded) | `posts` table |
 | `JobOpening` | — (derived from `NewsItem.jobMeta`) | — | derived view |
 | `ArchiveReport` | `mockArchiveReports` (4) | `archive_reports` table (seeded) | `archive_reports` table |
 | `OrgStats` | `mockStats` | — (derived counts) | derived view |

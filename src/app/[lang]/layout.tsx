@@ -12,12 +12,13 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { InlineScript } from "@/components/InlineScript";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { Sidebar } from "@/components/Sidebar";
 import { PwaRegister } from "@/components/PwaRegister";
 import { getDictionary } from "@/i18n/request";
 import { isLocale } from "@/i18n/config";
 import { a11yInitScript } from "@/lib/accessibility";
 import { SITE_CONFIG } from "@/lib/config";
-import { getOrgStats, getOrgTheme } from "@/lib/data-service";
+import { getIndicators, getOrgStats, getOrgTheme } from "@/lib/data-service";
 import { fontVariableClasses, geistMono } from "@/lib/fonts";
 import { orgJsonLd } from "@/lib/seo";
 import { themeInitScript } from "@/lib/theme";
@@ -80,6 +81,9 @@ export default async function RootLayout({
   // Total ITA indicators — passed to the header nav and the mobile bottom
   // nav, which both show a count badge on the ITA item.
   const { indicatorsTotal } = await getOrgStats();
+  // Full O1–O41 indicator list — drives the site-wide ITA navigation sidebar
+  // (Sidebar) that wraps every routed page below.
+  const indicators = await getIndicators();
 
   // Theme Engine: fetch the active theme for token injection. All selectable
   // font variables are applied on <html>: next/font emits every family's
@@ -144,7 +148,13 @@ export default async function RootLayout({
           indicatorCount={indicatorsTotal}
         />
         <main id="main" className="flex-1">
-          <TooltipProvider>{children}</TooltipProvider>
+          {/* Site-wide ITA navigation sidebar (O1–O41) — the persistent app
+              sidebar: a sticky accordion on desktop, a floating-button sheet
+              drawer on mobile, beside the routed page content. Previously
+              scoped to the /ita zone only. */}
+          <Sidebar dict={dict} lang={currentLang} indicators={indicators}>
+            <TooltipProvider>{children}</TooltipProvider>
+          </Sidebar>
         </main>
         <Footer dict={dict} lang={currentLang} />
         {/* Mobile-only bottom navigation (hidden at lg+) */}

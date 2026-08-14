@@ -351,7 +351,7 @@ async function queryWebConfigRow(): Promise<WebConfig | undefined> {
    Content-entity DB queries (production path)
    --------------------------------------------------------------------------
    Lazy DB queries for the content tables in `src/db/schema/content.ts`
-   (`ita_documents`, `ita_indicators`, `news_items`, `procurement_notices`,
+   (`ita_documents`, `ita_indicators`, `posts`, `procurement_notices`,
    `archive_reports`, `e_services`, `corporate_content`). Each is guarded by
    `DATABASE_URL` at the call site and maps rows back onto the domain types
    field-for-field (JSONB columns are `$type<…>()`'d, so a row already has
@@ -381,7 +381,6 @@ async function queryDocuments(): Promise<ItaDocument[]> {
     fileSize: row.fileSize,
     publishDate: row.publishDate,
     downloadCount: row.downloadCount,
-    content: row.content ?? undefined,
   }));
 }
 
@@ -407,7 +406,7 @@ async function queryIndicators(): Promise<ItaIndicator[]> {
 }
 
 async function queryNews(): Promise<NewsItem[]> {
-  const [{ newsItems }, { getDb }, { desc }] = await Promise.all([
+  const [{ posts }, { getDb }, { desc }] = await Promise.all([
     import("@/db/schema/content"),
     import("@/db"),
     import("drizzle-orm"),
@@ -415,10 +414,11 @@ async function queryNews(): Promise<NewsItem[]> {
   const db = getDb();
   const rows = await db
     .select()
-    .from(newsItems)
-    .orderBy(desc(newsItems.publishDate));
+    .from(posts)
+    .orderBy(desc(posts.publishDate));
   return rows.map((row) => ({
     id: row.id,
+    itaId: row.itaId ?? undefined,
     title: row.title,
     excerpt: row.excerpt,
     body: row.body,
@@ -428,6 +428,105 @@ async function queryNews(): Promise<NewsItem[]> {
     fileSize: row.fileSize ?? undefined,
     media: row.media ?? undefined,
     jobMeta: row.jobMeta ?? undefined,
+    content: row.content ?? undefined,
+  }));
+}
+
+/**
+ * The post linked to an ITA indicator code (`posts.ita_id`), if any — the
+ * Tiptap body composed in the `/ita/[itaId]` editor for that indicator.
+ */
+export async function getPostByItaId(
+  itaId: string,
+): Promise<NewsItem | undefined> {
+  const normalized = itaId.trim().toUpperCase();
+  if (process.env.DATABASE_URL) {
+    const rows = await queryPostByItaId(normalized);
+    if (rows.length > 0) return rows[0];
+  }
+  if (IS_DEMO_MODE) {
+    return mockNews.find((item) => item.itaId === normalized);
+  }
+  return undefined;
+}
+
+/**
+ * Upsert the Tiptap body for an ITA indicator onto its linked post
+ * (`posts.ita_id`). With `DATABASE_URL` the post row is created (deriving the
+ * display fields from the document) or updated in place; without one the
+ * editor surfaces the error — same contract as `publishSiteConfig`.
+ */
+export async function publishItaPost(input: {
+  itaId: string;
+  document: ItaDocument;
+  content: NewsItem["content"];
+}): Promise<void> {
+  if (!process.env.DATABASE_URL) {
+    throw new Error("No DATABASE_URL configured — cannot save the post");
+  }
+  const [{ posts }, { getDb }, { eq }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const itaId = input.itaId.trim().toUpperCase();
+  const base = {
+    itaId,
+    title: input.document.title,
+    excerpt: input.document.title,
+    body: input.document.title,
+    category: {
+      th: input.document.category,
+      en: input.document.category,
+    } as const,
+    publishDate: input.document.publishDate,
+    content: input.content,
+  };
+  const existing = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .where(eq(posts.itaId, itaId))
+    .limit(1);
+  if (existing.length > 0) {
+    await db
+      .update(posts)
+      .set({ content: input.content })
+      .where(eq(posts.itaId, itaId));
+  } else {
+    await db.insert(posts).values({
+      id: `post-${itaId.toLowerCase()}`,
+      ...base,
+    });
+  }
+}
+
+/** DB query for the post linked to an indicator code. */
+async function queryPostByItaId(itaId: string): Promise<NewsItem[]> {
+  const [{ posts }, { getDb }, { eq }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(eq(posts.itaId, itaId))
+    .limit(1);
+  return rows.map((row) => ({
+    id: row.id,
+    itaId: row.itaId ?? undefined,
+    title: row.title,
+    excerpt: row.excerpt,
+    body: row.body,
+    category: row.category,
+    publishDate: row.publishDate,
+    fileUrl: row.fileUrl ?? undefined,
+    fileSize: row.fileSize ?? undefined,
+    media: row.media ?? undefined,
+    jobMeta: row.jobMeta ?? undefined,
+    content: row.content ?? undefined,
   }));
 }
 

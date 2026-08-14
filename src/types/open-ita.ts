@@ -43,7 +43,8 @@ export type RichTextJson = {
   [key: string]: unknown;
 };
 
-/** Bilingual rich-text body for an ITA indicator post (authored in Tiptap). */
+/** Bilingual Tiptap/ProseMirror body for an ITA indicator post (composed in
+ * the `/ita/[itaId]` editor, persisted in `posts.content`). */
 export type ItaPostContent = {
   th: RichTextJson;
   en: RichTextJson;
@@ -60,8 +61,6 @@ export interface ItaDocument {
   /** ISO date, YYYY-MM-DD */
   publishDate: string;
   downloadCount: number;
-  /** Optional Tiptap-authored post body shown on the detail page. */
-  content?: ItaPostContent;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -122,6 +121,12 @@ export interface AuditLog {
 
 export interface NewsItem {
   id: string;
+  /**
+   * Optional ITA indicator code (O1–O41) this post is linked to — lets a
+   * post stand in for an indicator's disclosure body (persisted in the
+   * `posts.ita_id` column).
+   */
+  itaId?: string;
   title: LocalizedText;
   excerpt: LocalizedText;
   /** Full article body, paragraphs separated by blank lines. */
@@ -156,6 +161,11 @@ export interface NewsItem {
     /** ISO date by which applications must be received, YYYY-MM-DD */
     deadline: string;
   };
+  /**
+   * Optional bilingual Tiptap body — composed in the `/ita/[itaId]` editor
+   * for the linked ITA indicator (persisted in `posts.content`).
+   */
+  content?: ItaPostContent;
 }
 
 export interface ItaIndicator {

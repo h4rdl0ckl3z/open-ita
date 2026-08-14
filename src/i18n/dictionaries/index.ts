@@ -395,6 +395,32 @@ export interface Dictionary {
       signOutLabel: string;
       signedInAs: string;
     };
+    itaContent: {
+      title: string;
+      subtitle: string;
+      thTab: string;
+      enTab: string;
+      thLabel: string;
+      enLabel: string;
+      emptyHint: string;
+      saveLabel: string;
+      savingLabel: string;
+      savedLabel: string;
+      saveErrorLabel: string;
+      toolbar: {
+        bold: string;
+        italic: string;
+        strike: string;
+        heading2: string;
+        heading3: string;
+        bulletList: string;
+        orderedList: string;
+        quote: string;
+        code: string;
+        undo: string;
+        redo: string;
+      };
+    };
   };
   auth: {
     eyebrow: string;

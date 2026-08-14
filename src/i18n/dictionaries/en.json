@@ -499,6 +499,32 @@
       "demoHint": "Demo mode: a sample admin account is created automatically when no database is configured — use admin@thungsuk.go.th / admin1234 or set ADMIN_EMAIL / ADMIN_PASSWORD in your .env file.",
       "signOutLabel": "Sign out",
       "signedInAs": "Signed in as {email}"
+    },
+    "itaContent": {
+      "title": "ITA Indicator Content",
+      "subtitle": "Compose the data components for an indicator topic (O1–O41) with the Tiptap editor — content is keyed to the indicator code (itaId) and stored in the posts table",
+      "thTab": "ไทย",
+      "enTab": "English",
+      "thLabel": "Thai content",
+      "enLabel": "English content",
+      "emptyHint": "No content yet — start typing per the assessment manual",
+      "saveLabel": "Save content",
+      "savingLabel": "Saving…",
+      "savedLabel": "Content saved",
+      "saveErrorLabel": "Could not save the content",
+      "toolbar": {
+        "bold": "Bold",
+        "italic": "Italic",
+        "strike": "Strikethrough",
+        "heading2": "Heading 2",
+        "heading3": "Heading 3",
+        "bulletList": "Bullet list",
+        "orderedList": "Numbered list",
+        "quote": "Blockquote",
+        "code": "Code block",
+        "undo": "Undo",
+        "redo": "Redo"
+      }
     }
   },
   "auth": {

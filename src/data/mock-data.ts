@@ -476,6 +476,7 @@ export const mockDocuments: ItaDocument[] = [
 export const mockNews: NewsItem[] = [
   {
     id: "news-01",
+    itaId: "O33",
     title: {
       th: "ผลการประเมิน ITA ประจำปี 2569 : อบต. ทุ่งสุข ผ่านเกณฑ์ระดับ AA",
       en: "ITA 2026 Assessment: Thung Suk TSAO achieves an AA rating",
@@ -510,6 +511,7 @@ export const mockNews: NewsItem[] = [
   },
   {
     id: "news-03",
+    itaId: "O16",
     title: {
       th: "ประกาศผลผู้ชนะการเสนอราคาโครงการปรับปรุงถนนสายทุ่งสุข 3",
       en: "Contract award announced: Thung Suk Road 3 improvement project",

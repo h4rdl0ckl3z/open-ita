@@ -98,8 +98,8 @@ function indicatorHref(indicator: ItaIndicator, lang: Locale): string {
 }
 
 /**
- * ITA O1–O41 **Sidebar layout** — the shell for every page under the `/ita`
- * zone (plan: docs/en/ita-indicators-plan.md §4, §6).
+ * ITA O1–O41 **Sidebar layout** — the site-wide app sidebar, mounted in the
+ * root `[lang]/layout.tsx` around every routed page.
  *
  * Renders a two-column layout: a sticky, searchable accordion sidebar
  * (desktop) that collapses into a floating-button + left sheet drawer on
@@ -108,7 +108,7 @@ function indicatorHref(indicator: ItaIndicator, lang: Locale): string {
  * indicator `redirectUrl` override) and carries a readiness dot: green
  * (`published`) vs amber (`preparing`/`pending`).
  */
-export function ItaSidebar({
+export function Sidebar({
   dict,
   lang,
   indicators,

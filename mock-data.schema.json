@@ -131,6 +131,10 @@
       "required": ["id", "title", "excerpt", "body", "category", "publishDate"],
       "properties": {
         "id": { "type": "string" },
+        "itaId": {
+          "$ref": "#/definitions/ItaCode",
+          "description": "Optional ITA indicator code (O1–O41) this post is linked to."
+        },
         "title": { "$ref": "#/definitions/LocalizedText" },
         "excerpt": { "$ref": "#/definitions/LocalizedText" },
         "body": { "$ref": "#/definitions/LocalizedText" },

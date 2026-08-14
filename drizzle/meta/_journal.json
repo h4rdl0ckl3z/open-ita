@@ -50,6 +50,27 @@
       "when": 1786681363861,
       "tag": "0006_careful_blizzard",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1786681363862,
+      "tag": "0007_rename_news_to_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1786683873978,
+      "tag": "0008_drop_ita_documents_content",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1786685165188,
+      "tag": "0009_add_posts_content",
+      "breakpoints": true
     }
   ]
 }

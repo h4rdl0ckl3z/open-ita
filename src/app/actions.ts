@@ -6,9 +6,14 @@ import { defaultLocale } from "@/i18n/config";
 import { auth } from "@/lib/auth";
 import { getAdminSession } from "@/lib/auth-guard";
 import { SITE_CONFIG } from "@/lib/config";
-import { publishSiteConfig, publishTheme } from "@/lib/data-service";
+import { publishItaPost, publishSiteConfig, publishTheme } from "@/lib/data-service";
 import { validateTheme } from "@/lib/theme-engine";
-import type { SiteConfig, ThemeConfig } from "@/types/open-ita";
+import type {
+  ItaDocument,
+  ItaPostContent,
+  SiteConfig,
+  ThemeConfig,
+} from "@/types/open-ita";
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
@@ -182,6 +187,49 @@ export async function saveSiteConfig(input: {
         error instanceof Error
           ? error.message
           : "Could not save the site settings",
+      ],
+    };
+  }
+}
+
+/**
+ * Save the Tiptap body composed in the `/ita/[itaId]` editor for an ITA
+ * indicator. Admin-only; persists via `publishItaPost` (upsert onto the post
+ * row linked by `posts.ita_id` — display fields are derived from the
+ * document). Without `DATABASE_URL` the error is surfaced in the form, same
+ * contract as `saveSiteConfig`.
+ */
+export async function saveItaPostContent(input: {
+  itaId: string;
+  document: ItaDocument;
+  content: ItaPostContent;
+}): Promise<{ ok: boolean; errors?: string[] }> {
+  // Admin-only: requires a signed-in user with role `admin` (see auth-guard).
+  const session = await getAdminSession();
+  if (!session) {
+    return { ok: false, errors: ["Unauthorized — sign in as an admin first"] };
+  }
+  const { itaId, document, content } = input;
+  if (
+    !itaId?.trim() ||
+    !document?.itaCode ||
+    !content ||
+    typeof content !== "object" ||
+    !content.th ||
+    !content.en
+  ) {
+    return { ok: false, errors: ["Invalid ITA content payload"] };
+  }
+  try {
+    await publishItaPost({ itaId, document, content });
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      errors: [
+        error instanceof Error
+          ? error.message
+          : "Could not save the ITA content",
       ],
     };
   }

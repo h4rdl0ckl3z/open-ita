@@ -31,18 +31,13 @@ import {
   eServices,
   itaDocuments,
   itaIndicators,
-  newsItems,
+  posts,
   procurementNotices,
 } from "@/db/schema/content";
 import { departments } from "@/db/schema/governance";
 import { webConfig } from "@/db/schema/settings";
 import { users } from "@/db/schema/auth-schema";
-import type {
-  ItaCategory,
-  ItaPostContent,
-  LocalizedText,
-  RichTextJson,
-} from "@/types/open-ita";
+import type { ItaCategory, LocalizedText } from "@/types/open-ita";
 import {
   mockArchiveReports,
   mockCorporateContent,
@@ -92,56 +87,6 @@ export async function seedWebConfig(): Promise<void> {
  * `ita_code` / `code` / `fiscal_year` / `slug`), so the script is idempotent
  * and never overwrites production edits.
  */
-/** Build a starter Tiptap doc (heading + intro paragraph) for seed content. */
-function buildPostDoc(lang: "th" | "en", title: string, category: string): RichTextJson {
-  const intro =
-    lang === "th"
-      ? `เอกสารและข้อมูลตามตัวชี้วัดนี้เปิดเผยตามเกณฑ์การประเมินคุณธรรมและความโปร่งใสของหน่วยงานภาครัฐ (ITA) ประจำปีงบประมาณ พ.ศ. 2569 หมวด ${category} เนื้อหานี้แก้ไขได้จากตัวแก้ไข Tiptap ในส่วนผู้ดูแลระบบ`
-      : `Documents and data under this indicator are disclosed per the NACC Integrity and Transparency Assessment (ITA) criteria for fiscal year 2569 (2026), category: ${category}. This body is editable from the Tiptap editor in the admin area.`;
-  return {
-    type: "doc",
-    content: [
-      { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: title }] },
-      { type: "paragraph", content: [{ type: "text", text: intro }] },
-    ],
-  };
-}
-
-/**
- * Fills the Tiptap `content` column for documents that don't have one yet
- * (idempotent — production edits are never overwritten).
- */
-export async function seedItaContent(): Promise<void> {
-  const db = getDb();
-
-  const rows = await db
-    .select({ id: itaDocuments.id, title: itaDocuments.title, category: itaDocuments.category })
-    .from(itaDocuments)
-    .where(sql`${itaDocuments.content} IS NULL`);
-
-  if (rows.length === 0) {
-    console.log("All ITA documents already have rich content — skipped.");
-    return;
-  }
-  const categoryLabel: Record<ItaCategory, string> = {
-    policy: "นโยบายและแผน",
-    procurement: "การจัดซื้อจัดจ้าง",
-    hr: "การบริหารงานบุคคล",
-    budget: "งบประมาณและการเงิน",
-  };
-  for (const row of rows) {
-    const content: ItaPostContent = {
-      th: buildPostDoc("th", row.title.th, categoryLabel[row.category]),
-      en: buildPostDoc("en", row.title.en, row.category),
-    };
-    await db
-      .update(itaDocuments)
-      .set({ content })
-      .where(sql`${itaDocuments.id} = ${row.id}`);
-  }
-  console.log(`Seeded Tiptap content for ${rows.length} ITA documents.`);
-}
-
 export async function seedContent(): Promise<void> {
   const db = getDb();
 
@@ -150,7 +95,7 @@ export async function seedContent(): Promise<void> {
   await db.insert(itaIndicators).values(mockIndicators).onConflictDoNothing();
 
   // News / announcements / job postings / events.
-  await db.insert(newsItems).values(mockNews).onConflictDoNothing();
+  await db.insert(posts).values(mockNews).onConflictDoNothing();
 
   // e-GP procurement notices.
   await db.insert(procurementNotices).values(mockProcurementNotices).onConflictDoNothing();
@@ -291,7 +236,6 @@ async function main() {
   // Departments first — the document-assignment step below needs their ids.
   await seedGovernance();
   await seedContent();
-  await seedItaContent();
 }
 
 main()

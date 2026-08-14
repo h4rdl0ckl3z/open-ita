@@ -25,7 +25,6 @@ import {
 } from "@/lib/data-service";
 import { buildMetadata } from "@/lib/seo";
 import { formatDate } from "@/lib/format";
-import { renderTiptap } from "@/lib/tiptap-render";
 import type { Locale } from "@/i18n/config";
 import type { NewsItem } from "@/types/open-ita";
 
@@ -101,14 +100,6 @@ export default async function ItaDetailPage({
               <ArrowLeft className="size-4" aria-hidden />
               {dict.docDetail.back}
             </Link>
-
-            {/* Rich post content — authored in the Tiptap editor (/admin/ita) */}
-            {doc.content && (
-              <article
-                className="ita-prose mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-8"
-                dangerouslySetInnerHTML={{ __html: renderTiptap(doc.content[lang]) }}
-              />
-            )}
 
             <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
               {/* Main content */}
