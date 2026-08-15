@@ -259,4 +259,3 @@ rm -f payload.db && npm run seed
 
 # สำหรับ PostgreSQL / MySQL / MongoDB (ผ่าน Seed Script Drop Mode)
 npm run seed -- --reset
-
