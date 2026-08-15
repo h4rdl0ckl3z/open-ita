@@ -106,31 +106,5 @@
     "typescript": "^5.0.0"
   }
 }
-
-
----
-
-# 📚 2. DOCS.md (สรุปเนื้อหาหัวข้อ Multi-Language)
-
-```markdown
-## 11. ระบบรองรับหลายภาษา (Multi-language TH/EN Engine)
-ระบบถูกออกแบบให้รองรับการใช้งาน 2 ภาษาหลัก ได้แก่ ภาษาไทย (`th`) และ ภาษาอังกฤษ (`en`) ทั้งในส่วนหน้าเว็บแสดงผล (Frontend UI) และส่วนผู้ดูแลระบบ (Payload CMS Back-office):
-
-1. **Payload CMS Localization Strategy:**
-   - กำหนด `locales: ['th', 'en']` และ `defaultLocale: 'th'` ใน Payload Configuration
-   - กำหนด `localized: true` ราย Field ใน Collections เช่น `pages`, `posts`, `ita-measures` เพื่อให้ Admin สามารถกรอกข้อมูลทั้ง 2 ภาษาแยกจากกันได้อย่างสมบูรณ์
-   - เมื่อ Field ภาษาอังกฤษไม่มีข้อมูล ระบบจะแสดงผล Fallback เป็นภาษาไทยอัตโนมัติ
-
-2. **Frontend Dynamic i18n Routing & Middleware:**
-   - ใช้ Next.js Locale Matching รองรับ URL Pattern เช่น `/th/news`, `/en/news`
-   - มี Component สลับภาษา (`LanguageSwitcher`) ที่ทำหน้าที่เก็บ Cookie และสลับ Locale Path ได้อย่างราบรื่นโดยไม่ต้อง Reload หน้าใหม่
-
-📋 3. SCHEMA.md (สเปก Multi-language Localized Fields)
-## 🌐 Localized Schema Strategy (TH/EN)
-
-| Collection | Localized Fields (`localized: true`) | Default Locale | Fallback Strategy |
-| :--- | :--- | :--- | :--- |
-| **`pages`** | `title`, `slug`, `content` (Lexical) | `th` | Auto-fallback to `th` |
-| **`posts`** | `title`, `excerpt`, `content` | `th` | Auto-fallback to `th` |
-| **`ita-measures`** | `title`, `description`, `documents` | `th` | Auto-fallback to `th` |
+```
 
