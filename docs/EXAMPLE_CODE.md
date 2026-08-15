@@ -1,18 +1,33 @@
-💻 EXAMPLE_CODE.md: Production Code Examples & Technical Reference
-Project: Enterprise Web Portal & ITA Management System
-Specification Standard: Enterprise Production Specification
-Version: 3.0.0 (2026 Release Specification)
-Core Stack: Payload CMS v3 | Better Auth Engine (Advanced UUID v4) | Next.js 15 (App Router) | Multi-Language (TH/EN)
-📖 สารบัญ (Table of Contents)
- * การตั้งค่า Better Auth Engine (UUID v4 & Multi-DB Adapters)
- * การตั้งค่า Payload CMS Dynamic DB Resolver
- * การตั้งค่า Multi-Language (TH/EN) & Storage Config ใน Payload
- * ตัวอย่าง Collection Spec (ita-measures.ts) รองรับ Localized Fields
- * ตัวอย่าง Component แสดงผล ITA 41 ข้อ พร้อมสลับภาษา (TH/EN)
- * ตัวอย่าง Seed Data Engine (src/scripts/seed.ts)
-1. การตั้งค่า Better Auth Engine (UUID v4 & Multi-DB Adapters)
-File Path: src/lib/auth.ts
+# 💻 EXAMPLE_CODE.md: Production Code Examples & Technical Reference
+
+**Project:** Enterprise Web Portal & ITA Management System
+
+**Specification Standard:** Enterprise Production Specification
+
+**Version:** 3.0.0 (2026 Release Specification)
+
+**Core Stack:** Payload CMS v3 | Better Auth Engine (Advanced UUID v4) | Next.js 15 (App Router) | Multi-Language (TH/EN)
+
+---
+
+## 📖 สารบัญ (Table of Contents)
+
+1. [การตั้งค่า Better Auth Engine (UUID v4 & Multi-DB Adapters)](https://www.google.com/search?q=%231-%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%95%E0%B8%B1%E0%B9%89%E0%B8%87%E0%B8%84%E0%B9%88%E0%B8%B2-better-auth-engine-uuid-v4--multi-db-adapters)
+2. [การตั้งค่า Payload CMS Dynamic DB Resolver](https://www.google.com/search?q=%232-%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%95%E0%B8%B1%E0%B9%89%E0%B8%87%E0%B8%84%E0%B9%88%E0%B8%B2-payload-cms-dynamic-db-resolver)
+3. [การตั้งค่า Multi-Language (TH/EN) & Storage Config ใน Payload](https://www.google.com/search?q=%233-%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%95%E0%B8%B1%E0%B9%89%E0%B8%87%E0%B8%84%E0%B9%88%E0%B8%B2-multi-language-then--storage-config-%E0%B9%83%E0%B8%99-payload)
+4. [ตัวอย่าง Collection Spec (`ita-measures.ts`) รองรับ Localized Fields](https://www.google.com/search?q=%234-%E0%B8%95%E0%B8%B1%E0%B8%A7%E0%B8%AD%E0%B8%A2%E0%B9%88%E0%B8%B2%E0%B8%87-collection-spec-ita-measurests-%E0%B8%A3%E0%B8%AD%E0%B8%87%E0%B8%A3%E0%B8%B1%E0%B8%9A-localized-fields)
+5. [ตัวอย่าง Component แสดงผล ITA 41 ข้อ พร้อมสลับภาษา (TH/EN)](https://www.google.com/search?q=%235-%E0%B8%95%E0%B8%B1%E0%B8%A7%E0%B8%AD%E0%B8%A2%E0%B9%88%E0%B8%B2%E0%B8%87-component-%E0%B9%81%E0%B8%AA%E0%B8%94%E0%B8%87%E0%B8%9C%E0%B8%A5-ita-41-%E0%B8%82%E0%B9%89%E0%B8%AD-%E0%B8%9E%E0%B8%A3%E0%B9%89%E0%B8%AD%E0%B8%A1%E0%B8%AA%E0%B8%A5%E0%B8%B1%E0%B8%9A%E0%B8%A0%E0%B8%B2%E0%B8%A9%E0%B8%B2-then)
+6. [ตัวอย่าง Seed Data Engine (`src/scripts/seed.ts`)](https://www.google.com/search?q=%236-%E0%B8%95%E0%B8%B1%E0%B8%A7%E0%B8%AD%E0%B8%A2%E0%B9%88%E0%B8%B2%E0%B8%87-seed-data-engine-srcscriptsseedts)
+
+---
+
+## 1. การตั้งค่า Better Auth Engine (UUID v4 & Multi-DB Adapters)
+
+**File Path:** `src/lib/auth.ts`
+
 ไฟล์คอนฟิกูเรชันสำหรับระบบยืนยันตัวตน Better Auth ที่มาพร้อมการบังคับใช้ UUID v4, Multi-DB Adapter, Secret Rotation และ Dynamic Base URL / Origins Security Guard
+
+```typescript
 import { betterAuth } from 'better-auth'
 import { randomUUID } from 'crypto'
 
@@ -98,9 +113,17 @@ export const auth = betterAuth({
   },
 })
 
-2. การตั้งค่า Payload CMS Dynamic DB Resolver
-File Path: src/lib/db.ts
+```
+
+---
+
+## 2. การตั้งค่า Payload CMS Dynamic DB Resolver
+
+**File Path:** `src/lib/db.ts`
+
 เอนจินสลับเปลี่ยนฐานข้อมูลแบบไดนามิกสำหรับ Payload CMS v3
+
+```typescript
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
@@ -132,9 +155,17 @@ export function getDatabaseAdapter() {
   }
 }
 
-3. การตั้งค่า Multi-Language (TH/EN) & Storage Config ใน Payload
-File Path: payload.config.ts
+```
+
+---
+
+## 3. การตั้งค่า Multi-Language (TH/EN) & Storage Config ใน Payload
+
+**File Path:** `payload.config.ts`
+
 การตั้งค่า Payload CMS ที่บูรณาการ Multi-language (TH/EN), Cloudflare R2 / S3 Storage และ Lexical Editor
+
+```typescript
 import { buildConfig } from 'payload'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
@@ -186,9 +217,17 @@ export default buildConfig({
   ],
 })
 
-4. ตัวอย่าง Collection Spec (ita-measures.ts) รองรับ Localized Fields
-File Path: src/collections/ITAMeasures.ts
+```
+
+---
+
+## 4. ตัวอย่าง Collection Spec (`ita-measures.ts`) รองรับ Localized Fields
+
+**File Path:** `src/collections/ITAMeasures.ts`
+
 โครงสร้าง Collection สำหรับจัดการข้อมูลการประเมินคุณธรรมและความโปร่งใส ITA 41 ข้อ (OIT) พร้อมรองรับ 2 ภาษา
+
+```typescript
 import type { CollectionConfig } from 'payload'
 
 export const ITAMeasures: CollectionConfig = {
@@ -255,9 +294,17 @@ export const ITAMeasures: CollectionConfig = {
   ],
 }
 
-5. ตัวอย่าง Component แสดงผล ITA 41 ข้อ พร้อมสลับภาษา (TH/EN)
-File Path: src/components/ITADisplayGrid.tsx
+```
+
+---
+
+## 5. ตัวอย่าง Component แสดงผล ITA 41 ข้อ พร้อมสลับภาษา (TH/EN)
+
+**File Path:** `src/components/ITADisplayGrid.tsx`
+
 React Server Component สำหรับดึงข้อมูลและแสดงผลรายการ ITA 41 ข้อ รองรับการเปลี่ยนสลับภาษา
+
+```tsx
 import React from 'react'
 
 interface DocumentItem {
@@ -346,9 +393,17 @@ export const ITADisplayGrid: React.FC<Props> = ({ measures, locale }) => {
   )
 }
 
-6. ตัวอย่าง Seed Data Engine (src/scripts/seed.ts)
-File Path: src/scripts/seed.ts
+```
+
+---
+
+## 6. ตัวอย่าง Seed Data Engine (`src/scripts/seed.ts`)
+
+**File Path:** `src/scripts/seed.ts`
+
 สคริปต์ CLI สำหรับลงข้อมูลเริ่มต้น (ITA 41 ตัวชี้วัด OIT และเนื้อหา 2 ภาษา) ลงในฐานข้อมูล
+
+```typescript
 import { getPayload } from 'payload'
 import config from '../../payload.config'
 
@@ -438,3 +493,4 @@ runSeed().catch((err) => {
   process.exit(1)
 })
 
+```
