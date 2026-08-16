@@ -92,7 +92,7 @@ npx tsc --noEmit             # Verify TypeScript types
 │   ├── components/          # Header/Footer, ita/, theme/, auth/, sections/, ui/
 │   ├── db/
 │   │   ├── index.ts         # Schema-aware connection client (lazy getDb)
-│   │   ├── schema/          # Drizzle tables: auth-schema, content, governance, settings, relations + index.ts barrel
+│   │   ├── schema/          # Drizzle tables: auth-schema · content · governance · settings · navigation · approval · relations + index.ts barrel
 │   │   └── seed/            # index.ts (webconfig + admin + content) · ita.ts (ITA O1–O41)
 │   └── lib/
 │       ├── auth.ts          # Better Auth setup

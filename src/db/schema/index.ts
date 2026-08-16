@@ -11,8 +11,10 @@
  * from "./schema"`, which makes the relational query API (`db.query.*`)
  * available for every table re-exported here.
  */
+export * from "./approval";
 export * from "./auth-schema";
 export * from "./content";
 export * from "./governance";
+export * from "./navigation";
 export * from "./settings";
 export * from "./relations";

@@ -82,7 +82,7 @@ audit trail, and a no-code **Theme Engine** editor) — fully bilingual
 │   │   │                            # sections/ (corporate), settings/, ui/
 │   ├── db/
 │   │   ├── index.ts                 # Lazy, schema-aware postgres.js + Drizzle connection (getDb)
-│   │   ├── schema/                  # auth-schema · content · governance · settings · relations · index.ts (barrel)
+│   │   ├── schema/                  # auth-schema · content · governance · settings · navigation · approval · relations · index.ts (barrel)
 │   │   └── seed/                    # index.ts (webconfig + admin + content), ita.ts (ITA O1–O41)
 │   ├── i18n/                        # config (locales), dictionaries/, request
 │   ├── lib/                         # auth · data-service · config · theme-engine · i18n-utils ·
@@ -127,7 +127,11 @@ data-access mapping and maintenance workflow.
 Key tables: `users`/`sessions`/`accounts`/`verifications` (Better Auth),
 `ita_documents`, `ita_indicators`, `posts` (news/jobs/events), `procurement_notices`,
 `archive_reports`, `e_services`, `corporate_content`, `departments`,
-`ita_document_versions`, `audit_logs`, and the single-row `web_config`.
+`ita_document_versions`, `audit_logs`, the single-row `web_config`, plus the
+`refactorCode/schema.md` additions: `sys_navigation`, `dynamic_pages` (page
+builder), the e-approval workflow (`approval_templates`, `approval_template_steps`,
+`approval_documents`, `approval_steps`), and the audit tables (`sys_audit_logs`,
+`approval_audit_logs`).
 
 The data layer (`src/lib/data-service.ts`) is **DB-first with a mock fallback**:
 every accessor queries the database when `DATABASE_URL` is set and rows exist,

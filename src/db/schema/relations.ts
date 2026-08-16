@@ -10,6 +10,13 @@
  */
 import { relations } from "drizzle-orm";
 
+import {
+  approvalAuditLogs,
+  approvalDocuments,
+  approvalSteps,
+  approvalTemplateSteps,
+  approvalTemplates,
+} from "./approval";
 import { accounts, sessions, users } from "./auth-schema";
 import { itaDocuments } from "./content";
 import {
@@ -17,6 +24,7 @@ import {
   departments,
   itaDocumentVersions,
 } from "./governance";
+import { sysNavigation } from "./navigation";
 
 export const usersRelations = relations(users, ({ one, many }) => ({
   department: one(departments, {
@@ -101,3 +109,68 @@ export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
     references: [itaDocuments.id],
   }),
 }));
+
+/* ── refactorCode/schema.md §1 — navigation hierarchy ─────────────────── */
+
+export const sysNavigationRelations = relations(
+  sysNavigation,
+  ({ one, many }) => ({
+    parent: one(sysNavigation, {
+      fields: [sysNavigation.parentId],
+      references: [sysNavigation.id],
+      relationName: "nav_hierarchy",
+    }),
+    children: many(sysNavigation, {
+      relationName: "nav_hierarchy",
+    }),
+  }),
+);
+
+/* ── refactorCode/schema.md §4–§5 — e-approval workflow ───────────────── */
+
+export const approvalTemplatesRelations = relations(
+  approvalTemplates,
+  ({ many }) => ({
+    steps: many(approvalTemplateSteps),
+    documents: many(approvalDocuments),
+  }),
+);
+
+export const approvalTemplateStepsRelations = relations(
+  approvalTemplateSteps,
+  ({ one }) => ({
+    template: one(approvalTemplates, {
+      fields: [approvalTemplateSteps.templateId],
+      references: [approvalTemplates.id],
+    }),
+  }),
+);
+
+export const approvalDocumentsRelations = relations(
+  approvalDocuments,
+  ({ one, many }) => ({
+    template: one(approvalTemplates, {
+      fields: [approvalDocuments.templateId],
+      references: [approvalTemplates.id],
+    }),
+    steps: many(approvalSteps),
+    approvalAudits: many(approvalAuditLogs),
+  }),
+);
+
+export const approvalStepsRelations = relations(approvalSteps, ({ one }) => ({
+  document: one(approvalDocuments, {
+    fields: [approvalSteps.documentId],
+    references: [approvalDocuments.id],
+  }),
+}));
+
+export const approvalAuditLogsRelations = relations(
+  approvalAuditLogs,
+  ({ one }) => ({
+    document: one(approvalDocuments, {
+      fields: [approvalAuditLogs.documentId],
+      references: [approvalDocuments.id],
+    }),
+  }),
+);

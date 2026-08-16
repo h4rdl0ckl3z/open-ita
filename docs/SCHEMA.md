@@ -12,7 +12,7 @@ update this file (see [Maintenance](#6-maintenance)).
 
 ## 1. Overview
 
-The schema is split into five modules under `src/db/schema/`, each covering one concern:
+The schema is split into seven modules under `src/db/schema/`, each covering one concern:
 
 | Module | Tables | Purpose |
 | --- | --- | --- |
@@ -20,10 +20,15 @@ The schema is split into five modules under `src/db/schema/`, each covering one 
 | `content.ts` | `ita_documents`, `ita_indicators`, `posts`, `procurement_notices`, `archive_reports`, `e_services`, `corporate_content` | Domain content entities (ITA, news, e-GP, e-services, corporate homepage) |
 | `governance.ts` | `departments`, `ita_document_versions`, `audit_logs` | ITA document workflow, revision history, immutable audit trail |
 | `settings.ts` | `web_config` | Single-row org configuration (theme + site config) |
+| `navigation.ts` | `sys_navigation`, `dynamic_pages` | Dynamic nav tree + Craft.js layout pages (`refactorCode/schema.md` §1–§2) |
+| `approval.ts` | `approval_templates`, `approval_template_steps`, `approval_documents`, `approval_steps`, `sys_audit_logs`, `approval_audit_logs` | e-Approval workflow + unified system audit (`refactorCode/schema.md` §4–§5) |
 | `relations.ts` | — | Centralized Drizzle `relations()` for all tables |
 
-`src/db/schema/index.ts` is the (currently empty) barrel export; consumers import
-from the individual modules (e.g. `@/db/schema/content`).
+`src/db/schema/index.ts` is the **unified barrel export** (re-exports every module);
+consumers may import from it (`import { itaDocuments } from "@/db/schema"`) or from the
+individual modules (e.g. `@/db/schema/content`). `src/db/index.ts` builds the drizzle
+instance with `import * as schema from "./schema"`, which wires `db.query.*` for every
+table (23 tables).
 
 ### 1.1 Conventions
 
@@ -38,7 +43,9 @@ from the individual modules (e.g. `@/db/schema/content`).
   `corporate_content` are single fixed rows.
 * **Primary keys**: auth/governance tables use `uuid` with
   `pg_catalog.gen_random_uuid()`; content tables use stable human-readable `text`
-  ids (`"doc-01"`, `"news-01"`, `"egp-01"`, `"es-01"`, `"ita-2569"`).
+  ids (`"doc-01"`, `"news-01"`, `"egp-01"`, `"es-01"`, `"ita-2569"`); the
+  `navigation.ts` / `approval.ts` tables use `serial` ids per
+  `refactorCode/schema.md`.
 * **Fiscal years** are Buddhist Era (e.g. `2569` = CE 2026).
 
 ### 1.2 Domain model
@@ -144,6 +151,148 @@ One row per disclosed NACC indicator code (O1–O41); `ita_code` is unique.
 
 Indexes: `ita_documents_category_idx`, `ita_documents_status_idx`,
 `ita_documents_department_idx`, `ita_documents_code_year_idx` (`ita_code`, `fiscal_year`).
+
+### 2.16 `sys_navigation` — navigation.ts
+
+Self-referencing, multi-level header/footer menu entries (localized titles).
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `parentId` | `integer` | self-ref FK → `sys_navigation.id` (null = root) |
+| `navTitle` | `jsonb` | `$type<LocalizedText>()`, not null |
+| `internalUrl` | `varchar(255)` | |
+| `externalUrl` | `varchar(500)` | |
+| `target` | `varchar(10)` | `_self` \| `_blank`, default `_self`, not null |
+| `sortOrder` | `integer` | default `0`, not null |
+| `isActive` | `boolean` | default `true`, not null |
+| `createdAt` / `updatedAt` | `timestamp` | audit columns |
+
+Indexes: `sys_nav_parent_id_idx`, `sys_nav_sort_order_idx`. Relation:
+`sysNavigationRelations` (`parent` / `children`, `relationName: "nav_hierarchy"`).
+
+### 2.17 `dynamic_pages` — navigation.ts
+
+One row per page `slug`; Craft.js layout tree with typed block fallback.
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `slug` | `varchar(255)` | not null, **unique** (`dynamic_pages_slug_idx`) |
+| `title` | `jsonb` | `$type<LocalizedText>()`, not null |
+| `metaDescription` | `jsonb` | `$type<LocalizedText>()` |
+| `layoutNodes` | `jsonb` | `$type<CraftSerializedNodes>()`, not null |
+| `contentBlocks` | `jsonb` | `$type<DynamicBlock[]>()`, default `[]`, not null |
+| `isPublished` | `boolean` | default `true`, not null |
+| `createdAt` / `updatedAt` | `timestamp` | audit columns |
+
+Indexes: `dynamic_pages_slug_idx` (unique), `dynamic_pages_published_idx`.
+
+### 2.18 `approval_templates` — approval.ts
+
+Reusable workflow definitions (unique `code` + ordered steps).
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `code` | `varchar(50)` | not null, **unique** (`approval_templates_code_idx`) |
+| `name` | `jsonb` | `$type<LocalizedText>()`, not null |
+| `description` | `jsonb` | `$type<LocalizedText>()` |
+| `isActive` | `boolean` | default `true`, not null |
+| `createdAt` / `updatedAt` | `timestamp` | audit columns |
+
+Indexes: `approval_templates_code_idx` (unique), `approval_templates_active_idx`.
+
+### 2.19 `approval_template_steps` — approval.ts
+
+Step sequence of a template (ordered by `stepOrder`); approver bound by role or user.
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `templateId` | `integer` | FK → `approval_templates.id`, `onDelete: cascade`, not null |
+| `stepOrder` | `integer` | not null |
+| `stepName` | `jsonb` | `$type<LocalizedText>()`, not null |
+| `approverRoleId` | `varchar(50)` | role-bound step (either/or with `approverUserId`) |
+| `approverUserId` | `text` | user-bound step |
+| `isRequired` | `boolean` | default `true`, not null |
+
+Index: `approval_tmpl_step_order_idx` (`template_id`, `step_order`).
+
+### 2.20 `approval_documents` — approval.ts
+
+Live document instances running through a template.
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `documentNumber` | `varchar(100)` | not null, **unique** (`approval_docs_number_idx`) |
+| `templateId` | `integer` | FK → `approval_templates.id`, `onDelete: set null` |
+| `requesterId` | `text` | not null |
+| `title` | `jsonb` | `$type<LocalizedText>()`, not null |
+| `description` | `jsonb` | `$type<LocalizedText>()` |
+| `status` | `varchar(20)` | `$type<ApprovalStatus>`: `draft` \| `pending` \| `approved` \| `rejected` \| `canceled`, default `draft`, not null |
+| `currentStepOrder` | `integer` | default `1`, not null |
+| `attachments` | `jsonb` | `$type<ApprovalAttachment[]>()`, default `[]`, not null |
+| `submittedAt` / `completedAt` | `timestamp` | nullable lifecycle markers |
+| `createdAt` / `updatedAt` | `timestamp` | audit columns |
+
+Indexes: `approval_docs_number_idx` (unique), `approval_docs_requester_idx`,
+`approval_docs_status_idx`.
+
+### 2.21 `approval_steps` — approval.ts
+
+Per-step execution of an approval document.
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `documentId` | `integer` | FK → `approval_documents.id`, `onDelete: cascade`, not null |
+| `stepOrder` | `integer` | not null, unique per document (`approval_doc_step_order_idx`) |
+| `stepName` | `jsonb` | `$type<LocalizedText>()`, not null |
+| `approverUserId` | `text` | not null |
+| `status` | `varchar(20)` | `$type<StepStatus>`: `pending` \| `approved` \| `rejected` \| `skipped`, default `pending`, not null |
+| `remarks` / `signatureUrl` | `text` | nullable |
+| `actionTakenAt` | `timestamp` | nullable |
+| `createdAt` | `timestamp` | not null |
+
+Indexes: `approval_doc_step_order_idx` (unique), `approval_steps_approver_idx`.
+
+### 2.22 `sys_audit_logs` — approval.ts
+
+Unified, immutable compliance trail across modules (helper: `src/lib/audit.ts`).
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `module` | `varchar(50)` | `E_APPROVAL` \| `ITA` \| `DYNAMIC_PAGE` \| `NAVIGATION`, not null |
+| `action` | `varchar(50)` | `CREATE` \| `UPDATE` \| `DELETE` \| `APPROVE` \| `REJECT` \| `SUBMIT`, not null |
+| `entityId` | `varchar(100)` | ID of the target resource |
+| `actorUserId` | `text` | not null |
+| `oldValues` / `newValues` | `jsonb` | change tracking |
+| `metadata` | `jsonb` | `$type<Record<string, unknown>>()` |
+| `ipAddress` | `varchar(45)` | |
+| `userAgent` | `text` | |
+| `createdAt` | `timestamp` | not null |
+
+Indexes: `sys_audit_module_action_idx`, `sys_audit_actor_idx`, `sys_audit_created_at_idx`.
+
+### 2.23 `approval_audit_logs` — approval.ts
+
+Specialized event log per approval document.
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `documentId` | `integer` | FK → `approval_documents.id`, `onDelete: cascade`, not null |
+| `actorUserId` | `text` | not null |
+| `action` | `varchar(50)` | `SUBMITTED` \| `APPROVED` \| `REJECTED` \| `CANCELED`, not null |
+| `comment` | `text` | |
+| `ipAddress` | `varchar(45)` | |
+| `userAgent` | `text` | |
+| `createdAt` | `timestamp` | not null |
+
+Index: `approval_audit_doc_id_idx` (`document_id`).
 
 ### 2.6 `ita_indicators` — content.ts
 
@@ -359,6 +508,18 @@ itaDocuments ── one departments (departmentId)
 itaDocumentVersions ── one itaDocuments · one users (uploadedBy)
 
 auditLogs ── one users · one departments · one itaDocuments
+
+sysNavigation ── one parent (self) · many children (self)   [relationName: nav_hierarchy]
+
+approvalTemplates ── many approvalTemplateSteps · many approvalDocuments
+
+approvalTemplateSteps ── one approvalTemplates
+
+approvalDocuments ── one approvalTemplates · many approvalSteps · many approvalAuditLogs
+
+approvalSteps ── one approvalDocuments
+
+approvalAuditLogs ── one approvalDocuments
 ```
 
 ---
@@ -405,8 +566,14 @@ never import the mock dataset directly.
 2. Creates the admin account via the Better Auth **Admin plugin** (`auth.api.createUser`)
    — credentials from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (defaults
    `admin@thungsuk.go.th` / `admin1234`). Re-running never resets an existing password.
-3. Seeds the content tables from the mock dataset with `onConflictDoNothing()`
+3. Seeds the ITA tables (documents, indicators, ITA-linked posts) via `seedIta()`
+   from `src/db/seed/ita.ts`.
+4. Seeds the remaining content tables from the mock dataset with `onConflictDoNothing()`
    (existing rows, including production edits, are never touched).
+
+The `navigation.ts` / `approval.ts` tables (§2.16–§2.23) are **not seeded** — they
+back the page builder and e-approval features and are populated by their admin
+workflows.
 
 ---
 
