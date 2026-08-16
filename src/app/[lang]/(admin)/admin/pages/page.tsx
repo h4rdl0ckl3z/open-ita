@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * Admin listing for Tiptap pages (`refactorCode/tiptap.md`). Lists every
  * `pages` row and links to the per-slug editor; a "new page" entry opens the
  * editor in create mode (`/admin/pages/new`). Guarded by the admin layout
- * (src/app/[lang]/admin/layout.tsx) — admin session required.
+ * (src/app/[lang]/(admin)/admin/layout.tsx) — admin session required.
  */
 export default async function PagesAdminPage() {
   const [dict, lang, pages] = await Promise.all([

@@ -32,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * live aggregates from the real tables (pages / e_services / ita_year /
  * theme_settings / approval_documents / sys_audit_logs) plus cards linking
  * to each management tool. Guarded by the admin layout
- * (src/app/[lang]/(site)/admin/layout.tsx) — admin session required.
+ * (src/app/[lang]/(admin)/admin/layout.tsx) — admin session required.
  */
 export default async function AdminDashboardPage() {
   const [dict, lang, stats] = await Promise.all([

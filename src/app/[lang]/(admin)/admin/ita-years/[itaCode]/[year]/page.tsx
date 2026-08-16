@@ -33,7 +33,7 @@ export async function generateMetadata({
  * matching `ita_year` record (plus its `ita_documents` attachments). Saving
  * goes through `saveItaYearDocument` (admin-guarded server action,
  * audit-logged). Guarded by the admin layout
- * (src/app/[lang]/(site)/admin/layout.tsx).
+ * (src/app/[lang]/(admin)/admin/layout.tsx).
  */
 export default async function ItaYearEditorAdminPage({
   params,

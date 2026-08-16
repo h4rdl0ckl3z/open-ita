@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * every `e_services` row — including inactive ones, since admins must see
  * what is hidden — with its icon, category, status and active flag; each row
  * links to the per-slug editor and a "new service" entry opens create mode.
- * Guarded by the admin layout (src/app/[lang]/(site)/admin/layout.tsx).
+ * Guarded by the admin layout (src/app/[lang]/(admin)/admin/layout.tsx).
  */
 export default async function EServicesAdminPage() {
   const [dict, lang, services] = await Promise.all([

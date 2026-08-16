@@ -31,7 +31,7 @@ export async function generateMetadata({
  * other slug loads the matching `e_services` row (inactive rows included —
  * admins must be able to edit what is hidden). Saving goes through
  * `saveEService` (admin-guarded server action, audit-logged). Guarded by the
- * admin layout (src/app/[lang]/(site)/admin/layout.tsx).
+ * admin layout (src/app/[lang]/(admin)/admin/layout.tsx).
  */
 export default async function EServiceEditorAdminPage({
   params,

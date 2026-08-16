@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * Theme Engine editor (Phase 3). Admin tooling — intentionally NOT linked from
  * the public nav and NOT listed in sitemap.xml; the admin layout guard
- * (src/app/[lang]/admin/layout.tsx) requires a signed-in admin session.
+ * (src/app/[lang]/(admin)/admin/layout.tsx) requires a signed-in admin session.
  * The whole page is a live preview: the client editor re-tints it in real
  * time via a draft token stylesheet; saving publishes the org's `web_config`
  * row (theme-override.json fallback without a DB), which `getOrgTheme()`

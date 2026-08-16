@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * every indicator code (O1–O41) with its fiscal-year records and attachment
  * counts; each year links to the per-record editor, and a "+ add fiscal
  * year" entry opens the editor in create mode. Guarded by the admin layout
- * (src/app/[lang]/(site)/admin/layout.tsx) — admin session required.
+ * (src/app/[lang]/(admin)/admin/layout.tsx) — admin session required.
  */
 export default async function ItaYearsAdminPage() {
   const [dict, lang, groups] = await Promise.all([

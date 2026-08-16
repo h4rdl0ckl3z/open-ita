@@ -33,7 +33,7 @@ export async function generateMetadata({
  * mode; any other slug loads the matching `pages` row. Saving goes through
  * `savePageContent` (admin-guarded server action, audit-logged), and the
  * editor shows a live preview rendered by `renderTiptap`. Guarded by the
- * admin layout (src/app/[lang]/admin/layout.tsx).
+ * admin layout (src/app/[lang]/(admin)/admin/layout.tsx).
  */
 export default async function PageEditorAdminPage({
   params,
