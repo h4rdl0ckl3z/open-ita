@@ -13,6 +13,7 @@ import { getNews } from "@/lib/data-service";
 import { navUrl, newsItemUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 import { formatDate } from "@/lib/format";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { matchesQuery } from "@/lib/search";
 import type { NewsItem } from "@/types/open-ita";
 
@@ -65,7 +66,7 @@ export default async function NewsPage({
 
   // searchParams values are already URL-decoded by Next.js.
   const categories = [
-    ...new Set(news.map((item) => item.category[lang])),
+    ...new Set(news.map((item) => getLocalizedText(item.category, lang))),
   ].sort();
   const active = raw && categories.includes(raw) ? raw : "all";
 
@@ -73,7 +74,8 @@ export default async function NewsPage({
     // When a search query is active the category chips are hidden, so a
     // leftover ?category= must not silently narrow the results.
     .filter(
-      (item) => query || active === "all" || item.category[lang] === active,
+      (item) =>
+        query || active === "all" || getLocalizedText(item.category, lang) === active,
     )
     .filter((item) =>
       matchesQuery(
@@ -103,7 +105,9 @@ export default async function NewsPage({
         ...categories.map((category) => ({
           label: category,
           href: `${navUrl("news", lang)}?category=${encodeURIComponent(category)}`,
-          count: news.filter((item) => item.category[lang] === category).length,
+          count: news.filter(
+            (item) => getLocalizedText(item.category, lang) === category,
+          ).length,
           active: active === category,
         })),
       ];
@@ -235,9 +239,9 @@ function NewsCard({
     >
       {/* Always-rendered 3:2 cover — real photo or branded placeholder, so
           cards without media keep the same height as covered ones. */}
-      <NewsCover src={item.media?.coverImage} alt={item.title[lang]} icon={Newspaper} />
+      <NewsCover src={item.media?.coverImage} alt={getLocalizedText(item.title, lang)} icon={Newspaper} />
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-muted/40 px-5 py-3.5">
-        <Badge variant="secondary">{item.category[lang]}</Badge>
+        <Badge variant="secondary">{getLocalizedText(item.category, lang)}</Badge>
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <CalendarDays className="size-3.5" aria-hidden />
           {formatDate(item.publishDate, lang)}
@@ -245,10 +249,10 @@ function NewsCard({
       </div>
       <div className="flex flex-1 flex-col gap-2.5 p-5">
         <h2 className="font-heading text-base leading-snug font-semibold text-foreground transition-colors group-hover:text-primary">
-          {item.title[lang]}
+          {getLocalizedText(item.title, lang)}
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground line-clamp-3">
-          {item.excerpt[lang]}
+          {getLocalizedText(item.excerpt, lang)}
         </p>
         <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-medium text-primary">
           {dict.news.readMore}

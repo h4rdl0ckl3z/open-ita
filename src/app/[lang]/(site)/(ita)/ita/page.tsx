@@ -18,6 +18,7 @@ import {
   type ItaFilter,
 } from "@/components/ItaFilterChips";
 import { PageHeader } from "@/components/PageHeader";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import {
   getDictionary,
   getLocale,
@@ -38,10 +39,8 @@ import {
 } from "@/lib/data-service";
 import { formatDate } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
-import type {
-  ArchiveReport,
-  ItaDocument,
-} from "@/types/open-ita";
+import type { ArchiveReport } from "@/types/open-ita";
+import type { ItaDocument } from "@/types/ita";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [dict, lang] = await Promise.all([
@@ -396,7 +395,7 @@ function ArchiveRow({
         {/* Text */}
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-medium text-foreground">
-            {report.title[lang]}
+            {getLocalizedText(report.title, lang)}
           </h3>
 
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -506,7 +505,7 @@ function DocumentRow({
       {/* Document information */}
       <div className="min-w-0 w-full flex-1 sm:w-auto">
         <h2 className="truncate font-medium text-foreground transition-colors group-hover:text-primary">
-          {doc.title[lang]}
+          {getLocalizedText(doc.title, lang)}
         </h2>
 
         <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -533,7 +532,7 @@ function DocumentRow({
               className="size-3 shrink-0"
               aria-hidden
             />
-            {doc.fileSize}
+            {doc.fileSizeLabel}
           </span>
 
           <span className="inline-flex shrink-0 items-center gap-1">

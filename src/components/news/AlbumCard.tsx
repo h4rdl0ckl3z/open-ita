@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ImageViewer } from "./ImageViewer";
 
 import { formatDate } from "@/lib/format";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { newsItemUrl } from "@/lib/nav-url";
 import type { NewsItem } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
@@ -56,7 +57,7 @@ export function AlbumCard({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={coverImage}
-          alt={album.title[lang]}
+          alt={getLocalizedText(album.title, lang)}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
@@ -74,7 +75,7 @@ export function AlbumCard({
 
       <div className="flex flex-1 flex-col gap-2.5 p-5">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-          <Badge variant="secondary">{album.category[lang]}</Badge>
+          <Badge variant="secondary">{getLocalizedText(album.category, lang)}</Badge>
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <CalendarDays className="size-3.5" aria-hidden />
             {formatDate(album.publishDate, lang)}
@@ -85,11 +86,11 @@ export function AlbumCard({
             href={newsItemUrl(lang, album.id)}
             className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            {album.title[lang]}
+            {getLocalizedText(album.title, lang)}
           </Link>
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground line-clamp-2">
-          {album.excerpt[lang]}
+          {getLocalizedText(album.excerpt, lang)}
         </p>
         <Link
           href={newsItemUrl(lang, album.id)}
@@ -107,8 +108,8 @@ export function AlbumCard({
       {viewerOpen && (
         <ImageViewer
           images={albumImages}
-          alt={album.title[lang]}
-          title={album.title[lang]}
+          alt={getLocalizedText(album.title, lang)}
+          title={getLocalizedText(album.title, lang)}
           onClose={closeViewer}
           closeLabel={dict.newsDetail.galleryClose}
           prevLabel={dict.newsDetail.galleryPrev}

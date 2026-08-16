@@ -8,6 +8,7 @@ import { FilterChips } from "@/components/FilterChips";
 import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { getGalleryAlbums } from "@/lib/data-service";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { navUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 
@@ -57,7 +58,7 @@ export default async function GalleryPage({
     rawDay && /^(?:[1-9]|[12]\d|3[01])$/.test(rawDay) ? rawDay : undefined;
 
   const categories = [
-    ...new Set(albums.map((album) => album.category[lang])),
+    ...new Set(albums.map((album) => getLocalizedText(album.category, lang))),
   ].sort();
   const active =
     rawCategory && categories.includes(rawCategory) ? rawCategory : "all";
@@ -70,7 +71,9 @@ export default async function GalleryPage({
       if (day && d !== Number(day)) return false;
       return true;
     })
-    .filter((album) => active === "all" || album.category[lang] === active);
+    .filter(
+      (album) => active === "all" || getLocalizedText(album.category, lang) === active,
+    );
 
   // Plain-link chips (shareable states) — each category link preserves an
   // active ?category=, like the news/e-GP list chips (the DateFilter below
@@ -86,7 +89,9 @@ export default async function GalleryPage({
     ...categories.map((category) => ({
       label: category,
       href: `${base}?category=${encodeURIComponent(category)}`,
-      count: albums.filter((album) => album.category[lang] === category).length,
+      count: albums.filter(
+        (album) => getLocalizedText(album.category, lang) === category,
+      ).length,
       active: active === category,
     })),
   ];

@@ -13,6 +13,7 @@ import {
   mockDocuments,
   mockEServices,
   mockIndicators,
+  mockDynamicPages,
   mockNews,
   mockProcurementNotices,
   mockStats,
@@ -25,10 +26,8 @@ import type {
   CorporateContent,
   EService,
   EServiceCategory,
-  ItaCategory,
-  ItaDocument,
-  ItaIndicator,
   JobOpening,
+  LocalizedText,
   NewsItem,
   OrgStats,
   ProcurementNotice,
@@ -37,6 +36,20 @@ import type {
   ThemePreset,
   WebConfig,
 } from "@/types/open-ita";
+import type { ItaDocumentRow, ItaYearRow } from "@/db/schema/ita";
+import type {
+  ItaCategory,
+  ItaDocument,
+  ItaGroup,
+  ItaIndicator,
+  ItaStatus,
+} from "@/types/ita";
+import type { SysAuditLogRow } from "@/db/schema/approval";
+import type { EServiceRow } from "@/db/schema/content";
+import type { PagesRow } from "@/db/schema/pages";
+import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
+import type { DynamicBlock } from "@/db/schema/navigation";
+import type { AnyPgTable } from "drizzle-orm/pg-core";
 
 const IS_DEMO_MODE = SITE_CONFIG.isDemoMode;
 
@@ -275,6 +288,25 @@ export async function getArchiveReports(): Promise<ArchiveReport[]> {
   return [];
 }
 
+/** One point of the admin ITA score-trend chart. */
+export interface ItaScoreTrendPoint {
+  year: number;
+  score: number;
+}
+
+/**
+ * Yearly ITA assessment scores for the admin dashboard trend chart — oldest
+ * year first (ascending), so the chart reads left-to-right over time. Uses
+ * `archive_reports` (per-fiscal-year published assessment results); DB-first
+ * with the mock dataset as demo fallback.
+ */
+export async function getItaScoreTrend(): Promise<ItaScoreTrendPoint[]> {
+  const reports = await getArchiveReports();
+  return reports
+    .map((report) => ({ year: report.fiscalYear, score: report.score }))
+    .sort((a, b) => a.year - b.year);
+}
+
 export async function getEServices(): Promise<EService[]> {
   if (process.env.DATABASE_URL) {
     const rows = await queryEServices();
@@ -361,9 +393,35 @@ async function queryWebConfigRow(): Promise<WebConfig | undefined> {
    dataset is the fallback (empty DB → mock in demo mode / empty otherwise).
    ========================================================================== */
 
+/** O-code → group band (NACC O1–O41), derived — not stored. */
+function itaGroupFromCode(code: string): ItaGroup {
+  const n = parseInt(code.replace(/\D/g, ""), 10);
+  if (Number.isNaN(n)) return "basic";
+  if (n >= 1 && n <= 9) return "basic";
+  if (n >= 10 && n <= 17) return "procurement";
+  if (n >= 18 && n <= 26) return "hr";
+  return "integrity";
+}
+
+/** O-code → document category (policy/procurement/hr/budget), derived. */
+function itaCategoryFromCode(code: string): ItaCategory {
+  const n = parseInt(code.replace(/\D/g, ""), 10);
+  if (Number.isNaN(n)) return "policy";
+  if (n >= 10 && n <= 17) return "procurement";
+  if (n >= 18 && n <= 26) return "hr";
+  return "policy";
+}
+
+/** Human-readable file size label (e.g. "1.2 MB") from a byte count. */
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
+}
+
 async function queryDocuments(): Promise<ItaDocument[]> {
-  const [{ itaDocuments }, { getDb }, { asc }] = await Promise.all([
-    import("@/db/schema/content"),
+  const [{ itaDocuments, itaYear }, { getDb }, { asc, eq }] = await Promise.all([
+    import("@/db/schema/ita"),
     import("@/db"),
     import("drizzle-orm"),
   ]);
@@ -371,38 +429,67 @@ async function queryDocuments(): Promise<ItaDocument[]> {
   const rows = await db
     .select()
     .from(itaDocuments)
-    .orderBy(asc(itaDocuments.itaCode));
+    .innerJoin(itaYear, eq(itaDocuments.itaYearId, itaYear.id))
+    .orderBy(asc(itaYear.itaCode), asc(itaDocuments.sortOrder));
   return rows.map((row) => ({
-    id: row.id,
-    itaCode: row.itaCode,
-    title: row.title,
-    category: row.category,
-    fileUrl: row.fileUrl,
-    fileSize: row.fileSize,
-    publishDate: row.publishDate,
-    downloadCount: row.downloadCount,
+    // The full `ita_documents` row (id, title, documentUrl, fileSize, …)
+    // plus the owning year's code/year and the derived display fields.
+    ...row.ita_documents,
+    itaCode: row.ita_year.itaCode,
+    year: row.ita_year.year,
+    category: itaCategoryFromCode(row.ita_year.itaCode),
+    fileSizeLabel: row.ita_documents.fileSize
+      ? formatFileSize(row.ita_documents.fileSize)
+      : "",
+    publishDate: `${row.ita_year.year}-06-30`,
+    downloadCount: 0,
   }));
 }
 
-async function queryIndicators(): Promise<ItaIndicator[]> {
-  const [{ itaIndicators }, { getDb }, { asc }] = await Promise.all([
-    import("@/db/schema/content"),
+async function queryIndicators(year?: number): Promise<ItaIndicator[]> {
+  const [{ ita, itaYear }, { getDb }, { asc, desc, eq }] = await Promise.all([
+    import("@/db/schema/ita"),
     import("@/db"),
     import("drizzle-orm"),
   ]);
   const db = getDb();
-  const rows = await db
-    .select()
-    .from(itaIndicators)
-    .orderBy(asc(itaIndicators.code));
-  return rows.map((row) => ({
-    code: row.code,
-    title: row.title,
-    group: row.group,
-    status: row.status,
-    score: row.score,
-    redirectUrl: row.redirectUrl ?? undefined,
-  }));
+  const topics = await db.select().from(ita).orderBy(asc(ita.itaCode));
+  // One row per (topic, year). Without `year` the stored progress columns
+  // (group / status / score) come from the latest disclosure year; with
+  // `?year=` they come from that exact fiscal year (topics without a record
+  // for it fall back to the derived defaults).
+  const base = db
+    .select({
+      itaCode: itaYear.itaCode,
+      year: itaYear.year,
+      group: itaYear.group,
+      status: itaYear.status,
+      score: itaYear.score,
+    })
+    .from(itaYear);
+  const years = await (year !== undefined
+    ? base.where(eq(itaYear.year, year)).orderBy(desc(itaYear.year))
+    : base.orderBy(desc(itaYear.year)));
+  const latestByCode = new Map<string, (typeof years)[number]>();
+  for (const y of years) {
+    if (year === undefined) {
+      if (!latestByCode.has(y.itaCode)) latestByCode.set(y.itaCode, y);
+    } else {
+      // Same-year rows — last one wins (all equal, so any is fine).
+      latestByCode.set(y.itaCode, y);
+    }
+  }
+  return topics.map((topic) => {
+    const latest = latestByCode.get(topic.itaCode);
+    // The full `ita` row (itaCode, title) + dashboard fields: stored values
+    // win, derived values fill in anything not persisted.
+    return {
+      ...topic,
+      group: latest?.group ?? itaGroupFromCode(topic.itaCode),
+      status: latest?.status ?? (latest ? "published" : "pending"),
+      score: latest?.score ?? (latest ? 100 : 0),
+    };
+  });
 }
 
 async function queryNews(): Promise<NewsItem[]> {
@@ -608,7 +695,14 @@ async function queryArchiveReports(): Promise<ArchiveReport[]> {
   }));
 }
 
-async function queryEServices(): Promise<EService[]> {
+/**
+ * All e-services for the admin editor — **including inactive rows** (the
+ * public `getEServices()` filters `is_active = true` per e-services.md §2).
+ * DB-only: the admin manages the real table, so there is no mock fallback.
+ */
+export async function getEServicesForAdmin(): Promise<EService[]> {
+  if (!process.env.DATABASE_URL) return [];
+
   const [{ eServices }, { getDb }, { asc }] = await Promise.all([
     import("@/db/schema/content"),
     import("@/db"),
@@ -618,10 +712,101 @@ async function queryEServices(): Promise<EService[]> {
   const rows = await db
     .select()
     .from(eServices)
-    .orderBy(asc(eServices.id));
-  return rows.map((row) => ({
+    .orderBy(asc(eServices.sortOrder), asc(eServices.id));
+  return rows.map(mapEServiceRow);
+}
+
+/**
+ * E-service usage statistics (ITA/OIT §3.4) — per-service monthly counters
+ * recorded by `POST /api/eservices/[slug]/track` and stored in
+ * `e_service_stats`, **separate from website visit statistics** (the ITA
+ * caution explicitly forbids substituting web-visit stats). Returns every
+ * service (inactive rows included, so history stays visible) plus the raw
+ * monthly rows and the distinct years present (current year always first).
+ */
+export type EServiceUsageStatRow = {
+  serviceId: string;
+  year: number;
+  month: number;
+  clickCount: number;
+  manualCount: number;
+};
+
+export type EServiceUsageStats = {
+  services: EService[];
+  rows: EServiceUsageStatRow[];
+  years: number[];
+};
+
+export async function getEServiceUsageStats(): Promise<EServiceUsageStats> {
+  if (!process.env.DATABASE_URL) return { services: [], rows: [], years: [] };
+
+  const [{ eServices, eServiceStats }, { getDb }, { asc, desc }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const [services, rows] = await Promise.all([
+    db
+      .select()
+      .from(eServices)
+      .orderBy(asc(eServices.sortOrder), asc(eServices.id)),
+    db
+      .select()
+      .from(eServiceStats)
+      .orderBy(desc(eServiceStats.year), asc(eServiceStats.month)),
+  ]);
+
+  const currentYear = new Date().getFullYear();
+  const years = [
+    ...new Set([currentYear, ...rows.map((row) => row.year)]),
+  ].sort((a, b) => b - a);
+
+  return {
+    services: services.map(mapEServiceRow),
+    rows: rows.map((row) => ({
+      serviceId: row.serviceId,
+      year: row.year,
+      month: row.month,
+      clickCount: row.clickCount,
+      manualCount: row.manualCount,
+    })),
+    years,
+  };
+}
+
+/** One e-service by slug for the admin editor (inactive rows included). */
+export async function getEServiceBySlugForAdmin(
+  slug: string,
+): Promise<EService | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ eServices }, { getDb }, { eq }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const [row] = await db
+    .select()
+    .from(eServices)
+    .where(eq(eServices.slug, slug))
+    .limit(1);
+  return row ? mapEServiceRow(row) : undefined;
+}
+
+/** Map an `e_services` row onto the public `EService` domain shape. */
+function mapEServiceRow(row: EServiceRow): EService {
+  return {
     id: row.id,
     slug: row.slug,
+    code: row.code ?? undefined,
+    icon: row.icon ?? undefined,
+    serviceUrl: row.serviceUrl,
+    manualUrl: row.manualUrl ?? undefined,
+    isActive: row.isActive,
+    sortOrder: row.sortOrder,
     title: row.title,
     shortDesc: row.shortDesc,
     description: row.description,
@@ -634,7 +819,25 @@ async function queryEServices(): Promise<EService[]> {
     steps: row.steps,
     documents: row.documents,
     thaId: row.thaId,
-  }));
+  };
+}
+
+async function queryEServices(): Promise<EService[]> {
+  const [{ eServices }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(eServices)
+    .orderBy(asc(eServices.sortOrder), asc(eServices.id));
+  return rows
+    // `is_active` hides a service from the public listing without deleting
+    // the row (e-services.md §2).
+    .filter((row) => row.isActive)
+    .map(mapEServiceRow);
 }
 
 async function queryCorporateContent(): Promise<CorporateContent | undefined> {
@@ -758,6 +961,68 @@ export async function getOrgTheme(): Promise<ThemeConfig | undefined> {
 }
 
 /**
+ * The active `theme_settings` row's config (refactorCode/theme-settings.md) —
+ * the DB-switchable theme layer. Reads the row with `is_active = true`;
+ * `undefined` means no theme is activated there and the `web_config` theme
+ * (or demo override) applies. The root layout renders this config's CSS
+ * variables via `themeSettingsToCss` (see `src/lib/theme-engine.ts`), so
+ * switching `is_active` in the DB re-themes the whole site.
+ */
+export async function getActiveThemeSettings(): Promise<
+  ThemeSettingsConfig | undefined
+> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ themeSettings }, { getDb }, { desc, eq }] = await Promise.all([
+    import("@/db/schema/theme-settings"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(themeSettings)
+    .where(eq(themeSettings.isActive, true))
+    .orderBy(desc(themeSettings.id))
+    .limit(1);
+  return rows[0]?.config;
+}
+
+/** A `theme_settings` row with its config parsed for admin UI use. */
+export type ThemeSettingsListItem = {
+  id: number;
+  themeKey: string;
+  isActive: boolean;
+  config: ThemeSettingsConfig;
+};
+
+/**
+ * All `theme_settings` rows (theme key, active flag and full config) for the
+ * admin theme table — used to run the WCAG contrast check across every theme
+ * without opening each one individually.
+ */
+export async function getThemeSettingsList(): Promise<ThemeSettingsListItem[]> {
+  if (!process.env.DATABASE_URL) return [];
+
+  const [{ themeSettings }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/theme-settings"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select({
+      id: themeSettings.id,
+      themeKey: themeSettings.themeKey,
+      isActive: themeSettings.isActive,
+      config: themeSettings.config,
+    })
+    .from(themeSettings)
+    .orderBy(asc(themeSettings.id));
+  return rows;
+}
+
+/**
  * Publish a Theme Engine configuration — the editor's write path (admin).
  *
  * Bumps the version and persists the theme: with `DATABASE_URL` the org's
@@ -823,4 +1088,778 @@ export async function getCorporateContent(): Promise<CorporateContent> {
   }
   if (IS_DEMO_MODE) return mockCorporateContent;
   return { features: [], testimonials: [], pricing: [] };
+}
+
+/* ==========================================================================
+   ITA year / document admin (refactorCode/schema.md §3 — ita_year,
+   ita_documents)
+   ========================================================================== */
+
+/**
+ * One disclosure year record + its attachments — the admin editor's load
+ * shape (the drizzle `ita_year` row plus its `ita_documents` rows).
+ */
+export type ItaYearAdminRecord = ItaYearRow & {
+  documents: ItaDocumentRow[];
+};
+
+/** One indicator's disclosure years for the admin list — grouped by code. */
+export interface ItaYearAdminGroup {
+  itaCode: string;
+  topicTitle: LocalizedText;
+  years: Array<{
+    id: number;
+    year: number;
+    title: LocalizedText;
+    documentCount: number;
+    updatedAt: Date;
+  }>;
+}
+
+/**
+ * All ITA topics with their disclosure-year records (admin `/admin/ita-years`
+ * list). Grouped by indicator code; years newest-first. DB-only — the admin
+ * editor manages the real tables, so there is no demo fallback.
+ */
+export async function getItaYearsForAdmin(): Promise<ItaYearAdminGroup[]> {
+  if (!process.env.DATABASE_URL) return [];
+
+  const [{ ita, itaYear, itaDocuments }, { getDb }, { asc, desc, sql }] =
+    await Promise.all([
+      import("@/db/schema/ita"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+  const [topics, years, docCounts] = await Promise.all([
+    db.select().from(ita).orderBy(asc(ita.itaCode)),
+    db.select().from(itaYear).orderBy(desc(itaYear.year)),
+    db
+      .select({
+        itaYearId: itaDocuments.itaYearId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(itaDocuments)
+      .groupBy(itaDocuments.itaYearId),
+  ]);
+  const countByYearId = new Map(
+    docCounts.map((row) => [row.itaYearId, row.count]),
+  );
+  return topics.map((topic) => ({
+    itaCode: topic.itaCode,
+    topicTitle: topic.title,
+    years: years
+      .filter((yearRow) => yearRow.itaCode === topic.itaCode)
+      .map((yearRow) => ({
+        id: yearRow.id,
+        year: yearRow.year,
+        title: yearRow.title,
+        documentCount: countByYearId.get(yearRow.id) ?? 0,
+        updatedAt: yearRow.updatedAt,
+      })),
+  }));
+}
+
+/**
+ * One disclosure year record + its attachment rows (admin editor load).
+ * Returns `undefined` when the (code, year) pair has no row.
+ */
+export async function getItaYearAdminRecord(
+  itaCode: string,
+  year: number,
+): Promise<ItaYearAdminRecord | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ itaYear, itaDocuments }, { getDb }, { and, asc, eq }] =
+    await Promise.all([
+      import("@/db/schema/ita"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+  const [yearRow] = await db
+    .select()
+    .from(itaYear)
+    .where(and(eq(itaYear.itaCode, itaCode), eq(itaYear.year, year)))
+    .limit(1);
+  if (!yearRow) return undefined;
+  const documents = await db
+    .select()
+    .from(itaDocuments)
+    .where(eq(itaDocuments.itaYearId, yearRow.id))
+    .orderBy(asc(itaDocuments.sortOrder), asc(itaDocuments.id));
+  return { ...yearRow, documents };
+}
+
+/** One indicator's score cell for one fiscal year (admin score history). */
+export interface ItaScoreHistoryCell {
+  score: number | null;
+  status: ItaStatus | null;
+}
+
+/** One indicator row of the admin score history — cells keyed by year. */
+export interface ItaScoreHistoryRow {
+  itaCode: string;
+  title: LocalizedText;
+  /** Stored group when present, otherwise derived from the O-code. */
+  group: ItaGroup;
+  years: Record<number, ItaScoreHistoryCell>;
+}
+
+/** Admin `/admin/ita-score-history` — indicators × fiscal years, from `ita_year`. */
+export interface ItaScoreHistory {
+  rows: ItaScoreHistoryRow[];
+  /** Distinct fiscal years present in `ita_year`, newest first. */
+  years: number[];
+}
+
+/**
+ * Per-indicator, per-year disclosure scores for the admin score-history page
+ * (`/admin/ita-score-history`). Reads `ita` (all O1–O41 topics) + `ita_year`
+ * (one disclosure record per code per year) and pivots them into a
+ * indicators × years matrix. DB-only — the admin panel manages the real
+ * tables, so there is no demo fallback.
+ */
+export async function getItaScoreHistory(): Promise<ItaScoreHistory> {
+  if (!process.env.DATABASE_URL) return { rows: [], years: [] };
+
+  const [{ ita, itaYear }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/ita"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const [topics, yearRows] = await Promise.all([
+    db.select().from(ita).orderBy(asc(ita.itaCode)),
+    db.select().from(itaYear),
+  ]);
+
+  const years = [...new Set(yearRows.map((row) => row.year))].sort(
+    (a, b) => b - a,
+  );
+  const rows: ItaScoreHistoryRow[] = topics.map((topic) => {
+    const cells: Record<number, ItaScoreHistoryCell> = {};
+    let storedGroup: ItaGroup | undefined;
+    for (const year of years) {
+      cells[year] = { score: null, status: null };
+    }
+    for (const yearRow of yearRows) {
+      if (yearRow.itaCode !== topic.itaCode) continue;
+      cells[yearRow.year] = {
+        score: yearRow.score ?? null,
+        status: yearRow.status ?? null,
+      };
+      if (!storedGroup && yearRow.group) storedGroup = yearRow.group;
+    }
+    return {
+      itaCode: topic.itaCode,
+      title: topic.title,
+      group: storedGroup ?? itaGroupFromCode(topic.itaCode),
+      years: cells,
+    };
+  });
+  return { rows, years };
+}
+
+/* ==========================================================================
+   Admin audit logs (sys_audit_logs — DB-only)
+   ========================================================================== */
+
+/** Filters for the admin audit-log page (URL search params). */
+export interface AuditLogFilters {
+  /** Exact `module` match (e.g. E_APPROVAL / ITA / DYNAMIC_PAGE). */
+  module?: string;
+  /** Exact `action` match (e.g. CREATE / UPDATE / APPROVE). */
+  action?: string;
+  /** Free-text search over actor user id + target entity id. */
+  query?: string;
+  /** Inclusive start date `YYYY-MM-DD`. */
+  from?: string;
+  /** Inclusive end date `YYYY-MM-DD`. */
+  to?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+/** One page of `sys_audit_logs` + the filter options for the admin page. */
+export interface AuditLogPage {
+  rows: SysAuditLogRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  /** Distinct modules present in the table (for the filter dropdown). */
+  modules: string[];
+  /** Distinct actions present in the table (for the filter dropdown). */
+  actions: string[];
+}
+
+/**
+ * Paginated, filterable `sys_audit_logs` for `/admin/audit-logs`. DB-only —
+ * the admin panel reads the real compliance trail (no demo fallback).
+ * Filters map 1:1 to the page's URL search params; rows are newest-first.
+ */
+export async function getAuditLogs(
+  filters: AuditLogFilters = {},
+): Promise<AuditLogPage> {
+  const empty: AuditLogPage = {
+    rows: [],
+    total: 0,
+    page: 1,
+    pageSize: 25,
+    totalPages: 0,
+    modules: [],
+    actions: [],
+  };
+  if (!process.env.DATABASE_URL) return empty;
+
+  const [{ sysAuditLogs }, { getDb }, { and, count, desc, eq, gte, lte, sql }] =
+    await Promise.all([
+      import("@/db/schema/approval"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+  const page = Math.max(1, filters.page ?? 1);
+  const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 25));
+
+  const conditions = [];
+  if (filters.module) {
+    conditions.push(eq(sysAuditLogs.module, filters.module));
+  }
+  if (filters.action) {
+    conditions.push(eq(sysAuditLogs.action, filters.action));
+  }
+  if (filters.query) {
+    const pattern = `%${filters.query}%`;
+    conditions.push(
+      sql`(${sysAuditLogs.actorUserId} ilike ${pattern} or ${sysAuditLogs.entityId} ilike ${pattern})`,
+    );
+  }
+  if (filters.from) {
+    conditions.push(
+      gte(sysAuditLogs.createdAt, new Date(`${filters.from}T00:00:00`)),
+    );
+  }
+  if (filters.to) {
+    conditions.push(
+      lte(sysAuditLogs.createdAt, new Date(`${filters.to}T23:59:59.999`)),
+    );
+  }
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+  const [totalRow, rows, distinct] = await Promise.all([
+    db.select({ total: count() }).from(sysAuditLogs).where(where),
+    db
+      .select()
+      .from(sysAuditLogs)
+      .where(where)
+      .orderBy(desc(sysAuditLogs.createdAt), desc(sysAuditLogs.id))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+    db
+      .selectDistinct({
+        module: sysAuditLogs.module,
+        action: sysAuditLogs.action,
+      })
+      .from(sysAuditLogs),
+  ]);
+  const total = totalRow[0]?.total ?? 0;
+  return {
+    rows,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    modules: [...new Set(distinct.map((d) => d.module))].sort(),
+    actions: [...new Set(distinct.map((d) => d.action))].sort(),
+  };
+}
+
+/**
+ * Every `sys_audit_logs` row matching the filters, newest first — the
+ * unpaginated view used by the CSV export and the printable PDF report
+ * (`/admin/audit-logs/export`). Capped at 50,000 rows so a huge trail can't
+ * exhaust memory on export.
+ */
+export async function getAuditLogsExport(
+  filters: Omit<AuditLogFilters, "page" | "pageSize"> = {},
+): Promise<SysAuditLogRow[]> {
+  if (!process.env.DATABASE_URL) return [];
+
+  const [{ sysAuditLogs }, { getDb }, { and, desc, eq, gte, lte, sql }] =
+    await Promise.all([
+      import("@/db/schema/approval"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+
+  // Same filter mapping as `getAuditLogs` (module / action / free-text /
+  // inclusive from–to range).
+  const conditions = [];
+  if (filters.module) {
+    conditions.push(eq(sysAuditLogs.module, filters.module));
+  }
+  if (filters.action) {
+    conditions.push(eq(sysAuditLogs.action, filters.action));
+  }
+  if (filters.query) {
+    const pattern = `%${filters.query}%`;
+    conditions.push(
+      sql`(${sysAuditLogs.actorUserId} ilike ${pattern} or ${sysAuditLogs.entityId} ilike ${pattern})`,
+    );
+  }
+  if (filters.from) {
+    conditions.push(
+      gte(sysAuditLogs.createdAt, new Date(`${filters.from}T00:00:00`)),
+    );
+  }
+  if (filters.to) {
+    conditions.push(
+      lte(sysAuditLogs.createdAt, new Date(`${filters.to}T23:59:59.999`)),
+    );
+  }
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+  return db
+    .select()
+    .from(sysAuditLogs)
+    .where(where)
+    .orderBy(desc(sysAuditLogs.createdAt), desc(sysAuditLogs.id))
+    .limit(50000);
+}
+
+/* ==========================================================================
+   Admin dashboard (stats for /admin — DB-only)
+   ========================================================================== */
+
+/** Content counts for the admin dashboard. */
+export interface AdminDashboardStats {
+  pages: number;
+  eservices: number;
+  eservicesInactive: number;
+  itaTopics: number;
+  itaYears: number;
+  itaPublished: number;
+  itaPreparing: number;
+  itaPending: number;
+  itaAvgScore: number | null;
+  themeSettings: number;
+  themeSettingsActive: number;
+  approvalDocuments: number;
+  approvalPending: number;
+  /** Latest `sys_audit_logs` rows (module/action/actor/timestamp). */
+  recentAudits: Array<{
+    id: number;
+    module: string;
+    action: string;
+    actorUserId: string;
+    createdAt: Date;
+  }>;
+}
+
+/**
+ * Aggregate stats for the admin dashboard landing page. DB-only (the admin
+ * panel manages real tables — no demo fallback); returns zeroed values when
+ * `DATABASE_URL` is absent so the page still renders.
+ */
+export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
+  const empty: AdminDashboardStats = {
+    pages: 0,
+    eservices: 0,
+    eservicesInactive: 0,
+    itaTopics: 0,
+    itaYears: 0,
+    itaPublished: 0,
+    itaPreparing: 0,
+    itaPending: 0,
+    itaAvgScore: null,
+    themeSettings: 0,
+    themeSettingsActive: 0,
+    approvalDocuments: 0,
+    approvalPending: 0,
+    recentAudits: [],
+  };
+  if (!process.env.DATABASE_URL) return empty;
+
+  const [{ pages, eServices, ita, itaYear, themeSettings, approvalDocuments, sysAuditLogs }, { getDb }, { sql }] =
+    await Promise.all([
+      import("@/db/schema"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+
+  const count = (table: AnyPgTable) =>
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(table)
+      .then((r) => r[0]?.n ?? 0);
+
+  const [pagesCount, eservicesCount, itaTopicsCount, itaYearsCount, themeCount, approvalCount] =
+    await Promise.all([
+      count(pages),
+      count(eServices),
+      count(ita),
+      count(itaYear),
+      count(themeSettings),
+      count(approvalDocuments),
+    ]);
+
+  const [statusRows, avgRow, activeThemeRow, inactiveEservices, pendingApprovals, auditRows] =
+    await Promise.all([
+      db
+        .select({ status: itaYear.status, n: sql<number>`count(*)::int` })
+        .from(itaYear)
+        .groupBy(itaYear.status),
+      db
+        .select({ avg: sql<number | null>`avg(score)::numeric(6,1)` })
+        .from(itaYear)
+        .then((r) => r[0] ?? null),
+      db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(themeSettings)
+        .where(sql`${themeSettings.isActive} = true`)
+        .then((r) => r[0]?.n ?? 0),
+      db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(eServices)
+        .where(sql`${eServices.isActive} = false`)
+        .then((r) => r[0]?.n ?? 0),
+      db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(approvalDocuments)
+        .where(sql`${approvalDocuments.status} <> 'completed'`)
+        .then((r) => r[0]?.n ?? 0),
+      db
+        .select({
+          id: sysAuditLogs.id,
+          module: sysAuditLogs.module,
+          action: sysAuditLogs.action,
+          actorUserId: sysAuditLogs.actorUserId,
+          createdAt: sysAuditLogs.createdAt,
+        })
+        .from(sysAuditLogs)
+        .orderBy(sql`${sysAuditLogs.createdAt} desc`)
+        .limit(8),
+    ]);
+
+  const statusMap: Record<string, number> = {};
+  for (const row of statusRows) {
+    if (row.status) statusMap[row.status] = row.n;
+  }
+
+  return {
+    pages: pagesCount,
+    eservices: eservicesCount,
+    eservicesInactive: inactiveEservices,
+    itaTopics: itaTopicsCount,
+    itaYears: itaYearsCount,
+    itaPublished: statusMap["published"] ?? 0,
+    itaPreparing: statusMap["preparing"] ?? 0,
+    itaPending: statusMap["pending"] ?? 0,
+    itaAvgScore: avgRow?.avg ?? null,
+    themeSettings: themeCount,
+    themeSettingsActive: activeThemeRow,
+    approvalDocuments: approvalCount,
+    approvalPending: pendingApprovals,
+    recentAudits: auditRows,
+  };
+}
+
+/* ==========================================================================
+   ITA assessment API (GET /api/ita/[code] — ita_year + ita_documents)
+   ========================================================================== */
+
+/** One attachment row in the assessment payload (`ita_documents`). */
+export interface ItaAssessmentDocument {
+  id: number;
+  title: LocalizedText;
+  documentType: "upload" | "external_url";
+  documentUrl: string;
+  fileKey: string | null;
+  fileSize: number | null;
+  fileType: string | null;
+  sortOrder: number;
+}
+
+/** One disclosure year in the assessment payload (`ita_year` + docs). */
+export interface ItaAssessmentYear {
+  year: number;
+  title: LocalizedText;
+  documentType: "upload" | "external_url";
+  documentUrl: string;
+  fileKey: string | null;
+  group: ItaGroup | null;
+  status: ItaStatus | null;
+  score: number | null;
+  documents: ItaAssessmentDocument[];
+}
+
+/**
+ * The ITA / OIT assessment payload for one indicator code: the topic row
+ * plus every disclosure year with its attachment rows — what the ITA/OIT
+ * evaluators query via `GET /api/ita/[code]`. DB-first (rows win), mock
+ * fallback in demo mode.
+ */
+export interface ItaAssessment {
+  itaCode: string;
+  title: LocalizedText;
+  years: ItaAssessmentYear[];
+}
+
+/**
+ * Build the assessment payload for one indicator code (normalized to the
+ * canonical O-code). With `DATABASE_URL` the `ita` row is joined to its
+ * `ita_year` records and their `ita_documents` attachments; without one, the
+ * mock dataset supplies a single current-year disclosure per code. Returns
+ * `undefined` for an unknown code.
+ */
+export async function getItaAssessmentByCode(
+  code: string,
+  year?: number,
+): Promise<ItaAssessment | undefined> {
+  const normalized = code.trim().toUpperCase();
+
+  if (process.env.DATABASE_URL) {
+    const [{ ita, itaYear, itaDocuments }, { getDb }, { asc, desc, eq }] =
+      await Promise.all([
+        import("@/db/schema/ita"),
+        import("@/db"),
+        import("drizzle-orm"),
+      ]);
+    const db = getDb();
+    const [topic] = await db
+      .select()
+      .from(ita)
+      .where(eq(ita.itaCode, normalized))
+      .limit(1);
+    if (!topic) return undefined;
+
+    const years = await db
+      .select()
+      .from(itaYear)
+      .where(eq(itaYear.itaCode, normalized))
+      .orderBy(desc(itaYear.year));
+    const docs = await db
+      .select()
+      .from(itaDocuments)
+      .orderBy(asc(itaDocuments.sortOrder), asc(itaDocuments.id));
+    const docsByYearId = new Map<number, ItaDocumentRow[]>();
+    for (const doc of docs) {
+      const list = docsByYearId.get(doc.itaYearId) ?? [];
+      list.push(doc);
+      docsByYearId.set(doc.itaYearId, list);
+    }
+
+    return {
+      itaCode: topic.itaCode,
+      title: topic.title,
+      years: years
+        // `?year=` filter — only that fiscal year's disclosure record.
+        .filter((yearRow) => year === undefined || yearRow.year === year)
+        .map((yearRow) => ({
+          year: yearRow.year,
+          title: yearRow.title,
+          documentType: yearRow.documentType,
+          documentUrl: yearRow.documentUrl,
+          fileKey: yearRow.fileKey,
+          group: yearRow.group ?? null,
+          status: yearRow.status ?? null,
+          score: yearRow.score ?? null,
+          documents: (docsByYearId.get(yearRow.id) ?? []).map((doc) => ({
+            id: doc.id,
+            title: doc.title,
+            documentType: doc.documentType,
+            documentUrl: doc.documentUrl,
+            fileKey: doc.fileKey,
+            fileSize: doc.fileSize ?? null,
+            fileType: doc.fileType ?? null,
+            sortOrder: doc.sortOrder,
+          })),
+        })),
+    };
+  }
+
+  // Demo mode — one current-year disclosure per code from the mock dataset.
+  const indicator = mockIndicators.find(
+    (item) => item.itaCode === normalized,
+  );
+  if (!indicator) return undefined;
+  // Mock fallback has a single current-year disclosure; `?year=` only matches
+  // that year (any other value yields an empty `years` array).
+  if (year !== undefined && year !== CURRENT_FISCAL_YEAR) {
+    return { itaCode: indicator.itaCode, title: indicator.title, years: [] };
+  }
+  const doc = mockDocuments.find((item) => item.itaCode === normalized);
+  const yearRecord: ItaAssessmentYear = {
+    year: CURRENT_FISCAL_YEAR,
+    title: indicator.title,
+    documentType: "upload",
+    documentUrl: doc?.documentUrl ?? "",
+    fileKey: doc?.documentUrl ?? null,
+    group: indicator.group,
+    status: indicator.status,
+    score: indicator.score,
+    documents: doc
+      ? [
+          {
+            id: doc.id,
+            title: doc.title,
+            documentType: "upload",
+            documentUrl: doc.documentUrl,
+            fileKey: doc.documentUrl,
+            fileSize: doc.fileSize ?? null,
+            fileType: null,
+            sortOrder: 0,
+          },
+        ]
+      : [],
+  };
+  return {
+    itaCode: indicator.itaCode,
+    title: indicator.title,
+    years: [yearRecord],
+  };
+}
+
+/** Current fiscal year (BE) used by the demo assessment fallback. */
+const CURRENT_FISCAL_YEAR = 2569;
+
+/**
+ * All indicator codes with their latest-year progress — the `GET /api/ita`
+ * index. DB-first; mock fallback in demo mode.
+ */
+export async function getItaAssessmentIndex(
+  year?: number,
+): Promise<
+  Array<{
+    itaCode: string;
+    title: LocalizedText;
+    group: ItaGroup | null;
+    status: ItaStatus | null;
+    score: number | null;
+  }>
+> {
+  // `queryIndicators` orders lexically (O1, O10, O11, … O9); the assessment
+  // manifest is most useful in numeric O1–O41 order, so sort here.
+  const indicators =
+    process.env.DATABASE_URL
+      ? await queryIndicators(year)
+      : IS_DEMO_MODE
+        ? year === undefined || year === CURRENT_FISCAL_YEAR
+          ? mockIndicators
+          : []
+        : [];
+  const codeNumber = (code: string) =>
+    Number.parseInt(code.replace(/\D/g, ""), 10) || 0;
+  return [...indicators]
+    .sort((a, b) => codeNumber(a.itaCode) - codeNumber(b.itaCode))
+    .map((indicator) => ({
+      itaCode: indicator.itaCode,
+      title: indicator.title,
+      group: indicator.group,
+      status: indicator.status,
+      score: indicator.score,
+    }));
+}
+
+/* ==========================================================================
+   Tiptap pages (refactorCode/tiptap.md — `pages` table)
+   ========================================================================== */
+
+/** All Tiptap pages (`pages` table) for the admin page editor listing, by slug. */
+export async function getPages(): Promise<PagesRow[]> {
+  if (!process.env.DATABASE_URL) return [];
+
+  const [{ pages }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/pages"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  return db.select().from(pages).orderBy(asc(pages.slug));
+}
+
+/** One Tiptap page by slug (admin editor load). */
+export async function getPageBySlug(
+  slug: string,
+): Promise<PagesRow | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ pages }, { getDb }, { eq }] = await Promise.all([
+    import("@/db/schema/pages"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(pages)
+    .where(eq(pages.slug, slug))
+    .limit(1);
+  return rows[0];
+}
+
+/* ==========================================================================
+   Dynamic pages (refactorCode/schema.md §2 — dynamic_pages)
+   ========================================================================== */
+
+/** Public shape of a `dynamic_pages` row (Craft.js layout + block fallback). */
+export interface DynamicPageContent {
+  slug: string;
+  title: LocalizedText;
+  metaDescription?: LocalizedText;
+  /** Serialized Craft.js node tree — fed to `PageRenderer`. */
+  layoutNodes: Record<string, unknown>;
+  /** Ordered `DynamicBlock[]` fallback for the layout. */
+  contentBlocks: DynamicBlock[];
+  isPublished: boolean;
+}
+
+/**
+ * A single published dynamic page by slug (DB-first, mock fallback).
+ * Returns `undefined` when the slug has no published page — the caller
+ * decides the fallback (e.g. the ITA content-entry flow at `/[lang]/[slug]`).
+ */
+export async function getDynamicPageBySlug(
+  slug: string,
+): Promise<DynamicPageContent | undefined> {
+  if (process.env.DATABASE_URL) {
+    const page = await queryDynamicPageBySlug(slug);
+    if (page) return page;
+  }
+  if (IS_DEMO_MODE) {
+    const page = mockDynamicPages.find(
+      (entry) => entry.slug === slug && entry.isPublished,
+    );
+    if (page) return page;
+  }
+  return undefined;
+}
+
+async function queryDynamicPageBySlug(
+  slug: string,
+): Promise<DynamicPageContent | undefined> {
+  const [{ dynamicPages }, { getDb }, { eq }] = await Promise.all([
+    import("@/db/schema/navigation"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const [row] = await db
+    .select()
+    .from(dynamicPages)
+    .where(eq(dynamicPages.slug, slug))
+    .limit(1);
+  if (!row || !row.isPublished) return undefined;
+  return {
+    slug: row.slug,
+    title: row.title,
+    metaDescription: row.metaDescription ?? undefined,
+    layoutNodes: row.layoutNodes,
+    contentBlocks: row.contentBlocks,
+    isPublished: row.isPublished,
+  };
 }

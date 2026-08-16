@@ -21,6 +21,7 @@ import {
   getRecentDocuments,
 } from "@/lib/data-service";
 import { itaCodeSlug } from "@/lib/categories";
+import { getLocalizedText } from "@/lib/i18n-utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [dict, lang] = await Promise.all([getDictionary(), getLocale()]);
@@ -116,7 +117,7 @@ export default async function SitemapPage() {
                     <SitemapLink
                       key={doc.id}
                       href={itaDocUrl(lang, itaCodeSlug(doc.itaCode))}
-                      label={`${doc.itaCode} — ${doc.title[lang]}`}
+                      label={`${doc.itaCode} — ${getLocalizedText(doc.title, lang)}`}
                     />
                   ))}
                 </ul>
@@ -132,7 +133,7 @@ export default async function SitemapPage() {
                     <SitemapLink
                       key={item.id}
                       href={newsItemUrl(lang, item.id)}
-                      label={item.title[lang]}
+                      label={getLocalizedText(item.title, lang)}
                     />
                   ))}
                 </ul>
@@ -170,7 +171,7 @@ export default async function SitemapPage() {
                   <SitemapLink
                     key={notice.id}
                     href={egpNoticeUrl(lang, notice.id)}
-                    label={`${notice.refNo[lang]} — ${notice.title[lang]}`}
+                    label={`${getLocalizedText(notice.refNo, lang)} — ${getLocalizedText(notice.title, lang)}`}
                   />
                 ))}
               </ul>

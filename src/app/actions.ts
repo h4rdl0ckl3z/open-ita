@@ -8,8 +8,8 @@ import { getAdminSession } from "@/lib/auth-guard";
 import { SITE_CONFIG } from "@/lib/config";
 import { publishItaPost, publishSiteConfig, publishTheme } from "@/lib/data-service";
 import { validateTheme } from "@/lib/theme-engine";
+import type { ItaDocument } from "@/types/ita";
 import type {
-  ItaDocument,
   ItaPostContent,
   SiteConfig,
   ThemeConfig,

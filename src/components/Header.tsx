@@ -9,6 +9,7 @@ import { HeaderSheet } from "./HeaderSheet";
 import { SearchBox } from "./SearchBox";
 import { ThemeToggle } from "./ThemeToggle";
 import { SITE_CONFIG } from "@/lib/config";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { navUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -55,10 +56,10 @@ export function Header({
             <OrgLogo className="transition-transform duration-300 group-hover:scale-105" />
             <span className="flex min-w-0 flex-col leading-tight">
               <span className="truncate text-sm font-bold tracking-tight sm:text-base">
-                {SITE_CONFIG.orgShort[lang]}
+                {getLocalizedText(SITE_CONFIG.orgShort, lang)}
               </span>
               <span className="hidden truncate text-xs text-muted-foreground sm:block">
-                {SITE_CONFIG.orgName[lang]}
+                {getLocalizedText(SITE_CONFIG.orgName, lang)}
               </span>
             </span>
           </Link>

@@ -13,7 +13,7 @@ import {
 import { ITA_GROUP_ORDER } from "@/lib/nav-link";
 import { navUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
-import type { ItaGroup, ItaIndicator } from "@/types/open-ita";
+import type { ItaGroup, ItaIndicator } from "@/types/ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 

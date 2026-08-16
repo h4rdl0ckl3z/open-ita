@@ -7,6 +7,7 @@ import {
   getEServiceIcon,
   POPULAR_ESERVICE_SLUGS,
 } from "@/lib/eservices";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { eserviceUrl, navUrl } from "@/lib/nav-url";
 import type { EService, EServiceCategory } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
@@ -25,7 +26,7 @@ const TILE_GRADIENTS: Record<EServiceCategory, string> = {
  * visibility). Rendered as a bold icon-tile grid (launcher style) with a
  * gradient color block per service group; each tile links to its canonical
  * service page. Which services qualify as popular is defined in
- * `POPULAR_ESERVICE_SLUGS` (src/lib/eservices.ts).
+ * `POPULAR_ESERVICE_SLUGS` (src/lib/eservices.tsx).
  */
 export function EServicesPreview({
   dict,
@@ -66,7 +67,7 @@ export function EServicesPreview({
 
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {popular.map((service) => {
-            const Icon = getEServiceIcon(service.slug);
+            const Icon = getEServiceIcon(service.icon, service.slug);
             return (
               <Link
                 key={service.id}
@@ -87,10 +88,10 @@ export function EServicesPreview({
                   <Icon className="size-6" aria-hidden />
                 </span>
                 <h3 className="mt-4 font-heading text-base leading-snug font-semibold text-foreground transition-colors group-hover:text-primary">
-                  {service.title[lang]}
+                  {getLocalizedText(service.title, lang)}
                 </h3>
                 <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground line-clamp-2">
-                  {service.shortDesc[lang]}
+                  {getLocalizedText(service.shortDesc, lang)}
                 </p>
                 <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
                   {dict.eservices.details}

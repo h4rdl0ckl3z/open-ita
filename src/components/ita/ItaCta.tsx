@@ -2,6 +2,7 @@ import { Clock, Mail, MapPin, Phone } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SITE_CONFIG } from "@/lib/config";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -22,12 +23,12 @@ export function ItaCta({ dict, lang }: { dict: Dictionary; lang: Locale }) {
     {
       icon: MapPin,
       label: dict.cta.addressLabel,
-      value: SITE_CONFIG.contact.address[lang],
+      value: getLocalizedText(SITE_CONFIG.contact.address, lang),
     },
     {
       icon: Clock,
       label: dict.cta.hoursLabel,
-      value: SITE_CONFIG.contact.hours[lang],
+      value: getLocalizedText(SITE_CONFIG.contact.hours, lang),
     },
   ];
 

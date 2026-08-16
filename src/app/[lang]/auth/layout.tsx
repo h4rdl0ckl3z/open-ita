@@ -5,6 +5,7 @@ import { Providers } from "@/components/providers";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { SITE_CONFIG } from "@/lib/config";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { navUrl } from "@/lib/nav-url";
 
 /**
@@ -35,10 +36,10 @@ export default async function AuthLayout({
           <OrgLogo className="transition-transform duration-300 group-hover:scale-105" />
           <span className="flex flex-col leading-tight">
             <span className="text-base font-bold tracking-tight">
-              {SITE_CONFIG.orgShort[lang]}
+              {getLocalizedText(SITE_CONFIG.orgShort, lang)}
             </span>
             <span className="hidden text-xs text-muted-foreground sm:block">
-              {SITE_CONFIG.orgName[lang]}
+              {getLocalizedText(SITE_CONFIG.orgName, lang)}
             </span>
           </span>
         </Link>
@@ -48,6 +49,7 @@ export default async function AuthLayout({
       <main className="flex flex-1 flex-col items-center justify-center px-4 py-8 sm:px-6">
         <TooltipProvider>
           <Providers
+            lang={lang}
             basePaths={{
               auth: `/${lang}/auth`,
               settings: `/${lang}/settings`,

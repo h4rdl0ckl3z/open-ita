@@ -20,6 +20,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { RelatedDocRow } from "@/components/RelatedDocRow";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { categoryLabel, itaCodeSlug } from "@/lib/categories";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { itaDocUrl, navUrl, newsItemUrl } from "@/lib/nav-url";
 import {
   getDocumentByCode,
@@ -63,7 +64,7 @@ export async function generateMetadata({
   return buildMetadata({
     lang,
     path: `/ita/${itaCodeSlug(doc.itaCode)}`,
-    title: `${doc.itaCode} — ${doc.title[lang]}`,
+    title: `${doc.itaCode} — ${getLocalizedText(doc.title, lang)}`,
     description: dict.docDetail.about,
   });
 }
@@ -95,10 +96,10 @@ export default async function ItaDetailPage({
   // indicator" navigation; without it the strip keeps the sequence.
   const orderedIndicators = [...allIndicators].sort((a, b) => {
     const num = (code: string) => Number.parseInt(code.replace(/\D/g, ""), 10);
-    return num(a.code) - num(b.code);
+    return num(a.itaCode) - num(b.itaCode);
   });
   const currentIndex = orderedIndicators.findIndex(
-    (indicator) => indicator.code === doc.itaCode,
+    (indicator) => indicator.itaCode === doc.itaCode,
   );
   const prevIndicator =
     currentIndex > 0 ? orderedIndicators[currentIndex - 1] : null;
@@ -121,7 +122,7 @@ export default async function ItaDetailPage({
             { label: `ITA ${doc.itaCode}` },
           ]}
           eyebrow={dict.docDetail.eyebrow}
-          title={`${doc.itaCode} — ${doc.title[lang]}`}
+          title={`${doc.itaCode} — ${getLocalizedText(doc.title, lang)}`}
           subtitle={`${categoryLabel(dict, doc.category)} · ${formatDate(
             doc.publishDate,
             lang,
@@ -144,7 +145,7 @@ export default async function ItaDetailPage({
               <div className="mt-6 flex items-stretch justify-between gap-3">
                 {prevIndicator ? (
                   <Link
-                    href={itaDocUrl(lang, itaCodeSlug(prevIndicator.code))}
+                    href={itaDocUrl(lang, itaCodeSlug(prevIndicator.itaCode))}
                     className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-border bg-card p-3 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     <ArrowLeft
@@ -156,7 +157,7 @@ export default async function ItaDetailPage({
                         {dict.docDetail.prevIndicator}
                       </span>
                       <span className="block truncate text-sm font-medium text-foreground">
-                        {prevIndicator.code} · {prevIndicator.title[lang]}
+                        {prevIndicator.itaCode} · {getLocalizedText(prevIndicator.title, lang)}
                       </span>
                     </span>
                   </Link>
@@ -165,7 +166,7 @@ export default async function ItaDetailPage({
                 )}
                 {nextIndicator ? (
                   <Link
-                    href={itaDocUrl(lang, itaCodeSlug(nextIndicator.code))}
+                    href={itaDocUrl(lang, itaCodeSlug(nextIndicator.itaCode))}
                     className="group flex min-w-0 flex-1 items-center justify-end gap-2.5 rounded-xl border border-border bg-card p-3 text-right shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     <span className="min-w-0">
@@ -173,7 +174,7 @@ export default async function ItaDetailPage({
                         {dict.docDetail.nextIndicator}
                       </span>
                       <span className="block truncate text-sm font-medium text-foreground">
-                        {nextIndicator.code} · {nextIndicator.title[lang]}
+                        {nextIndicator.itaCode} · {getLocalizedText(nextIndicator.title, lang)}
                       </span>
                     </span>
                     <ArrowRight
@@ -197,7 +198,7 @@ export default async function ItaDetailPage({
                   ITA {doc.itaCode}
                 </Badge>
                 <h2 className="mt-4 font-heading text-2xl font-bold text-foreground sm:text-3xl">
-                  {doc.title[lang]}
+                  {getLocalizedText(doc.title, lang)}
                 </h2>
                 <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
                   {dict.docDetail.about}
@@ -231,7 +232,7 @@ export default async function ItaDetailPage({
                       {dict.docDetail.size}
                     </dt>
                     <dd className="mt-1 font-medium text-foreground">
-                      {doc.fileSize}
+                      {doc.fileSizeLabel}
                     </dd>
                   </div>
                   <div>
@@ -245,7 +246,7 @@ export default async function ItaDetailPage({
                   </div>
                 </dl>
                 <Button asChild className="mt-7 w-full">
-                  <a href={doc.fileUrl} download>
+                  <a href={doc.documentUrl} download>
                     <Download data-icon="inline-start" aria-hidden />
                     {dict.docDetail.download}
                   </a>
@@ -351,7 +352,7 @@ function ComponentCard({
             {component.code}
           </Badge>
           <h3 className="min-w-0 text-sm leading-snug font-semibold text-foreground">
-            {component.title[lang] || component.title.th}
+            {getLocalizedText(component.title, lang)}
           </h3>
         </div>
         <span
@@ -395,12 +396,12 @@ function ComponentCard({
         </div>
       )}
 
-      {component.notes?.[lang] && (
+      {getLocalizedText(component.notes, lang) && (
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           <span className="font-medium text-foreground">
             {dict.docDetail.components.notes}:{" "}
           </span>
-          {component.notes[lang]}
+          {getLocalizedText(component.notes, lang)}
         </p>
       )}
     </div>
@@ -415,10 +416,10 @@ function RelatedNewsRow({ item, lang }: { item: NewsItem; lang: Locale }) {
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <Badge variant="secondary" className="shrink-0">
-          {item.category[lang]}
+          {getLocalizedText(item.category, lang)}
         </Badge>
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground transition-colors group-hover:text-primary">
-          {item.title[lang]}
+          {getLocalizedText(item.title, lang)}
         </p>
         <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">
           {formatDate(item.publishDate, lang)}

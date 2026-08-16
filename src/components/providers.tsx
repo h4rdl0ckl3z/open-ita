@@ -11,7 +11,12 @@ import { getQueryClient } from "@/lib/query-client"
 import { AuthProvider } from "./auth/auth-provider"
 import { Toaster } from "./ui/sonner"
 import { adminPlugin } from "@/lib/auth/admin-plugin";
-import { usernamePlugin } from "@better-auth-ui/core/plugins";
+import {
+  lastLoginMethodPlugin,
+  usernamePlugin,
+} from "@better-auth-ui/core/plugins";
+import { getAuthLocalization } from "@/lib/auth-localization";
+import type { Locale } from "@/i18n/config";
 
 /**
  * Client provider tree for the auth pages (`/[lang]/auth/*`). Mounted by the
@@ -23,9 +28,11 @@ import { usernamePlugin } from "@better-auth-ui/core/plugins";
 export function Providers({
   children,
   basePaths,
+  lang,
 }: {
   children: ReactNode
   basePaths?: Partial<BasePaths>
+  lang?: Locale
 }) {
   const router = useRouter()
   const queryClient = getQueryClient()
@@ -34,13 +41,42 @@ export function Providers({
     <QueryClientProvider client={queryClient}>
       <AuthProvider
         authClient={authClient}
+        // Localize the vendored auth views (sign-in, sign-up, settings…) —
+        // Thai overrides are deep-merged over the English defaults.
+        localization={lang ? getAuthLocalization(lang) : undefined}
         // Demo dashboard — the real account landing (settings pages) is a
         // follow-up; `?redirectTo=` on the sign-in URL overrides this.
         redirectTo="/dashboard"
         navigate={({ to, replace }) =>
           replace ? router.replace(to) : router.push(to)
         }
-        plugins={[usernamePlugin(), deleteUserPlugin(), adminPlugin()]}
+        plugins={[
+          usernamePlugin(
+            lang === "th"
+              ? {
+                  localization: {
+                    username: "ชื่อผู้ใช้",
+                    usernamePlaceholder: "ชื่อผู้ใช้",
+                    usernameOrEmailPlaceholder: "ชื่อผู้ใช้หรืออีเมล",
+                    usernameAvailable: "ชื่อผู้ใช้ใช้งานได้",
+                    usernameTaken: "ชื่อผู้ใช้ถูกใช้แล้ว กรุณาใช้ชื่ออื่น",
+                    displayUsername: "ชื่อที่แสดง",
+                    displayUsernamePlaceholder: "ชื่อที่แสดง",
+                  },
+                }
+              : undefined,
+          ),
+          deleteUserPlugin(),
+          adminPlugin(),
+          // Powers the "last used" badge on the sign-in view — pairs with
+          // `lastLoginMethod()` (server) and `lastLoginMethodClient()` (client).
+          lastLoginMethodPlugin({
+            localization:
+              lang === "th"
+                ? { lastUsed: "ใช้ล่าสุด", lastUsedShort: "ล่าสุด" }
+                : { lastUsed: "Last used", lastUsedShort: "Last" },
+          }),
+        ]}
         Link={Link}
         basePaths={basePaths}
       >

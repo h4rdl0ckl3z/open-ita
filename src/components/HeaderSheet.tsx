@@ -21,6 +21,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { OrgLogo } from "./OrgLogo";
 import { ThemeToggle } from "./ThemeToggle";
 import { SITE_CONFIG } from "@/lib/config";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { cn } from "@/lib/utils";
 import { getNavLinks, isNavLinkActive } from "@/lib/nav-link";
 import type { Locale } from "@/i18n/config";
@@ -61,10 +62,10 @@ export function HeaderSheet({
             <OrgLogo className="size-9" />
             <div>
               <SheetTitle className="text-left">
-                {SITE_CONFIG.orgShort[lang]}
+                {getLocalizedText(SITE_CONFIG.orgShort, lang)}
               </SheetTitle>
               <p className="text-xs text-muted-foreground">
-                {SITE_CONFIG.orgName[lang]}
+                {getLocalizedText(SITE_CONFIG.orgName, lang)}
               </p>
             </div>
           </div>

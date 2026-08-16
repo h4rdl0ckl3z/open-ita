@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { getCorporateContent } from "@/lib/data-service";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -66,10 +67,10 @@ export async function FeaturesSection({
                   <Icon className="size-5" aria-hidden />
                 </span>
                 <h3 className="mt-4 font-heading text-lg font-semibold text-foreground">
-                  {feature.title[lang]}
+                  {getLocalizedText(feature.title, lang)}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {feature.desc[lang]}
+                  {getLocalizedText(feature.desc, lang)}
                 </p>
               </div>
             );

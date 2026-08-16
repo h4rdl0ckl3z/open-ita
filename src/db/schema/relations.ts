@@ -10,13 +10,17 @@
  */
 import { relations } from "drizzle-orm";
 
-import { accounts, sessions, users } from "./auth-schema";
-import { itaDocuments } from "./content";
 import {
-  auditLogs,
-  departments,
-  itaDocumentVersions,
-} from "./governance";
+  approvalAuditLogs,
+  approvalDocuments,
+  approvalSteps,
+  approvalTemplateSteps,
+  approvalTemplates,
+} from "./approval";
+import { accounts, sessions, users } from "./auth-schema";
+import { departments } from "./governance";
+import { sysNavigation } from "./navigation";
+import { ita, itaDocuments, itaYear } from "./ita";
 
 export const usersRelations = relations(users, ({ one, many }) => ({
   department: one(departments, {
@@ -25,10 +29,6 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   }),
   sessions: many(sessions),
   accounts: many(accounts),
-  createdDocuments: many(itaDocuments, { relationName: "docCreator" }),
-  approvedDocuments: many(itaDocuments, { relationName: "docApprover" }),
-  uploadedVersions: many(itaDocumentVersions),
-  auditLogs: many(auditLogs),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
@@ -47,57 +47,90 @@ export const accountsRelations = relations(accounts, ({ one }) => ({
 
 export const departmentsRelations = relations(departments, ({ many }) => ({
   users: many(users),
+}));
+
+/* ── refactorCode/schema.md §3 — ITA / OIT portal ────────────────────── */
+
+export const itaRelations = relations(ita, ({ many }) => ({
+  years: many(itaYear),
+}));
+
+export const itaYearRelations = relations(itaYear, ({ one, many }) => ({
+  ita: one(ita, {
+    fields: [itaYear.itaCode],
+    references: [ita.itaCode],
+  }),
   documents: many(itaDocuments),
-  auditLogs: many(auditLogs),
 }));
 
-export const itaDocumentsRelations = relations(
-  itaDocuments,
+export const itaDocumentsRelations = relations(itaDocuments, ({ one }) => ({
+  itaYear: one(itaYear, {
+    fields: [itaDocuments.itaYearId],
+    references: [itaYear.id],
+  }),
+}));
+
+/* ── refactorCode/schema.md §1 — navigation hierarchy ─────────────────── */
+
+export const sysNavigationRelations = relations(
+  sysNavigation,
   ({ one, many }) => ({
-    department: one(departments, {
-      fields: [itaDocuments.departmentId],
-      references: [departments.id],
+    parent: one(sysNavigation, {
+      fields: [sysNavigation.parentId],
+      references: [sysNavigation.id],
+      relationName: "nav_hierarchy",
     }),
-    createdBy: one(users, {
-      fields: [itaDocuments.createdById],
-      references: [users.id],
-      relationName: "docCreator",
+    children: many(sysNavigation, {
+      relationName: "nav_hierarchy",
     }),
-    approvedBy: one(users, {
-      fields: [itaDocuments.approvedById],
-      references: [users.id],
-      relationName: "docApprover",
-    }),
-    versions: many(itaDocumentVersions),
-    auditLogs: many(auditLogs),
   }),
 );
 
-export const itaDocumentVersionsRelations = relations(
-  itaDocumentVersions,
+/* ── refactorCode/schema.md §4–§5 — e-approval workflow ───────────────── */
+
+export const approvalTemplatesRelations = relations(
+  approvalTemplates,
+  ({ many }) => ({
+    steps: many(approvalTemplateSteps),
+    documents: many(approvalDocuments),
+  }),
+);
+
+export const approvalTemplateStepsRelations = relations(
+  approvalTemplateSteps,
   ({ one }) => ({
-    document: one(itaDocuments, {
-      fields: [itaDocumentVersions.documentId],
-      references: [itaDocuments.id],
-    }),
-    uploadedBy: one(users, {
-      fields: [itaDocumentVersions.uploadedById],
-      references: [users.id],
+    template: one(approvalTemplates, {
+      fields: [approvalTemplateSteps.templateId],
+      references: [approvalTemplates.id],
     }),
   }),
 );
 
-export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
-  user: one(users, {
-    fields: [auditLogs.userId],
-    references: [users.id],
+export const approvalDocumentsRelations = relations(
+  approvalDocuments,
+  ({ one, many }) => ({
+    template: one(approvalTemplates, {
+      fields: [approvalDocuments.templateId],
+      references: [approvalTemplates.id],
+    }),
+    steps: many(approvalSteps),
+    approvalAudits: many(approvalAuditLogs),
   }),
-  department: one(departments, {
-    fields: [auditLogs.departmentId],
-    references: [departments.id],
-  }),
-  document: one(itaDocuments, {
-    fields: [auditLogs.documentId],
-    references: [itaDocuments.id],
+);
+
+export const approvalStepsRelations = relations(approvalSteps, ({ one }) => ({
+  document: one(approvalDocuments, {
+    fields: [approvalSteps.documentId],
+    references: [approvalDocuments.id],
   }),
 }));
+
+export const approvalAuditLogsRelations = relations(
+  approvalAuditLogs,
+  ({ one }) => ({
+    document: one(approvalDocuments, {
+      fields: [approvalAuditLogs.documentId],
+      references: [approvalDocuments.id],
+    }),
+  }),
+);

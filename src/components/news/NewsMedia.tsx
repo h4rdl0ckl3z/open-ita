@@ -2,6 +2,7 @@ import { Images, Video } from "lucide-react";
 
 import { MediaGallery } from "./MediaGallery";
 
+import { getLocalizedText } from "@/lib/i18n-utils";
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 import type { NewsItem } from "@/types/open-ita";
@@ -42,7 +43,7 @@ export function NewsMedia({
               <div className="aspect-video overflow-hidden rounded-2xl border border-border bg-black shadow-sm">
                 <iframe
                   src={`https://www.youtube-nocookie.com/embed/${media.youtubeId}`}
-                  title={`${item.title[lang]} — ${d.video}`}
+                  title={`${getLocalizedText(item.title, lang)} — ${d.video}`}
                   loading="lazy"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
@@ -73,8 +74,8 @@ export function NewsMedia({
           <MediaGallery
             className="mt-3"
             images={images}
-            title={item.title[lang]}
-            alt={item.title[lang]}
+            title={getLocalizedText(item.title, lang)}
+            alt={getLocalizedText(item.title, lang)}
             openLabel={d.galleryOpen}
             closeLabel={d.galleryClose}
             prevLabel={d.galleryPrev}

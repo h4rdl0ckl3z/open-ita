@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { AnnouncementPopup } from "@/components/AnnouncementPopup";
 import { getDictionary, getLocale } from "@/i18n/request";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { navUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 import {
@@ -47,7 +48,10 @@ export default async function Page() {
 
   // Job announcements live in the news section under the localized
   // ประชาสัมพันธ์ (Public notice) category — the jobs panel links there.
-  const jobsCategory = news.find((item) => item.jobMeta)?.category[lang];
+  const jobsCategory = getLocalizedText(
+    news.find((item) => item.jobMeta)?.category,
+    lang,
+  );
   const jobsViewAllHref = jobsCategory
     ? `${navUrl("news", lang)}?category=${encodeURIComponent(jobsCategory)}`
     : undefined;

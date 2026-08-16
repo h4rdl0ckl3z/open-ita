@@ -31,6 +31,18 @@ const statement = {
     "publish",
     "archive",
   ],
+  // e-approval workflow (refactorCode/schema.md §4) — document lifecycle is
+  // submit → per-step approve/reject → approved/rejected/canceled. Step-level
+  // role binding additionally comes from `approval_template_steps`.
+  approval: [
+    "create",
+    "read",
+    "update",
+    "submit",
+    "approve",
+    "reject",
+    "cancel",
+  ],
   auditLog: ["read", "export"],
   // The Better Auth admin plugin's own statements — the roles below also
   // gate its endpoints (listUsers, setRole, banUser, …), so the same matrix
@@ -62,10 +74,14 @@ export const roles = {
   /** Read-only baseline — approved documents on the public site. */
   public: ac.newRole({ itaDocument: ["read"] }),
   /** Department officer — drafts and edits their own division's documents. */
-  officer: ac.newRole({ itaDocument: ["create", "read", "update"] }),
+  officer: ac.newRole({
+    itaDocument: ["create", "read", "update"],
+    approval: ["create", "read", "update", "submit"],
+  }),
   /** Division head — everything an officer can do, plus approve/publish. */
   director: ac.newRole({
     itaDocument: ["create", "read", "update", "approve", "publish"],
+    approval: ["create", "read", "update", "submit", "approve", "reject"],
     auditLog: ["read"],
   }),
   /** Whole-org ITA lead — can approve/publish/archive any division's work. */
@@ -77,6 +93,15 @@ export const roles = {
       "approve",
       "publish",
       "archive",
+    ],
+    approval: [
+      "create",
+      "read",
+      "update",
+      "submit",
+      "approve",
+      "reject",
+      "cancel",
     ],
     auditLog: ["read", "export"],
   }),
@@ -90,6 +115,15 @@ export const roles = {
       "approve",
       "publish",
       "archive",
+    ],
+    approval: [
+      "create",
+      "read",
+      "update",
+      "submit",
+      "approve",
+      "reject",
+      "cancel",
     ],
     auditLog: ["read", "export"],
     user: [

@@ -10,11 +10,14 @@ import { getDictionary } from "@/i18n/request";
 import { isLocale } from "@/i18n/config";
 import { a11yInitScript } from "@/lib/accessibility";
 import { SITE_CONFIG } from "@/lib/config";
-import { getOrgTheme } from "@/lib/data-service";
+import {
+  getActiveThemeSettings,
+  getOrgTheme,
+} from "@/lib/data-service";
 import { fontVariableClasses, geistMono } from "@/lib/fonts";
 import { orgJsonLd } from "@/lib/seo";
 import { themeInitScript } from "@/lib/theme";
-import { tokensToCss } from "@/lib/theme-engine";
+import { themeSettingsToCss, tokensToCss } from "@/lib/theme-engine";
 
 export async function generateStaticParams() {
   return [{ lang: "th" }, { lang: "en" }];
@@ -75,12 +78,17 @@ export default async function RootLayout({
 }) {
   const currentLang = await lang();
   if (!isLocale(currentLang)) notFound();
-  // Theme Engine: fetch the active theme for token injection. All selectable
-  // font variables are applied on <html>: next/font emits every family's
-  // @font-face rule into the CSS bundle regardless, and files download only
-  // when a rendered element actually uses the family — so this costs no extra
-  // downloads and lets the theme editor preview any font live.
-  const theme = await getOrgTheme();
+  // Theme Engine: fetch the active theme for token injection. The
+  // `theme_settings` row with `is_active = true` (DB-switchable layer) takes
+  // precedence; without one the editor-published `web_config` theme applies.
+  // All selectable font variables are applied on <html>: next/font emits
+  // every family's @font-face rule into the CSS bundle regardless, and files
+  // download only when a rendered element actually uses the family — so this
+  // costs no extra downloads and lets the theme editor preview any font live.
+  const [themeSettingsConfig, theme] = await Promise.all([
+    getActiveThemeSettings(),
+    getOrgTheme(),
+  ]);
   const fontVars = fontVariableClasses([
     "noto-sans",
     "noto-serif",
@@ -106,10 +114,15 @@ export default async function RootLayout({
         {/* Runs pre-paint to hide the consent banner when a choice was stored. */}
         <InlineScript id="consent-init" html={consentInitScript} />
         {/* Theme Engine tokens — server-rendered pre-paint so there is no
-            flash of the default theme (see lib/theme-engine.ts). Rendered
-            only when a theme is configured (demo mode); in production the
-            globals.css defaults apply until a real theme query exists. */}
-        {theme ? (
+            flash of the default theme (see lib/theme-engine.ts). Prefers the
+            active `theme_settings` row (DB-switchable via `is_active`);
+            falls back to the editor-published `web_config` theme. With
+            neither, the globals.css defaults apply. */}
+        {themeSettingsConfig ? (
+          <style id="theme-tokens" data-theme-source="settings">
+            {themeSettingsToCss(themeSettingsConfig)}
+          </style>
+        ) : theme ? (
           <style id="theme-tokens" data-theme-version={theme.version}>
             {tokensToCss(theme)}
           </style>

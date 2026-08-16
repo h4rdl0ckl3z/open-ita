@@ -1,7 +1,7 @@
 import { CATEGORY_ORDER } from "@/lib/categories";
 import { navUrl } from "@/lib/nav-url";
 import { FilterChips } from "./FilterChips";
-import type { ItaCategory } from "@/types/open-ita";
+import type { ItaCategory } from "@/types/ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 

@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
 import { itaCodeSlug } from "@/lib/categories";
 import { getOrgStats, getRecentDocuments } from "@/lib/data-service";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { egpUrl, itaDocUrl, navUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -221,19 +222,19 @@ export async function OpenDataHub({
                       href={itaDocUrl(lang, itaCodeSlug(doc.itaCode))}
                       className="block truncate rounded text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
-                      {doc.title[lang]}
+                      {getLocalizedText(doc.title, lang)}
                     </Link>
                     <p className="mt-0.5 flex items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                       <span>
                         {dict.opendata.published}: {formatDate(doc.publishDate, lang)}
                       </span>
-                      <span>{doc.fileSize}</span>
+                      <span>{doc.fileSizeLabel}</span>
                     </p>
                   </div>
                   <a
-                    href={doc.fileUrl}
+                    href={doc.documentUrl}
                     download
-                    aria-label={`${dict.opendata.download}: ${doc.title[lang]}`}
+                    aria-label={`${dict.opendata.download}: ${getLocalizedText(doc.title, lang)}`}
                     className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     <Download className="size-4" aria-hidden />

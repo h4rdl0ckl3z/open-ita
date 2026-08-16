@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { navUrl, newsItemUrl } from "@/lib/nav-url";
 import type { NewsItem } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
@@ -51,7 +52,7 @@ export function ItaNews({
               className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10"
             >
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-muted/40 px-5 py-3.5">
-                <Badge variant="secondary">{item.category[lang]}</Badge>
+                <Badge variant="secondary">{getLocalizedText(item.category, lang)}</Badge>
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <CalendarDays className="size-3.5" aria-hidden />
                   {formatDate(item.publishDate, lang)}
@@ -59,10 +60,10 @@ export function ItaNews({
               </div>
               <div className="flex flex-1 flex-col gap-2.5 p-5">
                 <h3 className="font-heading text-base leading-snug font-semibold text-foreground transition-colors group-hover:text-primary">
-                  {item.title[lang]}
+                  {getLocalizedText(item.title, lang)}
                 </h3>
                 <p className="text-sm leading-relaxed text-muted-foreground line-clamp-3">
-                  {item.excerpt[lang]}
+                  {getLocalizedText(item.excerpt, lang)}
                 </p>
                 <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-medium text-primary">
                   {dict.news.readMore}

@@ -3,9 +3,10 @@ import { ChevronRight } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { itaCodeSlug } from "@/lib/categories";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { itaDocUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
-import type { ItaDocument } from "@/types/open-ita";
+import type { ItaDocument } from "@/types/ita";
 
 export function RelatedDocRow({ doc, lang }: { doc: ItaDocument; lang: Locale }) {
   return (
@@ -20,7 +21,7 @@ export function RelatedDocRow({ doc, lang }: { doc: ItaDocument; lang: Locale })
         ITA {doc.itaCode}
       </Badge>
       <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground transition-colors group-hover:text-primary">
-        {doc.title[lang]}
+        {getLocalizedText(doc.title, lang)}
       </p>
       <ChevronRight
         className="size-4 shrink-0 text-muted-foreground transition-all duration-300 group-hover:translate-x-1 group-hover:text-primary"

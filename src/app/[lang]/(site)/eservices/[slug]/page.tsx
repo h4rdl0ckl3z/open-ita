@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   BadgeCheck,
-  ClipboardList,
+  BookOpen,
   Clock,
+  ExternalLink,
   FileText,
   ListChecks,
   Phone,
@@ -16,10 +17,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
+import { EServiceAccessLink } from "@/components/eservices/EServiceAccessLink";
 import { EServiceCard } from "@/components/eservices/EServiceCard";
 import { ThaIdButton } from "@/components/eservices/ThaIdButton";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { SITE_CONFIG } from "@/lib/config";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { navUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 import {
@@ -27,7 +30,7 @@ import {
   getEServices,
   getRelatedEServices,
 } from "@/lib/data-service";
-import { eserviceCategoryLabel } from "@/lib/eservices";
+import { eserviceCategoryLabel, EServiceIcon } from "@/lib/eservices";
 import { cn } from "@/lib/utils";
 import type { EServiceStatus } from "@/types/open-ita";
 
@@ -47,8 +50,8 @@ export async function generateMetadata({
   return buildMetadata({
     lang,
     path: `/eservices/${service.slug}`,
-    title: service.title[lang],
-    description: service.shortDesc[lang],
+    title: getLocalizedText(service.title, lang),
+    description: getLocalizedText(service.shortDesc, lang),
   });
 }
 
@@ -75,17 +78,19 @@ export default async function EServiceDetailPage({
   if (!service) notFound();
   const related = await getRelatedEServices(service);
 
+  const itaCode = /^O\d+$/i.test(service.code ?? "");
+
   const meta = [
     {
       icon: Users,
       label: dict.eservices.audience,
-      value: service.audience[lang],
+      value: getLocalizedText(service.audience, lang),
     },
-    { icon: Wallet, label: dict.eservices.fees, value: service.fees[lang] },
+    { icon: Wallet, label: dict.eservices.fees, value: getLocalizedText(service.fees, lang) },
     {
       icon: Clock,
       label: dict.eservices.processing,
-      value: service.processingTime[lang],
+      value: getLocalizedText(service.processingTime, lang),
     },
   ];
 
@@ -95,11 +100,11 @@ export default async function EServiceDetailPage({
           crumbs={[
             { label: dict.nav.home, href: navUrl("home", lang) },
             { label: dict.nav.eservices, href: navUrl("eservices", lang) },
-            { label: service.title[lang] },
+            { label: getLocalizedText(service.title, lang) },
           ]}
           eyebrow={eserviceCategoryLabel(dict, service.category)}
-          title={service.title[lang]}
-          subtitle={service.shortDesc[lang]}
+          title={getLocalizedText(service.title, lang)}
+          subtitle={getLocalizedText(service.shortDesc, lang)}
         />
 
         <section className="bg-background">
@@ -115,19 +120,39 @@ export default async function EServiceDetailPage({
             <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_20rem]">
               {/* Main guidance */}
               <div className="min-w-0 space-y-10">
-                {/* About */}
+                {/* About — icon tile + service code anchor */}
                 <section>
-                  <h2 className="flex items-center gap-2 font-heading text-xl font-bold text-foreground">
+                  <div className="flex flex-wrap items-center gap-3">
                     <span
                       aria-hidden
-                      className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                      className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
                     >
-                      <ClipboardList className="size-4" />
+                      <EServiceIcon
+                        icon={service.icon}
+                        slug={service.slug}
+                        className="size-7"
+                      />
                     </span>
-                    {dict.eservices.about}
-                  </h2>
-                  <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-                    {service.description[lang]}
+                    <div className="flex flex-col items-start gap-1.5">
+                      <h2 className="flex items-center gap-2 font-heading text-xl font-bold text-foreground">
+                        {dict.eservices.about}
+                      </h2>
+                      {service.code && (
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            "rounded-md font-mono text-[11px]",
+                            itaCode &&
+                              "border-gold/50 bg-gold/10 text-gold-foreground dark:text-gold",
+                          )}
+                        >
+                          {itaCode ? `ITA ${service.code}` : service.code}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                  <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+                    {getLocalizedText(service.description, lang)}
                   </p>
                 </section>
 
@@ -145,7 +170,7 @@ export default async function EServiceDetailPage({
                   <ol className="mt-4 space-y-4">
                     {service.steps.map((step, index) => (
                       <li
-                        key={step.title[lang]}
+                        key={getLocalizedText(step.title, lang)}
                         className="flex gap-4 rounded-2xl border border-border bg-card p-5"
                       >
                         <span
@@ -156,10 +181,10 @@ export default async function EServiceDetailPage({
                         </span>
                         <div className="min-w-0">
                           <h3 className="font-semibold text-foreground">
-                            {step.title[lang]}
+                            {getLocalizedText(step.title, lang)}
                           </h3>
                           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                            {step.desc[lang]}
+                            {getLocalizedText(step.desc, lang)}
                           </p>
                         </div>
                       </li>
@@ -189,7 +214,7 @@ export default async function EServiceDetailPage({
                               aria-hidden
                               className="mt-1.5 size-1.5 shrink-0 rounded-full bg-gold"
                             />
-                            {item[lang]}
+                            {getLocalizedText(item, lang)}
                           </li>
                         ))}
                       </ul>
@@ -215,7 +240,7 @@ export default async function EServiceDetailPage({
                               aria-hidden
                               className="mt-1.5 size-1.5 shrink-0 rounded-full bg-gold"
                             />
-                            {item[lang]}
+                            {getLocalizedText(item, lang)}
                           </li>
                         ))}
                       </ul>
@@ -257,6 +282,43 @@ export default async function EServiceDetailPage({
                       );
                     })}
                   </dl>
+
+                  {/* Direct access to the real e-service + the usage manual
+                      (the manual link answers the ITA O28 requirement) */}
+                  {/* Direct access to the real e-service + the usage manual
+                      (the manual link answers the ITA O28 requirement). The
+                      EServiceAccessLink pings the usage counter so the admin
+                      report keeps e-service stats separate from web stats
+                      (ITA §3.4). */}
+                  <div className="mt-6 flex flex-col gap-2.5 border-t border-border pt-5">
+                    <Button asChild size="lg" className="h-11 w-full rounded-full">
+                      <EServiceAccessLink
+                        slug={service.slug}
+                        kind="service"
+                        href={service.serviceUrl}
+                      >
+                        <ExternalLink data-icon="inline-start" aria-hidden />
+                        {dict.eservices.access}
+                      </EServiceAccessLink>
+                    </Button>
+                    {service.manualUrl && (
+                      <Button
+                        asChild
+                        size="lg"
+                        variant="outline"
+                        className="h-11 w-full rounded-full"
+                      >
+                        <EServiceAccessLink
+                          slug={service.slug}
+                          kind="manual"
+                          href={service.manualUrl}
+                        >
+                          <BookOpen data-icon="inline-start" aria-hidden />
+                          {dict.eservices.manual}
+                        </EServiceAccessLink>
+                      </Button>
+                    )}
+                  </div>
 
                   <div className="mt-6 border-t border-border pt-5">
                     {service.thaId ? (

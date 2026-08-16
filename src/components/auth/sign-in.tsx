@@ -5,7 +5,8 @@ import {
   AuthPrompts,
   useAuth,
   useFetchOptions,
-  useSignInEmail
+  useSignInEmail,
+  useSignInUsername
 } from "@better-auth-ui/react"
 import { useIsMutating } from "@tanstack/react-query"
 import { Eye, EyeOff } from "lucide-react"
@@ -90,13 +91,47 @@ export function SignIn({
     }
   )
 
+  // With the username plugin enabled the identifier field accepts either an
+  // email or a username; the submit handler routes to the matching endpoint.
+  const hasUsername = plugins.some((plugin) => plugin.id === "username")
+  const usernameLocalization = plugins.find(
+    (plugin) => plugin.id === "username"
+  )?.localization as
+    | { username?: string; usernameOrEmailPlaceholder?: string }
+    | undefined
+
+  const { mutate: signInUsername, isPending: signInUsernamePending } =
+    useSignInUsername(
+      // The UI client's static type predates the username plugin augment;
+      // the runtime client does expose signIn.username (usernameClient()).
+      authClient as Parameters<typeof useSignInUsername>[0],
+      {
+        onError: (error, { username }) => {
+          setPassword("")
+
+          if (error.error?.code === "EMAIL_NOT_VERIFIED") {
+            sessionStorage.setItem("better-auth-ui.verify-email", username)
+            navigate({
+              to: `${basePaths.auth}/${viewPaths.auth.verifyEmail}`
+            })
+          }
+
+          resetFetchOptions()
+        },
+        onSuccess: (data) => continueSignIn(data)
+      }
+    )
+
   const signInMutating = useIsMutating({
     mutationKey: authMutationKeys.signIn.all
   })
   const signUpMutating = useIsMutating({
     mutationKey: authMutationKeys.signUp.all
   })
-  const isPending = signInMutating + signUpMutating > 0
+  const isPending =
+    signInMutating + signUpMutating > 0 ||
+    signInEmailPending ||
+    signInUsernamePending
 
   const Captcha = plugins.find(
     (plugin) => plugin.captchaComponent
@@ -115,6 +150,13 @@ export function SignIn({
     const formData = new FormData(e.currentTarget)
     const email = formData.get("email") as string
     const rememberMe = formData.get("rememberMe") === "on"
+
+    const isEmail = email.includes("@")
+    if (hasUsername && !isEmail) {
+      // Identifier without an @ is treated as a username.
+      signInUsername({ username: email, password })
+      return
+    }
 
     signInEmail({
       email,
@@ -157,15 +199,23 @@ export function SignIn({
               <FieldGroup>
                 <Field data-invalid={!!fieldErrors.email}>
                   <FieldLabel htmlFor="email">
-                    {localization.auth.email}
+                    {hasUsername
+                      ? `${localization.auth.email} / ${usernameLocalization?.username ?? "Username"}`
+                      : localization.auth.email}
                   </FieldLabel>
 
                   <Input
                     id="email"
                     name="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder={localization.auth.emailPlaceholder}
+                    type={hasUsername ? "text" : "email"}
+                    inputMode="email"
+                    autoComplete={hasUsername ? "username email" : "email"}
+                    placeholder={
+                      hasUsername
+                        ? (usernameLocalization?.usernameOrEmailPlaceholder ??
+                          localization.auth.emailPlaceholder)
+                        : localization.auth.emailPlaceholder
+                    }
                     required
                     disabled={isPending}
                     onChange={() => {

@@ -1,6 +1,6 @@
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
-import type { ItaGroup } from "@/types/open-ita";
+import type { ItaGroup } from "@/types/ita";
 import { navUrl } from "./nav-url";
 
 /** ITA indicator groups, in canonical NACC order (O1–O41). */

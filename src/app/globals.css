@@ -536,6 +536,75 @@ html.high-contrast.dark {
 }
 
 /* ==========================================================================
+   TIPTAP RENDERED OUTPUT (renderTiptap → dangerouslySetInnerHTML)
+   ==========================================================================
+   Styles the HTML produced by `renderTiptap` (src/lib/tiptap-render.ts) —
+   the admin page editor's live preview and the published disclosure bodies.
+   Mirrors the editor styles above; the `.tiptap` scoping does not match
+   rendered HTML, so direct children are styled here. */
+
+.prose-ita > * + * {
+  margin-top: 0.75em;
+}
+
+.prose-ita > p {
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  color: var(--foreground);
+}
+
+.prose-ita > h2 {
+  font-family: var(--font-heading);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 1.25em;
+  color: var(--foreground);
+}
+
+.prose-ita > h3 {
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  margin-top: 1.1em;
+  color: var(--foreground);
+}
+
+.prose-ita > ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+  color: var(--foreground);
+}
+
+.prose-ita > ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+  color: var(--foreground);
+}
+
+.prose-ita > blockquote {
+  border-left: 3px solid var(--gold);
+  padding-left: 1rem;
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+
+.prose-ita > pre {
+  background: var(--muted);
+  border-radius: calc(var(--radius-md) * 1.2);
+  padding: 0.875rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow-x: auto;
+}
+
+.prose-ita > code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+/* ==========================================================================
    REDUCED MOTION
    ========================================================================== */
 

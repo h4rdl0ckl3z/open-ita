@@ -40,10 +40,10 @@ import {
 } from "@/lib/ita-data-components";
 import { cn } from "@/lib/utils";
 import type { Dictionary } from "@/i18n/request";
+import type { ItaDocument } from "@/types/ita";
 import type {
   ItaComponentStatus,
   ItaDataComponent,
-  ItaDocument,
   ItaPostContent,
   LocalizedText,
 } from "@/types/open-ita";

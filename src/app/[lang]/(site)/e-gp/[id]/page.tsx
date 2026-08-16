@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 import { buildMetadata } from "@/lib/seo";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import {
   getProcurementNoticeById,
   getProcurementNotices,
@@ -43,8 +44,8 @@ export async function generateMetadata({
   return buildMetadata({
     lang,
     path: `/e-gp/${notice.id}`,
-    title: notice.title[lang],
-    description: notice.description[lang].split("\n\n")[0],
+    title: getLocalizedText(notice.title, lang),
+    description: getLocalizedText(notice.description, lang).split("\n\n")[0],
   });
 }
 
@@ -68,12 +69,11 @@ export default async function EGPNoticeDetailPage({
       <PageHeader
         crumbs={[
           { label: dict.nav.home, href: navUrl("home", lang) },
-          { label: dict.egp.title, href: egpUrl(lang) },
-          { label: notice.title[lang] },
+          { label: dict.egp.title, href: egpUrl(lang) },            { label: getLocalizedText(notice.title, lang) },
         ]}
         eyebrow={dict.egp.eyebrow}
-        title={notice.title[lang]}
-        subtitle={notice.refNo[lang]}
+        title={getLocalizedText(notice.title, lang)}
+        subtitle={getLocalizedText(notice.refNo, lang)}
       />
 
       <section className="bg-background">
@@ -100,7 +100,7 @@ export default async function EGPNoticeDetailPage({
                   {dict.egp.details}
                 </h2>
                 <div className="mt-4 space-y-4">
-                  {notice.description[lang]
+                  {getLocalizedText(notice.description, lang)
                     .split("\n\n")
                     .map((paragraph, index) => (
                       <p
@@ -119,18 +119,18 @@ export default async function EGPNoticeDetailPage({
               <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
                 <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-gold-foreground dark:text-gold uppercase">
                   <Scale className="size-4" aria-hidden />
-                  {notice.refNo[lang]}
+                  {getLocalizedText(notice.refNo, lang)}
                 </p>
                 <dl className="mt-5 space-y-4">
                   <MetaRow
                     icon={Landmark}
                     label={dict.egp.department}
-                    value={notice.department[lang]}
+                    value={getLocalizedText(notice.department, lang)}
                   />
                   <MetaRow
                     icon={Wallet}
                     label={dict.egp.budget}
-                    value={notice.budget[lang]}
+                    value={getLocalizedText(notice.budget, lang)}
                   />
                   <MetaRow
                     icon={Calendar}
@@ -149,7 +149,7 @@ export default async function EGPNoticeDetailPage({
                   <MetaRow
                     icon={FileText}
                     label={dict.egp.method}
-                    value={notice.method[lang]}
+                    value={getLocalizedText(notice.method, lang)}
                   />
                 </dl>
 
@@ -230,10 +230,10 @@ function NoticeRow({
       >
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">
-            {notice.refNo[lang]}
+            {getLocalizedText(notice.refNo, lang)}
           </p>
           <p className="mt-1 font-medium leading-snug text-foreground">
-            {notice.title[lang]}
+            {getLocalizedText(notice.title, lang)}
           </p>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">

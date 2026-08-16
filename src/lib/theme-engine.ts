@@ -14,7 +14,18 @@
  * so it can run in Node for checks and on the client for live preview.
  */
 
-import type { BodyFontId, HeadingFontId, ShapePreset, ThemeConfig, ThemePalette } from "@/types/open-ita";
+import type {
+  BodyFontId,
+  HeadingFontId,
+  ShapePreset,
+  ThemeConfig,
+  ThemePalette,
+} from "@/types/open-ita";
+import type {
+  ColorPalette,
+  ComponentThemeConfig,
+  ThemeSettingsConfig,
+} from "@/db/schema/theme-settings";
 
 /**
  * `--font-*` CSS var references for each selectable family. Keep in sync with
@@ -66,16 +77,102 @@ export function tokensToCss(theme: ThemeConfig): string {
   const bodyVar = FONT_CSS_VAR[theme.tokens.fontFamily];
   const headingVar = FONT_CSS_VAR[theme.tokens.fontHeading];
 
+  // The light palette is scoped to `:not(.dark)` so it can never leak into
+  // dark mode: `html:root` (specificity 0,1,1) would otherwise beat the
+  // globals.css `.dark` block (0,1,0) and leave light surfaces behind.
   return [
     "html:root{",
     `--radius:${shapeToRadius(theme.tokens.shape)};`,
     `--font-sans:${bodyVar};`,
     `--font-heading:${headingVar};`,
+    "}",
+    "html:root:not(.dark){",
     paletteToCss(palette.light),
     "}",
     "html:root.dark{",
     paletteToCss(palette.dark),
     "}",
+  ].join("");
+}
+
+/* ==========================================================================
+   theme_settings (refactorCode/theme-settings.md) → CSS variables
+   --------------------------------------------------------------------------
+   The DB-switchable theme layer. `theme_settings.config` carries its own
+   palette / typography / component-variant payload (a different shape from
+   `ThemeConfig`), so it gets a dedicated renderer that maps 1:1 onto the
+   same CSS custom properties consumed by the rest of the engine.
+
+   Tokens the spec palette does not define (--muted-foreground, --gold,
+   --gold-foreground, --navy, --muted, …) keep the globals.css defaults, so
+   a theme_settings theme can never blank out the brand anchors. The dark
+   block is emitted only when `darkColors` is present; otherwise the
+   globals.css dark palette stays in effect.
+   ========================================================================== */
+
+/** theme_settings `ColorPalette` key → CSS custom property. */
+const THEME_SETTINGS_TOKEN_PROPS: ReadonlyArray<
+  readonly [keyof ColorPalette, string]
+> = [
+  ["primary", "--primary"],
+  ["primaryForeground", "--primary-foreground"],
+  ["secondary", "--secondary"],
+  ["secondaryForeground", "--secondary-foreground"],
+  ["accent", "--accent"],
+  ["accentForeground", "--accent-foreground"],
+  ["background", "--background"],
+  ["foreground", "--foreground"],
+  ["card", "--card"],
+  ["cardForeground", "--card-foreground"],
+  ["border", "--border"],
+  ["ring", "--ring"],
+];
+
+/** Component variant → CSS variable emitted for future component consumption. */
+const COMPONENT_VARIANT_PROPS: ReadonlyArray<
+  readonly [keyof ComponentThemeConfig, string]
+> = [
+  ["headerStyle", "--header-style"],
+  ["footerStyle", "--footer-style"],
+  ["buttonStyle", "--button-style"],
+  ["cardVariant", "--card-variant"],
+];
+
+function themeSettingsPaletteToCss(palette: ColorPalette): string {
+  return THEME_SETTINGS_TOKEN_PROPS.map(
+    ([key, prop]) => `${prop}:${palette[key]};`,
+  ).join("");
+}
+
+/**
+ * Renders a `theme_settings` config as CSS custom properties for the root
+ * layout's `<style id="theme-tokens">` (same `html:root` specificity trick
+ * as `tokensToCss`, so there is no flash of the default theme). Emits the
+ * palette (light + optional dark), radius, font families, base font size,
+ * component-variant variables and the raw `customCss`.
+ */
+export function themeSettingsToCss(config: ThemeSettingsConfig): string {
+  const { typography, components } = config;
+  const darkPalette = config.darkColors ? themeSettingsPaletteToCss(config.darkColors) : "";
+  // Non-color tokens (radius, fonts, font-size, component variants) apply in
+  // both modes on `html:root`. The light palette is scoped to `:not(.dark)`:
+  // with no `darkColors` there is no `html:root.dark` block, so an unscoped
+  // `html:root` light block would override the globals.css `.dark` palette
+  // (higher specificity) and leave the UI half-dark (light cards/text). The
+  // dark palette (when present) keeps beating globals.css via `html:root.dark`.
+  return [
+    "html:root{",
+    `--radius:${typography.borderRadius};`,
+    `--font-sans:${typography.fontFamily.body};`,
+    `--font-heading:${typography.fontFamily.heading};`,
+    `font-size:${typography.baseFontSize};`,
+    COMPONENT_VARIANT_PROPS.map(
+      ([key, prop]) => `${prop}:${components[key]};`,
+    ).join(""),
+    "}",
+    `html:root:not(.dark){${themeSettingsPaletteToCss(config.lightColors)}}`,
+    darkPalette ? `html:root.dark{${darkPalette}}` : "",
+    config.customCss ?? "",
   ].join("");
 }
 
@@ -183,26 +280,82 @@ const CONTRAST_PAIRS: ReadonlyArray<readonly [keyof ThemePalette, keyof ThemePal
   ["gold", "goldForeground"],
 ];
 
+/** A single WCAG 2.1 AA failure with enough structure for UI wiring. */
+export interface ContrastFailure {
+  mode: "light" | "dark";
+  /** Text color token key (a `ThemePalette`/`ColorPalette` key or a literal like `#ffffff`). */
+  fg: string;
+  /** Surface color token key. */
+  bg: string;
+  ratio: number;
+}
+
+const contrastFailureMessage = (f: ContrastFailure) =>
+  `${f.mode}: ${f.fg} vs ${f.bg} = ${f.ratio.toFixed(2)}:1 (needs ≥ 4.5)`;
+
+/**
+ * Structured WCAG 2.1 AA failures for a Theme Engine config (empty = pass).
+ * White-on-navy (hero/footer surfaces) is validated against `#ffffff`.
+ */
+export function validateThemePairs(theme: ThemeConfig): ContrastFailure[] {
+  const failures: ContrastFailure[] = [];
+  for (const mode of ["light", "dark"] as const) {
+    const palette = theme.tokens.palette[mode];
+    for (const [fg, bg] of CONTRAST_PAIRS) {
+      const ratio = contrastRatio(palette[fg], palette[bg]);
+      if (ratio < 4.5) failures.push({ mode, fg, bg, ratio });
+    }
+    const navyWhite = contrastRatio(palette.navy, "#ffffff");
+    if (navyWhite < 4.5) {
+      failures.push({ mode, fg: "navy", bg: "#ffffff", ratio: navyWhite });
+    }
+  }
+  return failures;
+}
+
 /**
  * Returns a list of human-readable WCAG 2.1 AA failures (empty = pass).
  * White-on-navy (hero/footer surfaces) is validated against `#ffffff`.
  */
 export function validateTheme(theme: ThemeConfig): string[] {
-  const failures: string[] = [];
-  for (const mode of ["light", "dark"] as const) {
-    const palette = theme.tokens.palette[mode];
-    for (const [fg, bg] of CONTRAST_PAIRS) {
+  return validateThemePairs(theme).map(contrastFailureMessage);
+}
+
+/** `theme_settings` ColorPalette key → the text/background pair it must clear. */
+const THEME_SETTINGS_CONTRAST_PAIRS: ReadonlyArray<
+  readonly [keyof ColorPalette, keyof ColorPalette]
+> = [
+  ["primary", "primaryForeground"],
+  ["secondary", "secondaryForeground"],
+  ["accent", "accentForeground"],
+  ["background", "foreground"],
+  ["card", "cardForeground"],
+];
+
+/**
+ * Structured WCAG 2.1 AA failures for a `theme_settings` config (light +
+ * optional dark palette) — empty when the theme passes.
+ */
+export function validateThemeSettingsPairs(
+  config: ThemeSettingsConfig,
+): ContrastFailure[] {
+  const failures: ContrastFailure[] = [];
+  const check = (mode: "light" | "dark", palette: ColorPalette) => {
+    for (const [fg, bg] of THEME_SETTINGS_CONTRAST_PAIRS) {
       const ratio = contrastRatio(palette[fg], palette[bg]);
-      if (ratio < 4.5) {
-        failures.push(
-          `${mode}: ${fg} vs ${bg} = ${ratio.toFixed(2)}:1 (needs ≥ 4.5)`,
-        );
-      }
+      if (ratio < 4.5) failures.push({ mode, fg, bg, ratio });
     }
-    const navyWhite = contrastRatio(palette.navy, "#ffffff");
-    if (navyWhite < 4.5) {
-      failures.push(`${mode}: navy vs #ffffff = ${navyWhite.toFixed(2)}:1 (needs ≥ 4.5)`);
-    }
-  }
+  };
+  check("light", config.lightColors);
+  if (config.darkColors) check("dark", config.darkColors);
   return failures;
+}
+
+/**
+ * Validates a `theme_settings` config (light + optional dark palette) against
+ * WCAG 2.1 AA (4.5:1) for every text-on-surface pair the tokens drive.
+ * Returns human-readable failures, empty when the theme passes.
+ */
+export function validateThemeSettings(config: ThemeSettingsConfig): string[] {
+  return validateThemeSettingsPairs(config).map(contrastFailureMessage);
 }

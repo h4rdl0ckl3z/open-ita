@@ -21,6 +21,8 @@
  * `getEServices()` / `getCorporateContent()`. Each insert is
  * `onConflictDoNothing()`, so re-running is a no-op for already-seeded rows
  * (existing rows — including any edited in production — are never touched).
+ * The ITA portion (documents, indicators, ITA-linked posts) lives in
+ * `seed/ita.ts` (`seedIta()`).
  */
 import { sql } from "drizzle-orm";
 
@@ -28,32 +30,36 @@ import { getDb } from "@/db";
 import {
   archiveReports,
   corporateContent,
+  eServiceStats,
   eServices,
-  itaDocuments,
-  itaIndicators,
   posts,
   procurementNotices,
 } from "@/db/schema/content";
 import { departments } from "@/db/schema/governance";
 import { webConfig } from "@/db/schema/settings";
 import { users } from "@/db/schema/auth-schema";
-import type { ItaCategory, LocalizedText } from "@/types/open-ita";
+import { seedApproval } from "./approval";
+import { seedNavigation, seedPages } from "./navigation";
+import { seedTiptapPages } from "./pages";
+import { seedThemeSettings } from "./theme-settings";
+import { seedWebSettings } from "./web-settings";
+import type { LocalizedText } from "@/types/open-ita";
 import {
   mockArchiveReports,
   mockCorporateContent,
-  mockDocuments,
   mockEServices,
-  mockIndicators,
   mockNews,
   mockProcurementNotices,
   mockTheme,
 } from "@/data/mock-data";
 import { auth } from "@/lib/auth";
 import { DEFAULT_SITE_CONFIG, SITE_CONFIG, WEB_CONFIG_ID } from "@/lib/config";
+import { seedIta } from "./ita";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@thungsuk.go.th";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "admin1234";
 const ADMIN_NAME = process.env.ADMIN_NAME ?? "Site Admin";
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? "admin";
 
 export async function seedWebConfig(): Promise<void> {
   const db = getDb();
@@ -98,18 +104,8 @@ export async function seedWebConfig(): Promise<void> {
 export async function seedContent(): Promise<void> {
   const db = getDb();
 
-  // ITA documents + indicators — one row per O-code (O1–O41) in each table.
-  await db.insert(itaDocuments).values(mockDocuments).onConflictDoNothing();
-  await db.insert(itaIndicators).values(mockIndicators).onConflictDoNothing();
-
-  // News / announcements / job postings / events.
-  await db
-    .insert(posts)
-    .values(mockNews.filter((post) => Boolean(post.itaId)))
-    .onConflictDoUpdate({
-      target: posts.id,
-      set: { content: sql`excluded.content` },
-    });
+  // News / announcements / job postings / events (ITA-linked posts are
+  // seeded by `seedIta()` in `seed/ita.ts`).
   await db
     .insert(posts)
     .values(mockNews.filter((post) => !post.itaId))
@@ -121,8 +117,37 @@ export async function seedContent(): Promise<void> {
   // Annual ITA assessment reports.
   await db.insert(archiveReports).values(mockArchiveReports).onConflictDoNothing();
 
-  // LAO e-services.
-  await db.insert(eServices).values(mockEServices).onConflictDoNothing();
+  // LAO e-services — `slug` is unique; refresh the spec fields (code/icon/
+  // service/manual URLs, active flag, sort order) from the mock dataset on
+  // every run so existing rows pick up the `e-services.md` columns added
+  // after they were first seeded (the localised bodies are kept in sync the
+  // same way).
+  await db
+    .insert(eServices)
+    .values(mockEServices)
+    .onConflictDoUpdate({
+      target: eServices.slug,
+      set: {
+        title: sql.raw(`excluded.title`),
+        shortDesc: sql.raw(`excluded.short_desc`),
+        description: sql.raw(`excluded.description`),
+        category: sql.raw(`excluded.category`),
+        status: sql.raw(`excluded.status`),
+        audience: sql.raw(`excluded.audience`),
+        fees: sql.raw(`excluded.fees`),
+        processingTime: sql.raw(`excluded.processing_time`),
+        prerequisites: sql.raw(`excluded.prerequisites`),
+        steps: sql.raw(`excluded.steps`),
+        documents: sql.raw(`excluded.documents`),
+        thaId: sql.raw(`excluded.tha_id`),
+        code: sql.raw(`excluded.code`),
+        icon: sql.raw(`excluded.icon`),
+        serviceUrl: sql.raw(`excluded.service_url`),
+        manualUrl: sql.raw(`excluded.manual_url`),
+        isActive: sql.raw(`excluded.is_active`),
+        sortOrder: sql.raw(`excluded.sort_order`),
+      },
+    });
 
   // Corporate homepage content — single fixed row (like web_config).
   await db
@@ -165,18 +190,81 @@ const SEED_DEPARTMENTS: {
   },
 ];
 
-/** Owning division per ITA document category (only used for the seed default). */
-const DEPARTMENT_BY_CATEGORY: Record<ItaCategory, string> = {
-  policy: "OFFICE",
-  procurement: "FINANCE",
-  hr: "OFFICE",
-  budget: "FINANCE",
-};
+/**
+ * Demo e-service usage statistics (ITA/OIT §3.4) — monthly counters spread
+ * across the current and previous calendar year so the report
+ * (`/admin/eservices/statistics`) shows both views. Inserted with
+ * `onConflictDoNothing` on the (service, year, month) unique index, so
+ * re-running never overwrites counters that real visitors have produced.
+ */
+const DEMO_ESERVICE_STATS: Array<{
+  serviceId: string;
+  year: number;
+  month: number;
+  clicks: number;
+  manual: number;
+}> = [
+  // Current year (2026) — Jan … Aug (Aug is a partial month).
+  { serviceId: "es-01", year: 2026, month: 1, clicks: 120, manual: 14 },
+  { serviceId: "es-01", year: 2026, month: 2, clicks: 98, manual: 11 },
+  { serviceId: "es-01", year: 2026, month: 3, clicks: 132, manual: 18 },
+  { serviceId: "es-01", year: 2026, month: 4, clicks: 85, manual: 9 },
+  { serviceId: "es-01", year: 2026, month: 5, clicks: 96, manual: 12 },
+  { serviceId: "es-01", year: 2026, month: 6, clicks: 110, manual: 15 },
+  { serviceId: "es-01", year: 2026, month: 7, clicks: 124, manual: 16 },
+  { serviceId: "es-01", year: 2026, month: 8, clicks: 45, manual: 6 },
+  { serviceId: "es-02", year: 2026, month: 1, clicks: 40, manual: 5 },
+  { serviceId: "es-02", year: 2026, month: 2, clicks: 36, manual: 4 },
+  { serviceId: "es-02", year: 2026, month: 3, clicks: 52, manual: 7 },
+  { serviceId: "es-02", year: 2026, month: 4, clicks: 30, manual: 3 },
+  { serviceId: "es-02", year: 2026, month: 5, clicks: 38, manual: 5 },
+  { serviceId: "es-02", year: 2026, month: 6, clicks: 44, manual: 6 },
+  { serviceId: "es-02", year: 2026, month: 7, clicks: 41, manual: 5 },
+  { serviceId: "es-02", year: 2026, month: 8, clicks: 18, manual: 2 },
+  { serviceId: "es-03", year: 2026, month: 1, clicks: 25, manual: 3 },
+  { serviceId: "es-03", year: 2026, month: 2, clicks: 30, manual: 4 },
+  { serviceId: "es-03", year: 2026, month: 5, clicks: 22, manual: 3 },
+  { serviceId: "es-03", year: 2026, month: 6, clicks: 28, manual: 4 },
+  { serviceId: "es-03", year: 2026, month: 8, clicks: 10, manual: 2 },
+  { serviceId: "es-05", year: 2026, month: 3, clicks: 18, manual: 2 },
+  { serviceId: "es-05", year: 2026, month: 4, clicks: 14, manual: 2 },
+  { serviceId: "es-05", year: 2026, month: 7, clicks: 20, manual: 3 },
+  { serviceId: "es-08", year: 2026, month: 2, clicks: 60, manual: 45 },
+  { serviceId: "es-08", year: 2026, month: 6, clicks: 55, manual: 40 },
+  { serviceId: "es-09", year: 2026, month: 1, clicks: 12, manual: 8 },
+  { serviceId: "es-09", year: 2026, month: 7, clicks: 15, manual: 10 },
+  // Previous year (2025) — a few months so the year switcher has history.
+  { serviceId: "es-01", year: 2025, month: 9, clicks: 88, manual: 10 },
+  { serviceId: "es-01", year: 2025, month: 10, clicks: 102, manual: 12 },
+  { serviceId: "es-01", year: 2025, month: 11, clicks: 94, manual: 11 },
+  { serviceId: "es-01", year: 2025, month: 12, clicks: 118, manual: 14 },
+  { serviceId: "es-02", year: 2025, month: 11, clicks: 33, manual: 4 },
+  { serviceId: "es-02", year: 2025, month: 12, clicks: 37, manual: 5 },
+  { serviceId: "es-08", year: 2025, month: 12, clicks: 48, manual: 35 },
+];
+
+export async function seedEServiceStats(): Promise<void> {
+  const db = getDb();
+  await db
+    .insert(eServiceStats)
+    .values(
+      DEMO_ESERVICE_STATS.map((stat) => ({
+        serviceId: stat.serviceId,
+        year: stat.year,
+        month: stat.month,
+        clickCount: stat.clicks,
+        manualCount: stat.manual,
+      })),
+    )
+    .onConflictDoNothing({
+      target: [eServiceStats.serviceId, eServiceStats.year, eServiceStats.month],
+    });
+}
 
 export async function seedGovernance(): Promise<void> {
   const db = getDb();
 
-  // Divisions — keep a stable code → id lookup for the document assignment.
+  // Divisions — keep a stable code → id lookup for RBAC scoping.
   const rows = await db
     .insert(departments)
     .values(SEED_DEPARTMENTS)
@@ -196,18 +284,7 @@ export async function seedGovernance(): Promise<void> {
       sql`${departments.code} IN (${SEED_DEPARTMENTS.map((d) => d.code).join(",")})`,
     );
   existing.forEach((row) => idsByCode.set(row.code, row.id));
-
-  // Give unassigned documents their default owning division (per category).
-  for (const [category, code] of Object.entries(DEPARTMENT_BY_CATEGORY)) {
-    const departmentId = idsByCode.get(code);
-    if (!departmentId) continue;
-    await db
-      .update(itaDocuments)
-      .set({ departmentId })
-      .where(
-        sql`${itaDocuments.category} = ${category} AND ${itaDocuments.departmentId} IS NULL`,
-      );
-  }
+  void idsByCode;
 }
 
 /** Creates the admin account (if missing) and promotes it to role `superAdmin`. */
@@ -231,6 +308,9 @@ export async function seedAdmin(): Promise<void> {
         email: ADMIN_EMAIL,
         password: ADMIN_PASSWORD,
         name: ADMIN_NAME,
+        // Additional user fields (username plugin) go through `data` for the
+        // admin create-user endpoint in better-auth 1.6.x.
+        data: { username: ADMIN_USERNAME },
         role: "superAdmin",
       },
     });
@@ -241,19 +321,55 @@ export async function seedAdmin(): Promise<void> {
 
   // `createUser` doesn't verify the email (no email-verification flow here)
   // — mark the seeded admin as verified so sign-in is unconditional. The
-  // role set here is `superAdmin` (RBAC: src/lib/auth-permissions.ts).
+  // role set here is `superAdmin` (RBAC: src/lib/auth-permissions.ts). Also
+  // backfill the username on pre-username installs so sign-in with the
+  // username works on existing databases too.
   await db
     .update(users)
-    .set({ role: "superAdmin", emailVerified: true })
+    .set({
+      role: "superAdmin",
+      emailVerified: true,
+      username: sql`coalesce(${users.username}, ${ADMIN_USERNAME})`,
+    })
     .where(sql`lower(${users.email}) = lower(${ADMIN_EMAIL})`);
 }
 
 async function main() {
+  const db = getDb();
+  // Production (`NODE_ENV=production`) seeds **only what the ITA/OIT
+  // evaluation needs**: site identity + theme, the admin account, the ITA
+  // indicators / disclosure records, and the portal structure (navigation +
+  // pages). The demo conveniences — mock news/e-GP/e-services/corporate
+  // content, e-service usage-stat rows and the e-approval demo workflow
+  // (with its sample document + audit trail) — are skipped so a fresh
+  // production DB carries no placeholder data.
+  const isProduction = process.env.NODE_ENV === "production";
   await seedWebConfig();
+  await seedWebSettings();
   await seedAdmin();
   // Departments first — the document-assignment step below needs their ids.
   await seedGovernance();
-  await seedContent();
+  // ITA documents / indicators / disclosure posts — before general content.
+  await seedIta();
+  if (!isProduction) {
+    await seedContent();
+    // E-service usage stats — after content so the FK targets exist.
+    await seedEServiceStats();
+  }
+  // Navigation + pages (portal structure the evaluation links to).
+  await seedNavigation();
+  await seedPages();
+  await seedTiptapPages();
+  await seedThemeSettings();
+  if (!isProduction) {
+    // e-approval demo data (refactorCode/schema.md §1–§2, §4–§5).
+    const [admin] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(sql`lower(${users.email}) = lower(${ADMIN_EMAIL})`)
+      .limit(1);
+    await seedApproval(admin?.id ?? "");
+  }
 }
 
 main()
