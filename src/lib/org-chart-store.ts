@@ -44,6 +44,18 @@ export interface OrgChartDoc {
 /** Server document + local working copy. */
 let doc: OrgChartDoc = { nodes: [], edges: [], loading: true, error: null };
 
+/**
+ * How long a fetched document stays fresh. Embedding pages (the public
+ * /org-chart page, the /ita/o1 canvas) mount the store on every navigation;
+ * within the TTL the cached tree is reused instead of re-fetching the API
+ * on each page open. Edits always call `refreshOrgChart()` explicitly, so
+ * admin changes appear immediately regardless of the TTL.
+ */
+const CACHE_TTL_MS = 30_000;
+
+/** Epoch ms of the last successful fetch (0 = never loaded). */
+let lastLoadedAt = 0;
+
 const listeners = new Set<() => void>();
 
 function emit(): void {
@@ -99,6 +111,7 @@ export async function refreshOrgChart(): Promise<void> {
       loading: false,
       error: null,
     };
+    lastLoadedAt = Date.now();
   } catch (err) {
     doc = {
       ...doc,
@@ -112,16 +125,21 @@ export async function refreshOrgChart(): Promise<void> {
 
 /**
  * Subscribe — the first subscriber kicks off the initial fetch (no effect
- * in the component), and every 0→1 subscriber transition (a fresh component
- * mount, e.g. after navigating between pages) refreshes the tree so the
- * canvas never shows a stale document. Mutations refresh explicitly.
+ * in the component). Every 0→1 subscriber transition (a fresh component
+ * mount, e.g. after navigating between pages) reuses a document loaded
+ * within `CACHE_TTL_MS` and only re-fetches when it has expired — so the
+ * embedded canvases (public /org-chart, /ita/o1) don't query the API on
+ * every page open, while stale trees still self-heal. Mutations refresh
+ * explicitly, so edits never wait for the TTL.
  */
 let subscriberCount = 0;
 
 export function subscribeOrgChart(listener: () => void): () => void {
   listeners.add(listener);
   if (subscriberCount === 0) {
-    void refreshOrgChart();
+    const fresh =
+      doc.nodes.length > 0 && Date.now() - lastLoadedAt <= CACHE_TTL_MS;
+    if (!fresh) void refreshOrgChart();
   }
   subscriberCount += 1;
   return () => {
