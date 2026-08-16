@@ -21,12 +21,16 @@ export function AdminShell({
   dict,
   lang,
   defaultCollapsed = false,
+  userEmail,
   children,
 }: {
   dict: Dictionary;
   lang: Locale;
   /** Server-rendered initial state (read from a cookie in the admin layout). */
   defaultCollapsed?: boolean;
+  /** Signed-in user's email from the server session (avoids a client-only
+   *  session hydration mismatch in the NavUser avatar initials). */
+  userEmail: string;
   children: React.ReactNode;
 }) {
   const t = dict.admin.dashboard;
@@ -34,7 +38,7 @@ export function AdminShell({
   return (
     <SidebarProvider defaultOpen={!defaultCollapsed} className="bg-muted/30">
       <AdminKeyboardShortcuts dict={dict} lang={lang} />
-      <AppSidebar dict={dict} lang={lang} />
+      <AppSidebar dict={dict} lang={lang} userEmail={userEmail} />
       <SidebarInset className="bg-muted/30!">
         {/* Mobile top bar (lg:hidden) — toggle + breadcrumb */}
         <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden print:hidden">

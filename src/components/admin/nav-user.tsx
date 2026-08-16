@@ -31,12 +31,24 @@ import type { Dictionary } from "@/i18n/request";
  * sidebar is collapsed to its icon rail the button shows a tooltip with the
  * email + role. The dropdown holds the account header and sign-out — the
  * language/theme toggles live in the breadcrumb top bar (AdminTopBarActions).
+ *
+ * The email comes from the **server session** (passed down from the admin
+ * layout) and is only refreshed by the client hook once it resolves — the
+ * hook alone is `null` during SSR, which used to make the server render the
+ * "A" fallback while the client rendered the real initials (hydration
+ * mismatch).
  */
-export function NavUser({ dict }: { dict: Dictionary }) {
+export function NavUser({
+  dict,
+  userEmail: userEmailProp,
+}: {
+  dict: Dictionary;
+  userEmail: string;
+}) {
   const t = dict.admin.dashboard;
   const { data: session } = useSession();
   const { isMobile } = useSidebar();
-  const userEmail = session?.user?.email ?? "";
+  const userEmail = session?.user?.email ?? userEmailProp;
   const [userPart = "", domainPart = ""] = userEmail.split("@");
   const initials =
     `${userPart[0] ?? ""}${domainPart[0] ?? ""}`.toUpperCase() || "A";

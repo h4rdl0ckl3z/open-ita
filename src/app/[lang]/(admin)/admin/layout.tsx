@@ -47,6 +47,7 @@ export default async function AdminLayout({
       dict={dict}
       lang={currentLang}
       defaultCollapsed={sidebarCollapsed}
+      userEmail={session.user.email}
     >
       {children}
     </AdminShell>

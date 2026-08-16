@@ -62,9 +62,14 @@ const CONFIG_OPEN_KEY = "open-ita:admin-config-open";
 export function AppSidebar({
   dict,
   lang,
+  userEmail,
 }: {
   dict: Dictionary;
   lang: Locale;
+  /** Server-side session email — passed to NavUser so SSR and client render
+   *  identical avatar initials (the client-only session hook is null during
+   *  the server pass, which used to cause a hydration mismatch). */
+  userEmail: string;
 }) {
   const t = dict.admin.dashboard;
   const base = `/${lang}/admin`;
@@ -299,7 +304,7 @@ export function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter>
-        <NavUser dict={dict} />
+        <NavUser dict={dict} userEmail={userEmail} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
