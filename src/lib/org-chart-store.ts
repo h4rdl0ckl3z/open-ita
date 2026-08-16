@@ -63,7 +63,24 @@ function toNode(payload: {
   };
 }
 
-/** Fetch the tree from the API and replace the document. */
+/**
+ * Build the React Flow edges from the node tree — one edge per child →
+ * parent (`parentId`). This is the canvas's `initialEdges` source: edges are
+ * always derived from node data (same rule the API applies), so the client
+ * never depends on a server-side edge list and edges can't drift from the
+ * tree after a re-parent, renumber or delete.
+ */
+function buildEdgesFromNodes(nodes: OrgChartNode[]): Edge[] {
+  return nodes
+    .filter((n) => n.data.parentId != null)
+    .map((n) => ({
+      id: `e-${n.data.parentId}-${n.id}`,
+      source: String(n.data.parentId),
+      target: n.id,
+    }));
+}
+
+/** Fetch the tree from the API and replace the document (edges derived). */
 export async function refreshOrgChart(): Promise<void> {
   try {
     const res = await fetch("/api/org-chart", { cache: "no-store" });
@@ -74,11 +91,11 @@ export async function refreshOrgChart(): Promise<void> {
         position: { x: number; y: number };
         data: OrgChartNodeData;
       }>;
-      edges: Edge[];
     };
+    const nodes = data.nodes.map(toNode);
     doc = {
-      nodes: data.nodes.map(toNode),
-      edges: data.edges,
+      nodes,
+      edges: buildEdgesFromNodes(nodes),
       loading: false,
       error: null,
     };
@@ -175,16 +192,13 @@ export async function reparentOrgChartNode(
   sourceId: string,
 ): Promise<void> {
   const parent = Number(sourceId);
-  doc = {
-    ...doc,
-    edges: [
-      ...doc.edges.filter((e) => e.target !== targetId),
-      { id: `e-${sourceId}-${targetId}`, source: sourceId, target: targetId },
-    ],
-    nodes: doc.nodes.map((n) =>
-      n.id === targetId ? { ...n, data: { ...n.data, parentId: parent } } : n,
-    ),
-  };
+  const nodes = doc.nodes.map((n) =>
+    n.id === targetId ? { ...n, data: { ...n.data, parentId: parent } } : n,
+  );
+  // Re-derive the whole edge list from the updated tree so the moved node's
+  // old edge disappears and the new parent edge appears in one consistent
+  // snapshot (React Flow receives the controlled `edges` on the next render).
+  doc = { ...doc, nodes, edges: buildEdgesFromNodes(nodes) };
   emit();
 
   const res = await fetch(`/api/org-chart/${targetId}`, {

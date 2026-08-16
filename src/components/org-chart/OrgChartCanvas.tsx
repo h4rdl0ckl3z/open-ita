@@ -250,20 +250,26 @@ export function OrgChartCanvas({
               : "border-border hover:shadow-md"
           }`}
         >
-          {editable && (
-            <>
-              <Handle
-                type="target"
-                position={Position.Top}
-                className="!size-2.5 !border-primary !bg-primary"
-              />
-              <Handle
-                type="source"
-                position={Position.Bottom}
-                className="!size-2.5 !border-primary !bg-primary"
-              />
-            </>
-          )}
+          {/* Handles are ALWAYS rendered — React Flow needs them to anchor the
+              edges, so the read-only page (no edit affordances) still draws
+              the tree connections. In read-only mode they are non-interactive
+              and visually hidden (opacity-0 keeps them in the layout). */}
+          <Handle
+            type="target"
+            position={Position.Top}
+            isConnectable={editable}
+            className={`!size-2.5 !border-primary !bg-primary ${
+              !editable ? "!opacity-0 !pointer-events-none" : ""
+            }`}
+          />
+          <Handle
+            type="source"
+            position={Position.Bottom}
+            isConnectable={editable}
+            className={`!size-2.5 !border-primary !bg-primary ${
+              !editable ? "!opacity-0 !pointer-events-none" : ""
+            }`}
+          />
 
           {data.imageUrl ? (
             <img
