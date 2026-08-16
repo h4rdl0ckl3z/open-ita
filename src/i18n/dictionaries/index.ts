@@ -366,6 +366,7 @@ export interface Dictionary {
       trendAverage: string;
       trendTarget: string;
       toolScoreHistory: string;
+      toolAuditLogs: string;
     };
     themeEditor: {
       title: string;
@@ -598,6 +599,37 @@ export interface Dictionary {
       publishedLabel: string;
       groupAvg: string;
       viewYear: string;
+    };
+    auditLogs: {
+      title: string;
+      subtitle: string;
+      moduleLabel: string;
+      actionLabel: string;
+      searchLabel: string;
+      searchPlaceholder: string;
+      fromLabel: string;
+      toLabel: string;
+      applyLabel: string;
+      clearLabel: string;
+      allModules: string;
+      allActions: string;
+      noResults: string;
+      totalLabel: string;
+      timeCol: string;
+      moduleCol: string;
+      actionCol: string;
+      userCol: string;
+      entityCol: string;
+      ipCol: string;
+      detailsLabel: string;
+      oldValuesLabel: string;
+      newValuesLabel: string;
+      metadataLabel: string;
+      userAgentLabel: string;
+      prevPage: string;
+      nextPage: string;
+      pageInfo: string;
+      noEntity: string;
     };
     eserviceEditor: {
       title: string;

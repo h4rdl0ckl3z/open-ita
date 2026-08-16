@@ -470,7 +470,8 @@
       "trendExportCsv": "Export CSV",
       "trendAverage": "Average",
       "trendTarget": "Target",
-      "toolScoreHistory": "ITA score history"
+      "toolScoreHistory": "ITA score history",
+      "toolAuditLogs": "Audit logs"
     },
     "themeEditor": {
       "title": "Theme editor",
@@ -703,6 +704,37 @@
       "publishedLabel": "published",
       "groupAvg": "Group average",
       "viewYear": "Open this fiscal year"
+    },
+    "auditLogs": {
+      "title": "System audit logs",
+      "subtitle": "Inspect every action recorded in sys_audit_logs — filter by module, action, user or date range, and expand a row to see the before/after values",
+      "moduleLabel": "Module",
+      "actionLabel": "Action",
+      "searchLabel": "Search",
+      "searchPlaceholder": "Search user or target ID…",
+      "fromLabel": "From",
+      "toLabel": "To",
+      "applyLabel": "Filter",
+      "clearLabel": "Clear filters",
+      "allModules": "All modules",
+      "allActions": "All actions",
+      "noResults": "No entries match the current filters",
+      "totalLabel": "{count} entries",
+      "timeCol": "Time",
+      "moduleCol": "Module",
+      "actionCol": "Action",
+      "userCol": "Actor",
+      "entityCol": "Target",
+      "ipCol": "IP",
+      "detailsLabel": "Details",
+      "oldValuesLabel": "Old values",
+      "newValuesLabel": "New values",
+      "metadataLabel": "Metadata",
+      "userAgentLabel": "User-Agent",
+      "prevPage": "Previous",
+      "nextPage": "Next",
+      "pageInfo": "Page {page} of {total}",
+      "noEntity": "—"
     },
     "eserviceEditor": {
       "title": "Manage e-Services",

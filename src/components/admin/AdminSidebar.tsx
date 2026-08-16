@@ -15,6 +15,7 @@ import {
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  ScrollText,
   Settings2,
 } from "lucide-react";
 
@@ -129,6 +130,12 @@ export function AdminSidebar({
         href: `${base}/settings`,
         label: t.toolSettings,
         icon: Settings2,
+      },
+      {
+        key: "audit-logs",
+        href: `${base}/audit-logs`,
+        label: t.toolAuditLogs,
+        icon: ScrollText,
       },
     ],
     [base, t],

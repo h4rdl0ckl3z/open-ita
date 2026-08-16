@@ -49,6 +49,8 @@ export function AdminBreadcrumb({
           return t.toolTheme;
         case "settings":
           return t.toolSettings;
+        case "audit-logs":
+          return t.toolAuditLogs;
         default:
           return undefined;
       }

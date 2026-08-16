@@ -470,7 +470,8 @@
       "trendExportCsv": "ส่งออก CSV",
       "trendAverage": "เฉลี่ย",
       "trendTarget": "เป้าหมาย",
-      "toolScoreHistory": "ประวัติคะแนน ITA"
+      "toolScoreHistory": "ประวัติคะแนน ITA",
+      "toolAuditLogs": "บันทึกการใช้งาน"
     },
     "themeEditor": {
       "title": "เครื่องมือปรับแต่งธีม",
@@ -703,6 +704,37 @@
       "publishedLabel": "เผยแพร่แล้ว",
       "groupAvg": "ค่าเฉลี่ยกลุ่ม",
       "viewYear": "เปิดปีงบประมาณนี้"
+    },
+    "auditLogs": {
+      "title": "บันทึกการใช้งานระบบ",
+      "subtitle": "ตรวจสอบบันทึกการดำเนินการทั้งหมดใน sys_audit_logs — กรองตามโมดูล การกระทำ ผู้ใช้ หรือช่วงเวลา และขยายแถวเพื่อดูค่าก่อน/หลังการแก้ไข",
+      "moduleLabel": "โมดูล",
+      "actionLabel": "การกระทำ",
+      "searchLabel": "ค้นหา",
+      "searchPlaceholder": "ค้นหาผู้ใช้ หรือ ID เป้าหมาย…",
+      "fromLabel": "จากวันที่",
+      "toLabel": "ถึงวันที่",
+      "applyLabel": "กรอง",
+      "clearLabel": "ล้างตัวกรอง",
+      "allModules": "ทุกโมดูล",
+      "allActions": "ทุกการกระทำ",
+      "noResults": "ไม่พบรายการที่ตรงกับเงื่อนไข",
+      "totalLabel": "พบ {count} รายการ",
+      "timeCol": "เวลา",
+      "moduleCol": "โมดูล",
+      "actionCol": "การกระทำ",
+      "userCol": "ผู้ดำเนินการ",
+      "entityCol": "เป้าหมาย",
+      "ipCol": "IP",
+      "detailsLabel": "รายละเอียด",
+      "oldValuesLabel": "ค่าก่อนแก้ไข",
+      "newValuesLabel": "ค่าหลังแก้ไข",
+      "metadataLabel": "ข้อมูลเพิ่มเติม",
+      "userAgentLabel": "User-Agent",
+      "prevPage": "ก่อนหน้า",
+      "nextPage": "ถัดไป",
+      "pageInfo": "หน้า {page} จาก {total}",
+      "noEntity": "—"
     },
     "eserviceEditor": {
       "title": "จัดการ e-Services",

@@ -164,17 +164,59 @@ export async function seedApproval(actorUserId: string): Promise<void> {
     });
   }
 
+  /* 6. Demo audit trail — a realistic spread across modules, actions and
+   * dates so the `/admin/audit-logs` filters have something to search. Only
+   * seeded when the table is empty (append-only compliance trail). */
   const sysAuditCount = await db
     .select({ id: sysAuditLogs.id })
     .from(sysAuditLogs)
     .limit(1);
   if (sysAuditCount.length === 0) {
-    await db.insert(sysAuditLogs).values({
-      module: "NAVIGATION",
-      action: "CREATE",
-      entityId: "about",
-      actorUserId: actor,
-      metadata: { source: "seed" },
-    });
+    const officer = "b0a9c3d2-e4f5-4a6b-8c7d-9e0f1a2b3c4d";
+    const DAY = 86_400_000;
+    const entries: Array<{
+      module: string;
+      action: string;
+      entityId: string;
+      actor: string;
+      daysAgo: number;
+      ip: string;
+      oldValues?: Record<string, unknown>;
+      newValues?: Record<string, unknown>;
+      metadata?: Record<string, unknown>;
+    }> = [
+      { module: "NAVIGATION", action: "CREATE", entityId: "about", actor, daysAgo: 14, ip: "10.0.0.5", metadata: { source: "seed" } },
+      { module: "NAVIGATION", action: "UPDATE", entityId: "home", actor: officer, daysAgo: 11, ip: "10.0.0.9", metadata: { label: "hero" } },
+      { module: "DYNAMIC_PAGE", action: "CREATE", entityId: "contact", actor, daysAgo: 10, ip: "10.0.0.5", metadata: { slug: "contact" } },
+      { module: "ITA", action: "CREATE", entityId: "O1/2569", actor: officer, daysAgo: 9, ip: "10.0.0.9", newValues: { score: 100, status: "published" } },
+      { module: "E_APPROVAL", action: "SUBMIT", entityId: SAMPLE_DOC_NUMBER, actor, daysAgo: 8, ip: "10.0.0.5", metadata: { step: 1 } },
+      { module: "E_APPROVAL", action: "APPROVE", entityId: SAMPLE_DOC_NUMBER, actor, daysAgo: 7, ip: "10.0.0.5", oldValues: { status: "pending" }, newValues: { status: "approved" } },
+      { module: "ITA", action: "UPDATE", entityId: "O14/2569", actor: officer, daysAgo: 7, ip: "10.0.0.9", oldValues: { score: 72 }, newValues: { score: 78 } },
+      { module: "THEME", action: "UPDATE", entityId: "theme-v1", actor, daysAgo: 6, ip: "10.0.0.5", metadata: { version: 2 } },
+      { module: "E_SERVICE", action: "CREATE", entityId: "tax-payment", actor: officer, daysAgo: 5, ip: "10.0.0.9" },
+      { module: "E_APPROVAL", action: "REJECT", entityId: "APP-2026-002", actor, daysAgo: 5, ip: "10.0.0.5", oldValues: { status: "pending" }, newValues: { status: "rejected" }, metadata: { reason: "เอกสารไม่ครบ" } },
+      { module: "DYNAMIC_PAGE", action: "UPDATE", entityId: "about", actor, daysAgo: 4, ip: "10.0.0.5" },
+      { module: "E_SERVICE", action: "UPDATE", entityId: "waste-fee", actor: officer, daysAgo: 4, ip: "10.0.0.9" },
+      { module: "THEME", action: "UPDATE", entityId: "theme-v2", actor, daysAgo: 3, ip: "10.0.0.5", metadata: { version: 3 } },
+      { module: "E_APPROVAL", action: "SUBMIT", entityId: "APP-2026-003", actor: officer, daysAgo: 2, ip: "10.0.0.9", metadata: { step: 1 } },
+      { module: "DYNAMIC_PAGE", action: "UPDATE", entityId: "contact", actor: officer, daysAgo: 2, ip: "10.0.0.9" },
+      { module: "E_APPROVAL", action: "APPROVE", entityId: "APP-2026-003", actor, daysAgo: 1, ip: "10.0.0.5", oldValues: { status: "pending" }, newValues: { status: "approved" } },
+      { module: "E_SERVICE", action: "UPDATE", entityId: "tax-payment", actor, daysAgo: 1, ip: "10.0.0.5", oldValues: { serviceUrl: "https://old.example.com" }, newValues: { serviceUrl: "https://pay.example.com" } },
+      { module: "NAVIGATION", action: "UPDATE", entityId: "menu", actor: officer, daysAgo: 0, ip: "10.0.0.9" },
+    ];
+    await db.insert(sysAuditLogs).values(
+      entries.map((entry) => ({
+        module: entry.module,
+        action: entry.action,
+        entityId: entry.entityId,
+        actorUserId: entry.actor,
+        oldValues: entry.oldValues,
+        newValues: entry.newValues,
+        metadata: { source: "seed-demo", ...entry.metadata },
+        ipAddress: entry.ip,
+        userAgent: "OpenITA Seed Demo",
+        createdAt: new Date(Date.now() - entry.daysAgo * DAY),
+      })),
+    );
   }
 }

@@ -44,6 +44,7 @@ import type {
   ItaIndicator,
   ItaStatus,
 } from "@/types/ita";
+import type { SysAuditLogRow } from "@/db/schema/approval";
 import type { EServiceRow } from "@/db/schema/content";
 import type { PagesRow } from "@/db/schema/pages";
 import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
@@ -1157,6 +1158,121 @@ export async function getItaScoreHistory(): Promise<ItaScoreHistory> {
     };
   });
   return { rows, years };
+}
+
+/* ==========================================================================
+   Admin audit logs (sys_audit_logs — DB-only)
+   ========================================================================== */
+
+/** Filters for the admin audit-log page (URL search params). */
+export interface AuditLogFilters {
+  /** Exact `module` match (e.g. E_APPROVAL / ITA / DYNAMIC_PAGE). */
+  module?: string;
+  /** Exact `action` match (e.g. CREATE / UPDATE / APPROVE). */
+  action?: string;
+  /** Free-text search over actor user id + target entity id. */
+  query?: string;
+  /** Inclusive start date `YYYY-MM-DD`. */
+  from?: string;
+  /** Inclusive end date `YYYY-MM-DD`. */
+  to?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+/** One page of `sys_audit_logs` + the filter options for the admin page. */
+export interface AuditLogPage {
+  rows: SysAuditLogRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  /** Distinct modules present in the table (for the filter dropdown). */
+  modules: string[];
+  /** Distinct actions present in the table (for the filter dropdown). */
+  actions: string[];
+}
+
+/**
+ * Paginated, filterable `sys_audit_logs` for `/admin/audit-logs`. DB-only —
+ * the admin panel reads the real compliance trail (no demo fallback).
+ * Filters map 1:1 to the page's URL search params; rows are newest-first.
+ */
+export async function getAuditLogs(
+  filters: AuditLogFilters = {},
+): Promise<AuditLogPage> {
+  const empty: AuditLogPage = {
+    rows: [],
+    total: 0,
+    page: 1,
+    pageSize: 25,
+    totalPages: 0,
+    modules: [],
+    actions: [],
+  };
+  if (!process.env.DATABASE_URL) return empty;
+
+  const [{ sysAuditLogs }, { getDb }, { and, count, desc, eq, gte, lte, sql }] =
+    await Promise.all([
+      import("@/db/schema/approval"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+  const page = Math.max(1, filters.page ?? 1);
+  const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 25));
+
+  const conditions = [];
+  if (filters.module) {
+    conditions.push(eq(sysAuditLogs.module, filters.module));
+  }
+  if (filters.action) {
+    conditions.push(eq(sysAuditLogs.action, filters.action));
+  }
+  if (filters.query) {
+    const pattern = `%${filters.query}%`;
+    conditions.push(
+      sql`(${sysAuditLogs.actorUserId} ilike ${pattern} or ${sysAuditLogs.entityId} ilike ${pattern})`,
+    );
+  }
+  if (filters.from) {
+    conditions.push(
+      gte(sysAuditLogs.createdAt, new Date(`${filters.from}T00:00:00`)),
+    );
+  }
+  if (filters.to) {
+    conditions.push(
+      lte(sysAuditLogs.createdAt, new Date(`${filters.to}T23:59:59.999`)),
+    );
+  }
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+  const [totalRow, rows, distinct] = await Promise.all([
+    db.select({ total: count() }).from(sysAuditLogs).where(where),
+    db
+      .select()
+      .from(sysAuditLogs)
+      .where(where)
+      .orderBy(desc(sysAuditLogs.createdAt), desc(sysAuditLogs.id))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+    db
+      .selectDistinct({
+        module: sysAuditLogs.module,
+        action: sysAuditLogs.action,
+      })
+      .from(sysAuditLogs),
+  ]);
+  const total = totalRow[0]?.total ?? 0;
+  return {
+    rows,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    modules: [...new Set(distinct.map((d) => d.module))].sort(),
+    actions: [...new Set(distinct.map((d) => d.action))].sort(),
+  };
 }
 
 /* ==========================================================================
