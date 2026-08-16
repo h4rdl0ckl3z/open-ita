@@ -23,17 +23,13 @@ export interface OrgChartApiNode {
   };
 }
 
-export interface OrgChartApiEdge {
-  id: string;
-  source: string;
-  target: string;
-}
-
 /**
- * `GET /api/org-chart` — public read of the org chart as a React Flow
- * document: `{ nodes, edges }`. Edges are derived from `parent_id` (one edge
- * per child → parent), so the client never persists edges — moving a node's
- * parent (drag a handle onto another node) is a `parent_id` change.
+ * `GET /api/org-chart` — public read of the org chart as a React Flow node
+ * document: `{ nodes }`. Edges are NOT included: each node carries its
+ * `parentId`, and both the client canvas and any consumer derive the edges
+ * from that tree (one edge per child → parent) — the same rule the API used
+ * to apply. Moving a node's parent (drag a handle onto another node) is a
+ * `parent_id` change, never a persisted edge.
  */
 export async function GET() {
   try {
@@ -55,15 +51,7 @@ export async function GET() {
       },
     }));
 
-    const edges: OrgChartApiEdge[] = rows
-      .filter((row) => row.parentId !== null)
-      .map((row) => ({
-        id: `e-${row.parentId}-${row.id}`,
-        source: String(row.parentId),
-        target: String(row.id),
-      }));
-
-    return NextResponse.json({ nodes, edges });
+    return NextResponse.json({ nodes });
   } catch (error) {
     console.error("GET org-chart failed:", error);
     return NextResponse.json(
