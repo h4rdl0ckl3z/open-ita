@@ -8,11 +8,18 @@ import { signOut, useSession } from "@/lib/auth-client";
 import type { Dictionary } from "@/i18n/request";
 
 /**
- * Admin sign-out control (mounted in the admin layout). Reads the session via
- * the shared `authClient` and signs out in place — the admin layout guard
- * then sends the visitor back to /login on the next navigation.
+ * Admin sign-out control (mounted in the admin layout/sidebar). Reads the
+ * session via the shared `authClient` and signs out in place — the admin
+ * layout guard then sends the visitor back to /login on the next navigation.
+ * `compact` renders the sidebar variant (email + icon button in one row).
  */
-export function AdminSignOut({ dict }: { dict: Dictionary }) {
+export function AdminSignOut({
+  dict,
+  compact = false,
+}: {
+  dict: Dictionary;
+  compact?: boolean;
+}) {
   const router = useRouter();
   const t = dict.admin.login;
   const { data: session } = useSession();
@@ -22,6 +29,27 @@ export function AdminSignOut({ dict }: { dict: Dictionary }) {
   async function handleSignOut() {
     await signOut();
     router.refresh();
+  }
+
+  if (compact) {
+    return (
+      <div className="flex w-full items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-xs text-muted-foreground">
+          {session.user.email}
+        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => void handleSignOut()}
+          aria-label={t.signOutLabel}
+          title={t.signOutLabel}
+          className="shrink-0 text-muted-foreground hover:text-destructive"
+        >
+          <LogOut aria-hidden />
+        </Button>
+      </div>
+    );
   }
 
   return (
