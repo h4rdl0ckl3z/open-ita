@@ -449,6 +449,7 @@
       "toolThemeDesc": "Switch themes, colors, fonts and shapes of the site",
       "toolSettings": "Site settings",
       "toolSettingsDesc": "Edit agency identity, contact info and external links",
+      "toolOrgChartDesc": "Arrange the drag & drop organizational chart for the public site (ITA O1)",
       "auditModule": "Module",
       "auditAction": "Action",
       "auditActor": "Actor",
@@ -480,7 +481,34 @@
       "trendTarget": "Target",
       "toolScoreHistory": "ITA score history",
       "toolAuditLogs": "Audit logs",
-      "toolUsers": "Users & roles"
+      "toolUsers": "Users & roles",
+      "toolOrgChart": "Org chart"
+    },
+    "orgChart": {
+      "title": "Organizational chart",
+      "subtitle": "Manage the organization structure with drag & drop (React Flow) — add, edit, delete nodes, or drag a connection to move a node under a new parent.",
+      "addRoot": "Add root node",
+      "addChild": "Add child",
+      "editLabel": "Edit",
+      "deleteLabel": "Delete",
+      "nameThLabel": "Name (Thai)",
+      "nameEnLabel": "Name (English)",
+      "roleThLabel": "Position (Thai)",
+      "roleEnLabel": "Position (English)",
+      "saveLabel": "Save",
+      "savingLabel": "Saving…",
+      "cancelLabel": "Cancel",
+      "deleteConfirm": "Delete this node and all of its children?",
+      "loading": "Loading org chart…",
+      "empty": "No nodes yet — press \"Add root node\" to start.",
+      "loadError": "Failed to load the org chart",
+      "saveError": "Failed to save",
+      "nodeNameRequired": "A Thai name is required",
+      "selectedHint": "Node selected — press \"Add child\" to add a child node.",
+      "noSelection": "Click a node to select the parent before adding a child.",
+      "dragHint": "Drag nodes to arrange them — drag from the bottom handle onto another node to change the parent.",
+      "connectHint": "Drag from the bottom handle of a node onto another node to re-parent it.",
+      "root": "Root"
     },
     "themeEditor": {
       "title": "Theme editor",
@@ -1245,6 +1273,15 @@
     "filterEmpty": "No albums match the selected filters",
     "filterEmptyHint": "Try a different category or year",
     "clearFilters": "Clear filters"
+  },
+  "orgChart": {
+    "eyebrow": "About the organization",
+    "title": "Organizational chart",
+    "subtitle": "Administrative structure and division of the Thung Suk Subdistrict Administrative Organization",
+    "intro": "This chart shows how the TSAO is run — both the political and the permanent-staff sides — per ITA indicator O1.",
+    "loading": "Loading org chart…",
+    "empty": "No org chart data yet.",
+    "loadError": "Failed to load the org chart — please try again later."
   },
   "homeNews": {
     "eyebrow": "News & announcements",

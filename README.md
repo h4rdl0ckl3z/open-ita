@@ -30,6 +30,10 @@ audit trail, and a no-code **Theme Engine** editor) — fully bilingual
   `e_service_stats` (one row per service per month) and reported at
   `/admin/eservices/statistics` with monthly/quarterly views — **kept
   separate from website visit statistics** as the ITA caution requires.
+* **Org chart (ITA O1)** — `org_chart_nodes` tree rendered with React Flow on
+  the public `/org-chart` page; the admin editor (`/admin/org-chart`) adds,
+  edits, deletes and re-parents nodes by drag & drop (canvas positions and the
+  hierarchy persist through `/api/org-chart`).
 * **Theme Engine** — admin editor that persists a `ThemeConfig` (palette, fonts,
   shape, homepage hero + section ordering) to a single `web_config` row; supports
   `government` and `corporate` org modes.

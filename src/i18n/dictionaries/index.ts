@@ -344,6 +344,7 @@ export interface Dictionary {
       toolThemeDesc: string;
       toolSettings: string;
       toolSettingsDesc: string;
+      toolOrgChartDesc: string;
       auditModule: string;
       auditAction: string;
       auditActor: string;
@@ -376,6 +377,33 @@ export interface Dictionary {
       toolScoreHistory: string;
       toolAuditLogs: string;
       toolUsers: string;
+      toolOrgChart: string;
+    };
+    orgChart: {
+      title: string;
+      subtitle: string;
+      addRoot: string;
+      addChild: string;
+      editLabel: string;
+      deleteLabel: string;
+      nameThLabel: string;
+      nameEnLabel: string;
+      roleThLabel: string;
+      roleEnLabel: string;
+      saveLabel: string;
+      savingLabel: string;
+      cancelLabel: string;
+      deleteConfirm: string;
+      loading: string;
+      empty: string;
+      loadError: string;
+      saveError: string;
+      nodeNameRequired: string;
+      selectedHint: string;
+      noSelection: string;
+      dragHint: string;
+      connectHint: string;
+      root: string;
     };
     themeEditor: {
       title: string;
@@ -1140,6 +1168,15 @@ export interface Dictionary {
     filterEmpty: string;
     filterEmptyHint: string;
     clearFilters: string;
+  };
+  orgChart: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    intro: string;
+    loading: string;
+    empty: string;
+    loadError: string;
   };
   homeNews: {
     eyebrow: string;

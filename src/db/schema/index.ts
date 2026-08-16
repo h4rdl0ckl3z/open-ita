@@ -16,6 +16,7 @@ export * from "./auth-schema";
 export * from "./content";
 export * from "./ita";
 export * from "./navigation";
+export * from "./org-chart";
 export * from "./pages";
 export * from "./settings";
 export * from "./theme-settings";

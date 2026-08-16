@@ -21,7 +21,8 @@ export type AuditModule =
   | "NAVIGATION"
   | "THEME"
   | "E_SERVICE"
-  | "USER_ADMIN";
+  | "USER_ADMIN"
+  | "ORG_CHART";
 
 export type AuditAction =
   | "CREATE"

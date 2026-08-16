@@ -39,6 +39,7 @@ import { webConfig } from "@/db/schema/settings";
 import { users } from "@/db/schema/auth-schema";
 import { seedApproval } from "./approval";
 import { seedNavigation, seedPages } from "./navigation";
+import { seedOrgChart } from "./org-chart";
 import { seedTiptapPages } from "./pages";
 import { seedThemeSettings } from "./theme-settings";
 import { seedWebSettings } from "./web-settings";
@@ -287,6 +288,8 @@ async function main() {
   await seedAdmin();
   // ITA documents / indicators / disclosure posts — before general content.
   await seedIta();
+  // Org chart — the O1 structure the evaluation links to.
+  await seedOrgChart();
   if (!isProduction) {
     await seedContent();
     // E-service usage stats — after content so the FK targets exist.

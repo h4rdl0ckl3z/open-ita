@@ -19,6 +19,7 @@ import {
 } from "./approval";
 import { accounts, sessions, users } from "./auth-schema";
 import { sysNavigation } from "./navigation";
+import { orgChartNodes } from "./org-chart";
 import { ita, itaDocuments, itaYear } from "./ita";
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -73,6 +74,22 @@ export const sysNavigationRelations = relations(
     }),
     children: many(sysNavigation, {
       relationName: "nav_hierarchy",
+    }),
+  }),
+);
+
+/* ── org chart hierarchy ──────────────────────────────────────────────── */
+
+export const orgChartNodesRelations = relations(
+  orgChartNodes,
+  ({ one, many }) => ({
+    parent: one(orgChartNodes, {
+      fields: [orgChartNodes.parentId],
+      references: [orgChartNodes.id],
+      relationName: "org_chart_hierarchy",
+    }),
+    children: many(orgChartNodes, {
+      relationName: "org_chart_hierarchy",
     }),
   }),
 );

@@ -22,6 +22,13 @@
       "when": 1786908621223,
       "tag": "0002_superb_madame_web",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1786911642012,
+      "tag": "0003_nifty_microbe",
+      "breakpoints": true
     }
   ]
 }

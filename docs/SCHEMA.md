@@ -21,6 +21,7 @@ The schema is split into seven modules under `src/db/schema/`, each covering one
 | `ita.ts` | `ita`, `ita_year`, `ita_documents` | ITA/OIT portal (O1–O41) topics, per-year disclosures, attachments (`refactorCode/schema.md` §3) |
 | `settings.ts` | `web_config` | Single-row org configuration (theme + site config) |
 | `navigation.ts` | `sys_navigation`, `dynamic_pages` | Dynamic nav tree + Craft.js layout pages (`refactorCode/schema.md` §1–§2) |
+| `org-chart.ts` | `org_chart_nodes` | Organizational chart node tree rendered with React Flow (`/org-chart`, ITA O1) |
 | `pages.ts` | `pages` | Tiptap rich-text pages — bilingual `editor.getJSON()` JSONB (`refactorCode/tiptap.md`) |
 | `theme-settings.ts` | `theme_settings` | Named switchable theme configs (colors, typography, component variants) in one JSONB (`refactorCode/theme-settings.md`) |
 | `approval.ts` | `approval_templates`, `approval_template_steps`, `approval_documents`, `approval_steps`, `sys_audit_logs`, `approval_audit_logs` | e-Approval workflow + unified system audit (`refactorCode/schema.md` §4–§5) |
@@ -30,7 +31,7 @@ The schema is split into seven modules under `src/db/schema/`, each covering one
 consumers may import from it (`import { itaDocuments } from "@/db/schema"`) or from the
 individual modules (e.g. `@/db/schema/content`). `src/db/index.ts` builds the drizzle
 instance with `import * as schema from "./schema"`, which wires `db.query.*` for every
-table (23 tables).
+table (24 tables).
 
 ### 1.1 Conventions
 
@@ -297,7 +298,7 @@ Unified, immutable compliance trail across modules (helper: `src/lib/audit.ts`).
 | Column | Type | Constraints / Notes |
 | --- | --- | --- |
 | `id` | `serial` | PK |
-| `module` | `varchar(50)` | `E_APPROVAL` \| `ITA` \| `DYNAMIC_PAGE` \| `NAVIGATION` \| `THEME` \| `E_SERVICE`, not null |
+| `module` | `varchar(50)` | `E_APPROVAL` \| `ITA` \| `DYNAMIC_PAGE` \| `NAVIGATION` \| `THEME` \| `E_SERVICE` \| `USER_ADMIN` \| `ORG_CHART`, not null |
 | `action` | `varchar(50)` | `CREATE` \| `UPDATE` \| `DELETE` \| `APPROVE` \| `REJECT` \| `SUBMIT`, not null |
 | `entityId` | `varchar(100)` | ID of the target resource |
 | `actorUserId` | `text` | not null |
@@ -473,6 +474,28 @@ Tokens the spec palette does not define (`--muted-foreground`, `--gold`,
 `setActiveTheme(themeKey)` (`src/app/actions/theme-actions.ts`, admin-only,
 audit-logged) or by flipping `is_active` directly.
 
+### 2.27 `org_chart_nodes` — org-chart.ts
+
+Organizational chart node tree (ITA O1) — one row per chart node, rendered
+by React Flow (`@xyflow/react`) on the public `/org-chart` page and edited
+at `/admin/org-chart`. The hierarchy is a `parent_id` pointer (no DB-level
+self-FK, mirroring `sys_navigation`); cycles are rejected by the API
+(`/api/org-chart/[id]` walks the ancestor chain) and deleting a node removes
+its whole subtree at the application layer.
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `parentId` | `integer` | hierarchy pointer — null = root (no DB FK, see above) |
+| `name` | `jsonb` | `$type<LocalizedText>()`, not null |
+| `role` | `jsonb` | `$type<LocalizedText>()`, not null — position title |
+| `positionX` / `positionY` | `double precision` | default `0`, not null — React Flow canvas coordinates (drag-and-drop layout persists) |
+| `sortOrder` | `integer` | default `0`, not null — sibling ordering fallback |
+| `createdAt` / `updatedAt` | `timestamp` | audit columns |
+
+Index: `org_chart_parent_id_idx` (`parent_id`). Relation:
+`orgChartNodesRelations` (`parent` / `children`, `relationName: "org_chart_hierarchy"`).
+
 ### 2.11 `corporate_content` — content.ts
 
 Corporate homepage bundle (Theme Engine Phase 4) — single fixed row.
@@ -542,6 +565,8 @@ approvalDocuments ── one approvalTemplates · many approvalSteps · many app
 approvalSteps ── one approvalDocuments
 
 approvalAuditLogs ── one approvalDocuments
+
+orgChartNodes ── one parent (self) · many children (self)   [relationName: org_chart_hierarchy]
 ```
 
 ---
@@ -612,6 +637,19 @@ external URL (`trackEServiceUse()` in `src/lib/eservice-track.ts`, with a
 1.5 s per-link dedupe). The admin report at `/admin/eservices/statistics`
 reads the same table via `getEServiceUsageStats()`.
 
+### 4.2c Org chart API (`/api/org-chart`)
+
+The org chart is served through its own CRUD API (routes in `src/app/api/org-chart/`),
+read by the `OrgChartCanvas` component via the external store
+(`src/lib/org-chart-store.ts`, `useSyncExternalStore`):
+
+| Endpoint | Behavior |
+| --- | --- |
+| `GET /api/org-chart` | Public — `{ nodes: [{ id, position, data: { name, role, parentId, sortOrder } }], edges: [{ id, source, target }] }`; edges are derived from `parent_id` (one edge per child → parent) |
+| `POST /api/org-chart` | Admin — create a node `{ name, role, parentId?, position? }`; a new root lands below the lowest node; returns the created node (201), audit-logged `ORG_CHART/CREATE` |
+| `PATCH /api/org-chart/[id]` | Admin — update any subset of `{ name, role, parentId, position }`; moving a node under itself/descendant is rejected (400); audit-logged `ORG_CHART/UPDATE` |
+| `DELETE /api/org-chart/[id]` | Admin — delete the node **and its whole subtree** (collected bottom-up); audit-logged `ORG_CHART/DELETE` |
+
 ### 4.3 Seeding
 
 `npm run db:seed` (`src/db/seed/index.ts`) is idempotent:
@@ -622,7 +660,10 @@ reads the same table via `getEServiceUsageStats()`.
    `admin@thungsuk.go.th` / `admin1234`). Re-running never resets an existing password.
 3. Seeds the ITA tables (documents, indicators, ITA-linked posts) via `seedIta()`
    from `src/db/seed/ita.ts`.
-4. Seeds the remaining content tables from the mock dataset with `onConflictDoNothing()`
+4. Seeds the org chart (mayor → deputy/permanent secretary → divisions) via
+   `seedOrgChart()` from `src/db/seed/org-chart.ts` (skips when the table has rows;
+   runs in production too — it backs ITA O1).
+5. Seeds the remaining content tables from the mock dataset with `onConflictDoNothing()`
    (existing rows, including production edits, are never touched).
 
 The `navigation.ts` / `approval.ts` tables (§2.16–§2.23) are seeded with demo
