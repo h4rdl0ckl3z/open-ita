@@ -23,7 +23,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { PanelLeftIcon } from "lucide-react"
+import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react"
 import { writeSidebarCollapsedCookie } from "@/lib/admin-sidebar-client"
 
 const SIDEBAR_WIDTH = "16rem"
@@ -257,7 +257,7 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar, state } = useSidebar()
 
   return (
     <Button
@@ -272,7 +272,11 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      <PanelLeftIcon />
+      {state === "collapsed" ? (
+        <PanelLeftOpenIcon aria-hidden />
+      ) : (
+        <PanelLeftCloseIcon aria-hidden />
+      )}
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   )

@@ -3,11 +3,8 @@
 import { AdminBreadcrumb } from "@/components/admin/AdminBreadcrumb";
 import { AdminKeyboardShortcuts } from "@/components/admin/AdminKeyboardShortcuts";
 import { AppSidebar } from "@/components/admin/app-sidebar";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/admin/sidebar";
+import { SidebarToggle } from "@/components/admin/SidebarToggle";
+import { SidebarInset, SidebarProvider } from "@/components/admin/sidebar";
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 
@@ -38,9 +35,13 @@ export function AdminShell({
       <AdminKeyboardShortcuts dict={dict} lang={lang} />
       <AppSidebar dict={dict} lang={lang} />
       <SidebarInset className="bg-muted/30!">
-        {/* Mobile top bar (lg:hidden) — hamburger + breadcrumb */}
+        {/* Mobile top bar (lg:hidden) — toggle + breadcrumb */}
         <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden print:hidden">
-          <SidebarTrigger aria-label={t.collapseSidebar} className="-ml-1 shrink-0" />
+          <SidebarToggle
+            collapseLabel={t.collapseSidebar}
+            expandLabel={t.expandSidebar}
+            className="-ml-1 shrink-0"
+          />
           <span className="min-w-0 flex-1">
             <AdminBreadcrumb dict={dict} lang={lang} showRoot={false} />
           </span>
@@ -50,7 +51,11 @@ export function AdminShell({
             the mobile top bar so it is available on every screen size; h-14
             and root-less crumbs keep both bars visually identical. */}
         <div className="sticky top-0 z-30 hidden h-14 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:flex print:hidden">
-          <SidebarTrigger aria-label={t.collapseSidebar} className="-ml-1 shrink-0" />
+          <SidebarToggle
+            collapseLabel={t.collapseSidebar}
+            expandLabel={t.expandSidebar}
+            className="-ml-1 shrink-0"
+          />
           <AdminBreadcrumb dict={dict} lang={lang} showRoot={false} />
         </div>
 

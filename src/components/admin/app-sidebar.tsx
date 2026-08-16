@@ -12,8 +12,6 @@ import {
   LayoutDashboard,
   LayoutTemplate,
   Palette,
-  PanelLeftClose,
-  PanelLeftOpen,
   ScrollText,
   Settings2,
 } from "lucide-react";
@@ -41,7 +39,6 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/admin/sidebar";
-import { Button } from "@/components/ui/button";
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 
@@ -68,8 +65,7 @@ export function AppSidebar({
   const t = dict.admin.dashboard;
   const base = `/${lang}/admin`;
   const pathname = usePathname();
-  const { state, toggleSidebar, setOpen } = useSidebar();
-  const collapsed = state === "collapsed";
+  const { toggleSidebar, setOpen } = useSidebar();
 
   // Persisted per-browser (localStorage): whether the "Configuration" group
   // is expanded. Applied after mount (two-pass) so the server render always
@@ -185,37 +181,22 @@ export function AppSidebar({
       collapsible="icon"
       className="border-r border-border bg-background print:hidden"
     >
+      {/* Header keeps just the app logo; the collapse/expand toggle lives in
+          the breadcrumb bar (SidebarToggle) so it is not duplicated. The logo
+          icon stays centered when the sidebar is collapsed to the icon rail. */}
       <SidebarHeader>
-        <div className="flex h-14 shrink-0 items-center gap-1 border-b border-border px-2 group-data-[collapsible=icon]:justify-center">
+        <div className="flex h-14 shrink-0 items-center border-b border-border px-2 group-data-[collapsible=icon]:justify-center">
           <Link
             href={base}
-            className="flex min-w-0 items-center gap-3 font-heading text-sm font-bold text-foreground transition-colors hover:text-primary group-data-[collapsible=icon]:hidden"
+            className="flex min-w-0 items-center gap-3 font-heading text-sm font-bold text-foreground transition-colors hover:text-primary"
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <LayoutDashboard className="size-4" aria-hidden />
             </span>
-            <span className="truncate">{t.title}</span>
+            <span className="truncate group-data-[collapsible=icon]:hidden">
+              {t.title}
+            </span>
           </Link>
-          <span className="ml-auto group-data-[collapsible=icon]:hidden" />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={toggleSidebar}
-            aria-label={
-              collapsed ? t.expandSidebarShortcut : t.collapseSidebarShortcut
-            }
-            title={
-              collapsed ? t.expandSidebarShortcut : t.collapseSidebarShortcut
-            }
-            className="shrink-0 text-muted-foreground"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="size-4" aria-hidden />
-            ) : (
-              <PanelLeftClose className="size-4" aria-hidden />
-            )}
-          </Button>
         </div>
       </SidebarHeader>
 
