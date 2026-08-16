@@ -41,6 +41,10 @@ const MAIN_MENU: {
         internalUrl: "/ita",
       },
       {
+        title: { th: "ตรวจสอบรายปี", en: "Review by year" },
+        internalUrl: "/ita/evaluation",
+      },
+      {
         title: { th: "รายงานผลการประเมิน", en: "Assessment reports" },
         internalUrl: "/ita-reports",
       },

@@ -15,6 +15,7 @@ export const NAV_PATHS = {
   ita: "/ita",
   itaPortal: "/ita-portal",
   itaReports: "/ita-reports",
+  itaEvaluation: "/ita/evaluation",
   egp: "/e-gp",
   news: "/news",
   /** Event photo gallery — image albums derived from news items with media. */

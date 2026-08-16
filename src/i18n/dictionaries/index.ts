@@ -20,6 +20,7 @@ export interface Dictionary {
     itaDocuments: string;
     itaPortal: string;
     itaReports: string;
+    itaEvaluation: string;
     news: string;
     egp: string;
     contact: string;
@@ -980,6 +981,26 @@ export interface Dictionary {
   itaPortal: {
     title: string;
     subtitle: string;
+  };
+  itaEvaluation: {
+    title: string;
+    subtitle: string;
+    eyebrow: string;
+    navLabel: string;
+    fiscalYear: string;
+    previous: string;
+    next: string;
+    avgScore: string;
+    scoredOf: string;
+    progressLabel: string;
+    documentsLabel: string;
+    withDocumentsDesc: string;
+    thresholdPass: string;
+    thresholdFail: string;
+    withDocsOf: string;
+    noDocs: string;
+    typeUpload: string;
+    typeExternal: string;
   };
   itaReports: {
     title: string;

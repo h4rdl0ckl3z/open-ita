@@ -20,6 +20,7 @@
     "itaDocuments": "ITA Documents",
     "itaPortal": "ITA Portal",
     "itaReports": "ITA Reports",
+    "itaEvaluation": "Review by year",
     "news": "News",
     "egp": "e-GP",
     "contact": "Contact",
@@ -1085,6 +1086,26 @@
   "itaPortal": {
     "title": "ITA Transparency Portal",
     "subtitle": "The organisation's transparency hub — assessment scores, document categories, disclosure progress across all O1–O41 indicators, and our working process."
+  },
+  "itaEvaluation": {
+    "title": "Review & assess ITA by year",
+    "subtitle": "Review the per-indicator disclosures (O1–O41) of each fiscal year for external assessment — pick a year from the navigation above.",
+    "eyebrow": "ITA Evaluation",
+    "navLabel": "Fiscal year",
+    "fiscalYear": "Fiscal year",
+    "previous": "Previous year",
+    "next": "Next year",
+    "avgScore": "Average score",
+    "scoredOf": "{n} of {total} indicators",
+    "progressLabel": "Progress",
+    "documentsLabel": "Disclosures",
+    "withDocumentsDesc": "indicators with attached documents",
+    "thresholdPass": "Meets threshold",
+    "thresholdFail": "Below threshold",
+    "withDocsOf": "{n}/{total} with documents",
+    "noDocs": "No disclosure documents for this indicator yet",
+    "typeUpload": "File",
+    "typeExternal": "Link"
   },
   "itaReports": {
     "title": "ITA Assessment Reports",

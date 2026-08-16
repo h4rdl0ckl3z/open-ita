@@ -1266,6 +1266,144 @@ export async function getItaScoreHistory(): Promise<ItaScoreHistory> {
   return { rows, years };
 }
 
+/** One attached disclosure document under an indicator's year row. */
+export interface ItaYearEvaluationDocument {
+  title: LocalizedText;
+  documentType: "upload" | "external_url";
+  documentUrl: string;
+  fileType: string | null;
+  fileSize: number | null;
+  sortOrder: number;
+}
+
+/** One indicator's row in the per-year evaluation page. */
+export interface ItaYearEvaluationIndicator {
+  itaCode: string;
+  title: LocalizedText;
+  group: ItaGroup;
+  score: number | null;
+  status: ItaStatus | null;
+  /** Attached disclosure documents for this (indicator, year) pair. */
+  documents: ItaYearEvaluationDocument[];
+}
+
+/** Per-year ITA evaluation page payload (`/ita/evaluation/[year]`). */
+export interface ItaYearEvaluation {
+  /** The requested fiscal year. */
+  year: number;
+  /** All fiscal years present in `ita_year`, newest first (navigation). */
+  years: number[];
+  /** Indicators O1–O41 with their per-year disclosure data. */
+  indicators: ItaYearEvaluationIndicator[];
+  summary: {
+    /** Mean score of indicators that have a score (null when none). */
+    averageScore: number | null;
+    /** Number of indicators with a stored score. */
+    scoredCount: number;
+    /** Number of indicators that have at least one attached document. */
+    withDocuments: number;
+    total: number;
+  };
+}
+
+/**
+ * Per-year ITA review payload — every indicator (O1–O41) with its disclosure
+ * row for one fiscal year plus the full year list, so the page can render
+ * the year navigation (`ita_navigation`), a summary card and the grouped
+ * indicator table for external assessment / review.
+ */
+export async function getItaYearEvaluation(
+  year: number,
+): Promise<ItaYearEvaluation | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ ita, itaYear, itaDocuments }, { getDb }, { asc, eq }] =
+    await Promise.all([
+      import("@/db/schema/ita"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+
+  const [topics, yearRows, docRows] = await Promise.all([
+    db.select().from(ita).orderBy(asc(ita.itaCode)),
+    db.select().from(itaYear).where(eq(itaYear.year, year)),
+    db
+      .select({
+        itaYearId: itaDocuments.itaYearId,
+        title: itaDocuments.title,
+        documentType: itaDocuments.documentType,
+        documentUrl: itaDocuments.documentUrl,
+        fileType: itaDocuments.fileType,
+        fileSize: itaDocuments.fileSize,
+        sortOrder: itaDocuments.sortOrder,
+      })
+      .from(itaDocuments)
+      .orderBy(asc(itaDocuments.sortOrder), asc(itaDocuments.id)),
+  ]);
+
+  const docsByYearId = new Map<number, ItaYearEvaluationDocument[]>();
+  for (const doc of docRows) {
+    const list = docsByYearId.get(doc.itaYearId) ?? [];
+    list.push({
+      title: doc.title,
+      documentType: doc.documentType,
+      documentUrl: doc.documentUrl,
+      fileType: doc.fileType,
+      fileSize: doc.fileSize,
+      sortOrder: doc.sortOrder,
+    });
+    docsByYearId.set(doc.itaYearId, list);
+  }
+
+  const rowByCode = new Map(
+    yearRows.map((row) => [row.itaCode, row]),
+  );
+
+  const indicators: ItaYearEvaluationIndicator[] = topics.map((topic) => {
+    const row = rowByCode.get(topic.itaCode);
+    return {
+      itaCode: topic.itaCode,
+      title: topic.title,
+      group: row?.group ?? itaGroupFromCode(topic.itaCode),
+      score: row?.score ?? null,
+      status: row?.status ?? null,
+      documents: row ? (docsByYearId.get(row.id) ?? []) : [],
+    };
+  });
+
+  const allYears = await db
+    .selectDistinct({ year: itaYear.year })
+    .from(itaYear);
+  const years = allYears
+    .map((row) => row.year)
+    .sort((a, b) => b - a);
+  if (years.length === 0) return undefined;
+
+  const scored = indicators.filter((item) => item.score !== null);
+  const averageScore =
+    scored.length > 0
+      ? Math.round(
+          (scored.reduce((sum, item) => sum + (item.score ?? 0), 0) /
+            scored.length) *
+            10,
+        ) / 10
+      : null;
+
+  return {
+    year,
+    years,
+    indicators,
+    summary: {
+      averageScore,
+      scoredCount: scored.length,
+      withDocuments: indicators.filter((item) => item.documents.length > 0)
+        .length,
+      total: indicators.length,
+    },
+  };
+}
+
 /* ==========================================================================
    Admin audit logs (sys_audit_logs — DB-only)
    ========================================================================== */
