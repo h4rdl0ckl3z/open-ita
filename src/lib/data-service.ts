@@ -419,32 +419,40 @@ async function queryDocuments(): Promise<ItaDocument[]> {
 }
 
 async function queryIndicators(): Promise<ItaIndicator[]> {
-  const [{ ita, itaYear }, { getDb }, { asc }] = await Promise.all([
+  const [{ ita, itaYear }, { getDb }, { asc, desc }] = await Promise.all([
     import("@/db/schema/ita"),
     import("@/db"),
     import("drizzle-orm"),
   ]);
   const db = getDb();
   const topics = await db.select().from(ita).orderBy(asc(ita.itaCode));
-  // One row per (topic, year) — disclosure status derives from having any
-  // published record for the current year.
+  // One row per (topic, year). The stored progress columns (group / status /
+  // score) come from the latest disclosure year, so the dashboard reflects
+  // real progress; topics without a stored value fall back to the derived
+  // defaults (band from the O-code, published when any year record exists).
   const years = await db
-    .select({ itaCode: itaYear.itaCode, year: itaYear.year })
-    .from(itaYear);
-  const yearByCode = new Map<string, number[]>();
+    .select({
+      itaCode: itaYear.itaCode,
+      year: itaYear.year,
+      group: itaYear.group,
+      status: itaYear.status,
+      score: itaYear.score,
+    })
+    .from(itaYear)
+    .orderBy(desc(itaYear.year));
+  const latestByCode = new Map<string, (typeof years)[number]>();
   for (const y of years) {
-    const list = yearByCode.get(y.itaCode) ?? [];
-    list.push(y.year);
-    yearByCode.set(y.itaCode, list);
+    if (!latestByCode.has(y.itaCode)) latestByCode.set(y.itaCode, y);
   }
   return topics.map((topic) => {
-    const codes = yearByCode.get(topic.itaCode) ?? [];
-    // The full `ita` row (itaCode, title) + the derived dashboard fields.
+    const latest = latestByCode.get(topic.itaCode);
+    // The full `ita` row (itaCode, title) + dashboard fields: stored values
+    // win, derived values fill in anything not persisted.
     return {
       ...topic,
-      group: itaGroupFromCode(topic.itaCode),
-      status: codes.length > 0 ? "published" : "pending",
-      score: codes.length > 0 ? 100 : 0,
+      group: latest?.group ?? itaGroupFromCode(topic.itaCode),
+      status: latest?.status ?? (latest ? "published" : "pending"),
+      score: latest?.score ?? (latest ? 100 : 0),
     };
   });
 }

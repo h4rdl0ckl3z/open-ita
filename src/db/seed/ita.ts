@@ -42,21 +42,39 @@ export async function seedIta(): Promise<void> {
     .onConflictDoNothing({ target: ita.itaCode });
 
   // 2. `ita_year` — one disclosure per (code, year), using the mock document
-  //    URL as the disclosure for the current fiscal year.
+  //    URL as the disclosure for the current fiscal year, and the mock
+  //    indicator's progress fields (group / status / score) as real columns
+  //    so the ITA dashboard reads actual progress from the DB.
   await db
     .insert(itaYear)
     .values(
-      mockDocuments.map((doc) => ({
-        itaCode: doc.itaCode,
-        year: SEED_YEAR,
-        title: doc.title,
-        documentType: "upload" as const,
-        documentUrl: doc.documentUrl,
-        fileKey: doc.documentUrl,
-      })),
+      mockDocuments.map((doc) => {
+        const indicator = mockIndicators.find(
+          (item) => item.itaCode === doc.itaCode,
+        );
+        return {
+          itaCode: doc.itaCode,
+          year: SEED_YEAR,
+          title: doc.title,
+          documentType: "upload" as const,
+          documentUrl: doc.documentUrl,
+          fileKey: doc.documentUrl,
+          group: indicator?.group ?? null,
+          status: indicator?.status ?? null,
+          score: indicator?.score ?? null,
+        };
+      }),
     )
-    .onConflictDoNothing({
+    .onConflictDoUpdate({
       target: [itaYear.itaCode, itaYear.year],
+      // Progress fields are seeded from the mock dataset on every run (they
+      // are dashboard data, not user-edited content — same contract as the
+      // ITA-linked posts refresh below).
+      set: {
+        group: sql`excluded.group`,
+        status: sql`excluded.status`,
+        score: sql`excluded.score`,
+      },
     });
 
   // 3. `ita_documents` — one attachment row per (code, year) mirroring the

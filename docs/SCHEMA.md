@@ -58,9 +58,10 @@ The domain shapes live in `src/types/open-ita.ts` (`LocalizedText`, `NewsItem`,
 `SiteConfig`, `CorporateContent`, `ItaPostContent`, …). The ITA portal's
 presentation types (`ItaIndicator`, `ItaDocument`, `ItaGroup`, `ItaStatus`,
 `ItaCategory`) are built on the drizzle-inferred row types in
-`src/types/ita.ts` (`$inferSelect` from `src/db/schema/ita.ts`) with read-time
-derived fields. JSONB columns are typed with `$type<…>()` so a row maps 1:1
-onto those types.
+`src/types/ita.ts` (`$inferSelect` from `src/db/schema/ita.ts`). The dashboard
+fields (`group` / `status` / `score`) are stored on `ita_year` and read back;
+derived values only fill in when a record is missing them. JSONB columns are
+typed with `$type<…>()` so a row maps 1:1 onto those types.
 
 ---
 
@@ -153,7 +154,16 @@ Fiscal-year disclosure records — one per (topic, year); `(ita_code, year)` uni
 | `documentType` | `text` | CHECK `upload` \| `external_url`, not null |
 | `documentUrl` | `text` | not null |
 | `fileKey` | `text` | |
+| `group` | `text` | CHECK `basic` \| `procurement` \| `hr` \| `integrity` — progress band, seeded from the mock dataset; nullable (falls back to code-derived) |
+| `status` | `text` | CHECK `published` \| `preparing` \| `pending` — disclosure readiness, nullable (falls back to derived) |
+| `score` | `integer` | 0–100 disclosure completeness, nullable (falls back to 100 when a year record exists) |
 | `createdAt` / `updatedAt` | `timestamp` | audit columns |
+
+The `group` / `status` / `score` columns store **real dashboard progress**: the
+ITA dashboard (`getIndicators`) reads the latest year record's stored values
+instead of deriving them, so admin edits to these columns (via
+`saveItaYearDocument` / the `/admin/ita-years` editor) show up immediately.
+`src/db/seed/ita.ts` backfills them from `mockIndicators` on every seed run.
 
 Indexes: `ita_year_code_year_idx` (unique, `ita_code` + `year`), `ita_year_year_idx`.
 
@@ -553,7 +563,7 @@ never import the mock dataset directly.
 | Accessor(s) | Table | Notes |
 | --- | --- | --- |
 | `getDocuments`, `getDocumentByCode`, `getRelatedDocuments`, `getRecentDocuments` | `ita_documents` ⋈ `ita_year` | disclosure attachments joined to their year records |
-| `getIndicators` | `ita` ⋈ `ita_year` | topics with disclosure status derived from year records |
+| `getIndicators` | `ita` ⋈ `ita_year` | topics with progress (`group` / `status` / `score`) read from the latest year record, falling back to derived defaults |
 | `getNews`, `getNewsById`, `getRelatedNews` | `posts` | ordered by `publish_date desc` |
 | `getGalleryAlbums` | `posts` | rows with `media.coverImage` |
 | `getJobOpenings` | `posts` | rows with `jobMeta` |

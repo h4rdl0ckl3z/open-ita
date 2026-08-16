@@ -608,7 +608,26 @@
       "emptyYears": "No fiscal year for this indicator yet — press “Add fiscal year” to start.",
       "updatedAt": "Last updated",
       "documents": "attachments",
-      "yearBadge": "FY"
+      "yearBadge": "FY",
+      "progressLabel": "Disclosure progress",
+      "progressHint": "Stored status and score drive the ITA dashboard — leave unset to derive them automatically from the indicator code and available data.",
+      "groupLabel": "Indicator group",
+      "statusLabel": "Status",
+      "scoreLabel": "Score (0–100)",
+      "groups": {
+        "basic": "Basic information (O1–O9)",
+        "procurement": "Procurement (O10–O17)",
+        "hr": "Human resources (O18–O26)",
+        "integrity": "Anti-corruption (O27–O41)"
+      },
+      "statuses": {
+        "published": "Published",
+        "preparing": "In progress",
+        "pending": "Pending"
+      },
+      "noGroup": "(unset — derived from code)",
+      "noStatus": "(unset — derived from data)",
+      "noScore": "(unset — 100 when data exists)"
     }
   },
   "auth": {

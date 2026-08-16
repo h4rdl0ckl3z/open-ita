@@ -504,6 +504,25 @@ export interface Dictionary {
       updatedAt: string;
       documents: string;
       yearBadge: string;
+      progressLabel: string;
+      progressHint: string;
+      groupLabel: string;
+      statusLabel: string;
+      scoreLabel: string;
+      groups: {
+        basic: string;
+        procurement: string;
+        hr: string;
+        integrity: string;
+      };
+      statuses: {
+        published: string;
+        preparing: string;
+        pending: string;
+      };
+      noGroup: string;
+      noStatus: string;
+      noScore: string;
     };
   };
   auth: {

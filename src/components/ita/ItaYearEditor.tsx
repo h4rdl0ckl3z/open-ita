@@ -24,9 +24,13 @@ import {
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 import type { ItaYearAdminRecord } from "@/lib/data-service";
+import type { ItaGroup, ItaStatus } from "@/types/ita";
 import type { LocalizedText } from "@/types/open-ita";
 
 type DocType = "upload" | "external_url";
+
+const GROUP_KEYS: ItaGroup[] = ["basic", "procurement", "hr", "integrity"];
+const STATUS_KEYS: ItaStatus[] = ["published", "preparing", "pending"];
 
 /** One editable attachment (ita_documents) row in the form. */
 interface AttachmentDraft {
@@ -92,6 +96,17 @@ export function ItaYearEditor({
     initialRecord?.documentUrl ?? "",
   );
   const [fileKey, setFileKey] = useState(initialRecord?.fileKey ?? "");
+  // Progress fields — stored on `ita_year` so the dashboard reads real
+  // progress from the DB (falls back to derived values when unset).
+  const [group, setGroup] = useState<ItaGroup | "">(
+    initialRecord?.group ?? "",
+  );
+  const [status, setStatus] = useState<ItaStatus | "">(
+    initialRecord?.status ?? "",
+  );
+  const [score, setScore] = useState(
+    initialRecord?.score != null ? String(initialRecord.score) : "",
+  );
   const [attachments, setAttachments] = useState<AttachmentDraft[]>(() =>
     (initialRecord?.documents ?? []).map((doc) => ({
       key: doc.id,
@@ -161,6 +176,9 @@ export function ItaYearEditor({
         documentType,
         documentUrl: documentUrl.trim(),
         fileKey: fileKey.trim() || undefined,
+        group: group === "" ? undefined : group,
+        status: status === "" ? undefined : status,
+        score: toOptionalNumber(score),
         attachments: attachments.map((row) => ({
           title: { th: row.titleTh.trim(), en: row.titleEn.trim() },
           documentType: row.documentType,
@@ -304,6 +322,71 @@ export function ItaYearEditor({
           />
         </label>
       </div>
+
+      {/* Progress — group / status / score stored on ita_year */}
+      <section className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <div>
+          <h2 className="font-heading text-lg font-bold text-foreground">
+            {t.progressLabel}
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            {t.progressHint}
+          </p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-3">
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">
+              {t.groupLabel}
+            </span>
+            <Select
+              value={group || undefined}
+              onValueChange={(value) => setGroup(value as ItaGroup)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={t.noGroup} />
+              </SelectTrigger>
+              <SelectContent>
+                {GROUP_KEYS.map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {t.groups[key]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">
+              {t.statusLabel}
+            </span>
+            <Select
+              value={status || undefined}
+              onValueChange={(value) => setStatus(value as ItaStatus)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={t.noStatus} />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_KEYS.map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {t.statuses[key]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">
+              {t.scoreLabel}
+            </span>
+            <Input
+              value={score}
+              onChange={(event) => setScore(event.target.value)}
+              inputMode="numeric"
+              placeholder={t.noScore}
+            />
+          </label>
+        </div>
+      </section>
 
       {/* Attachments (ita_documents) */}
       <section className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">

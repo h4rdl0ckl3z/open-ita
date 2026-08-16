@@ -38,7 +38,12 @@ export const ita = pgTable("ita", {
   title: jsonb("title").$type<LocalizedText>().notNull(),
 });
 
-/** Fiscal year / category records — one disclosure per (topic, year). */
+/**
+ * Fiscal year / category records — one disclosure per (topic, year), plus
+ * the stored dashboard progress columns (group / status / score) that the
+ * ITA portal reads as real progress (seeded from the mock dataset, editable
+ * through `/admin/ita-years`).
+ */
 export const itaYear = pgTable(
   "ita_year",
   {
@@ -54,6 +59,16 @@ export const itaYear = pgTable(
     }).notNull(),
     documentUrl: text("document_url").notNull(),
     fileKey: text("file_key"),
+    /** Progress band (O1–O41 group) — stored so the dashboard reads real progress. */
+    group: text("group", {
+      enum: ["basic", "procurement", "hr", "integrity"],
+    }),
+    /** Disclosure readiness (published / preparing / pending) — stored. */
+    status: text("status", {
+      enum: ["published", "preparing", "pending"],
+    }),
+    /** 0–100 disclosure completeness — stored (falls back to derived). */
+    score: integer("score"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
