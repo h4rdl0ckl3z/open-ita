@@ -520,7 +520,7 @@
     },
     "themeEditor": {
       "title": "Theme editor",
-      "subtitle": "Customize colors, fonts, shape and the homepage layout in real time (demo mode — no admin authentication yet).",
+      "subtitle": "Customize colors, fonts, shape and the homepage layout in real time — save with an admin account.",
       "demoNotice": "Publishing writes the site's web configuration — the public site applies it on the next build (npm run build && npm run start).",
       "presetsLabel": "Color presets",
       "shapeLabel": "Corner shape",
