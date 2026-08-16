@@ -1,6 +1,5 @@
-import { NextResponse } from "next/server";
-
 import { getItaAssessmentByCode } from "@/lib/data-service";
+import { itaOptions, itaResponse, parseItaYear } from "@/lib/ita-api";
 
 export const runtime = "nodejs";
 
@@ -13,8 +12,12 @@ export const runtime = "nodejs";
  * every disclosure `ita_year` record with its `ita_documents` attachments,
  * including the stored progress columns (`group` / `status` / `score`).
  *
- * - `200` — the payload (`{ itaCode, title, years: [{ year, title,
- *   documentType, documentUrl, fileKey, group, status, score, documents }] }`)
+ * - `?year=2569` (optional) — return only that fiscal year's disclosure
+ *   record (`years: []` when the year has no row for the code).
+ * - CORS `*` + `Cache-Control` (see `src/lib/ita-api.ts`) so external
+ *   evaluation tools can call repeatedly without hammering the database.
+ * - `200` — the payload (`{ itaCode, title, years: [...] }`)
+ * - `400` — malformed `year`
  * - `404` — unknown / malformed code (e.g. `/api/ita/xyz` or `/api/ita/042`)
  * - `500` — database failure
  *
@@ -22,7 +25,7 @@ export const runtime = "nodejs";
  * same disclosure the public portal renders, in machine-readable JSON).
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ code: string }> },
 ) {
   try {
@@ -30,7 +33,7 @@ export async function GET(
     // Assessment codes are the 41 ITA indicators O1–O41 (the API contract is
     // /api/ita/o1..o41); anything else is not an assessment target.
     if (!/^o?\d{1,2}$/i.test(code)) {
-      return NextResponse.json(
+      return itaResponse(
         { error: "Invalid ITA code — expected O1–O41" },
         { status: 404 },
       );
@@ -38,25 +41,37 @@ export async function GET(
     const normalized = code.replace(/^o/i, "").toUpperCase();
     const number = Number(normalized);
     if (!Number.isInteger(number) || number < 1 || number > 41) {
-      return NextResponse.json(
+      return itaResponse(
         { error: "Invalid ITA code — expected O1–O41" },
         { status: 404 },
       );
     }
 
-    const assessment = await getItaAssessmentByCode(`O${number}`);
+    const year = parseItaYear(new URL(request.url).searchParams.get("year"));
+    if (year === null) {
+      return itaResponse(
+        { error: "Invalid year — expected a fiscal year such as 2569" },
+        { status: 400 },
+      );
+    }
+
+    const assessment = await getItaAssessmentByCode(`O${number}`, year);
     if (!assessment) {
-      return NextResponse.json(
+      return itaResponse(
         { error: `ITA indicator O${number} not found` },
         { status: 404 },
       );
     }
-    return NextResponse.json(assessment);
+    return itaResponse(assessment);
   } catch (error) {
     console.error("GET /api/ita/[code] error:", error);
-    return NextResponse.json(
+    return itaResponse(
       { error: "Failed to fetch ITA assessment data" },
       { status: 500 },
     );
   }
+}
+
+export async function OPTIONS() {
+  return itaOptions();
 }

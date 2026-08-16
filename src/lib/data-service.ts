@@ -446,19 +446,19 @@ async function queryDocuments(): Promise<ItaDocument[]> {
   }));
 }
 
-async function queryIndicators(): Promise<ItaIndicator[]> {
-  const [{ ita, itaYear }, { getDb }, { asc, desc }] = await Promise.all([
+async function queryIndicators(year?: number): Promise<ItaIndicator[]> {
+  const [{ ita, itaYear }, { getDb }, { asc, desc, eq }] = await Promise.all([
     import("@/db/schema/ita"),
     import("@/db"),
     import("drizzle-orm"),
   ]);
   const db = getDb();
   const topics = await db.select().from(ita).orderBy(asc(ita.itaCode));
-  // One row per (topic, year). The stored progress columns (group / status /
-  // score) come from the latest disclosure year, so the dashboard reflects
-  // real progress; topics without a stored value fall back to the derived
-  // defaults (band from the O-code, published when any year record exists).
-  const years = await db
+  // One row per (topic, year). Without `year` the stored progress columns
+  // (group / status / score) come from the latest disclosure year; with
+  // `?year=` they come from that exact fiscal year (topics without a record
+  // for it fall back to the derived defaults).
+  const base = db
     .select({
       itaCode: itaYear.itaCode,
       year: itaYear.year,
@@ -466,11 +466,18 @@ async function queryIndicators(): Promise<ItaIndicator[]> {
       status: itaYear.status,
       score: itaYear.score,
     })
-    .from(itaYear)
-    .orderBy(desc(itaYear.year));
+    .from(itaYear);
+  const years = await (year !== undefined
+    ? base.where(eq(itaYear.year, year)).orderBy(desc(itaYear.year))
+    : base.orderBy(desc(itaYear.year)));
   const latestByCode = new Map<string, (typeof years)[number]>();
   for (const y of years) {
-    if (!latestByCode.has(y.itaCode)) latestByCode.set(y.itaCode, y);
+    if (year === undefined) {
+      if (!latestByCode.has(y.itaCode)) latestByCode.set(y.itaCode, y);
+    } else {
+      // Same-year rows — last one wins (all equal, so any is fine).
+      latestByCode.set(y.itaCode, y);
+    }
   }
   return topics.map((topic) => {
     const latest = latestByCode.get(topic.itaCode);
@@ -1523,6 +1530,7 @@ export interface ItaAssessment {
  */
 export async function getItaAssessmentByCode(
   code: string,
+  year?: number,
 ): Promise<ItaAssessment | undefined> {
   const normalized = code.trim().toUpperCase();
 
@@ -1560,26 +1568,29 @@ export async function getItaAssessmentByCode(
     return {
       itaCode: topic.itaCode,
       title: topic.title,
-      years: years.map((yearRow) => ({
-        year: yearRow.year,
-        title: yearRow.title,
-        documentType: yearRow.documentType,
-        documentUrl: yearRow.documentUrl,
-        fileKey: yearRow.fileKey,
-        group: yearRow.group ?? null,
-        status: yearRow.status ?? null,
-        score: yearRow.score ?? null,
-        documents: (docsByYearId.get(yearRow.id) ?? []).map((doc) => ({
-          id: doc.id,
-          title: doc.title,
-          documentType: doc.documentType,
-          documentUrl: doc.documentUrl,
-          fileKey: doc.fileKey,
-          fileSize: doc.fileSize ?? null,
-          fileType: doc.fileType ?? null,
-          sortOrder: doc.sortOrder,
+      years: years
+        // `?year=` filter — only that fiscal year's disclosure record.
+        .filter((yearRow) => year === undefined || yearRow.year === year)
+        .map((yearRow) => ({
+          year: yearRow.year,
+          title: yearRow.title,
+          documentType: yearRow.documentType,
+          documentUrl: yearRow.documentUrl,
+          fileKey: yearRow.fileKey,
+          group: yearRow.group ?? null,
+          status: yearRow.status ?? null,
+          score: yearRow.score ?? null,
+          documents: (docsByYearId.get(yearRow.id) ?? []).map((doc) => ({
+            id: doc.id,
+            title: doc.title,
+            documentType: doc.documentType,
+            documentUrl: doc.documentUrl,
+            fileKey: doc.fileKey,
+            fileSize: doc.fileSize ?? null,
+            fileType: doc.fileType ?? null,
+            sortOrder: doc.sortOrder,
+          })),
         })),
-      })),
     };
   }
 
@@ -1588,8 +1599,13 @@ export async function getItaAssessmentByCode(
     (item) => item.itaCode === normalized,
   );
   if (!indicator) return undefined;
+  // Mock fallback has a single current-year disclosure; `?year=` only matches
+  // that year (any other value yields an empty `years` array).
+  if (year !== undefined && year !== CURRENT_FISCAL_YEAR) {
+    return { itaCode: indicator.itaCode, title: indicator.title, years: [] };
+  }
   const doc = mockDocuments.find((item) => item.itaCode === normalized);
-  const year: ItaAssessmentYear = {
+  const yearRecord: ItaAssessmentYear = {
     year: CURRENT_FISCAL_YEAR,
     title: indicator.title,
     documentType: "upload",
@@ -1613,7 +1629,11 @@ export async function getItaAssessmentByCode(
         ]
       : [],
   };
-  return { itaCode: indicator.itaCode, title: indicator.title, years: [year] };
+  return {
+    itaCode: indicator.itaCode,
+    title: indicator.title,
+    years: [yearRecord],
+  };
 }
 
 /** Current fiscal year (BE) used by the demo assessment fallback. */
@@ -1623,7 +1643,9 @@ const CURRENT_FISCAL_YEAR = 2569;
  * All indicator codes with their latest-year progress — the `GET /api/ita`
  * index. DB-first; mock fallback in demo mode.
  */
-export async function getItaAssessmentIndex(): Promise<
+export async function getItaAssessmentIndex(
+  year?: number,
+): Promise<
   Array<{
     itaCode: string;
     title: LocalizedText;
@@ -1636,9 +1658,11 @@ export async function getItaAssessmentIndex(): Promise<
   // manifest is most useful in numeric O1–O41 order, so sort here.
   const indicators =
     process.env.DATABASE_URL
-      ? await queryIndicators()
+      ? await queryIndicators(year)
       : IS_DEMO_MODE
-        ? mockIndicators
+        ? year === undefined || year === CURRENT_FISCAL_YEAR
+          ? mockIndicators
+          : []
         : [];
   const codeNumber = (code: string) =>
     Number.parseInt(code.replace(/\D/g, ""), 10) || 0;

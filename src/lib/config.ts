@@ -72,14 +72,30 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
 /** Fixed primary key of the single `web_config` row (single-org — no org key). */
 export const WEB_CONFIG_ID = "default";
 
+/**
+ * Parse a boolean env flag reliably: `1/true/yes/on` → true,
+ * `0/false/no/off/""` → false, unset → `fallback`. (A naive
+ * `!!process.env.X` would treat the string "false" as truthy, and the old
+ * `value !== "false"` check treated "0", "no" or an empty value as true.)
+ */
+function envBool(value: string | undefined, fallback: boolean): boolean {
+  if (value === undefined) return fallback;
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "1" || normalized === "true" || normalized === "yes" || normalized === "on") {
+    return true;
+  }
+  return false;
+}
+
 export const SITE_CONFIG = {
   ...DEFAULT_SITE_CONFIG,
   /** Agency identifier in the national e-GP procurement system (webconfig `egp_id`). */
   egpId: "tsao-thungsuk",
   /**
    * When true, the data-service layer serves the bundled mock dataset as a
-   * fallback. Parsed as a boolean string — `process.env.DEMO_MODE || true`
-   * would treat the string "false" as truthy and never disable demo mode.
+   * fallback. `DEMO_MODE=false` (or `0`/`no`/`off`) disables demo mode;
+   * `true`/`1`/`yes`/`on` enables it; unset defaults to true (out-of-box
+   * demo experience, see README).
    */
-  isDemoMode: (process.env.DEMO_MODE ?? "true").toLowerCase() !== "false",
+  isDemoMode: envBool(process.env.DEMO_MODE, true),
 };
