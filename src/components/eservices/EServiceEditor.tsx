@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { saveEService } from "@/app/actions/eservices";
+import { InternalUrlPicker } from "@/components/admin/InternalUrlPicker";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
+import type { InternalUrlOption } from "@/lib/data-service";
 import type {
   EService,
   EServiceCategory,
@@ -222,11 +224,14 @@ export function EServiceEditor({
   lang,
   initialService,
   initialSlug,
+  internalUrlOptions,
 }: {
   dict: Dictionary;
   lang: Locale;
   initialService: EService | null;
   initialSlug: string;
+  /** Searchable internal-URL choices (fixed routes + site pages). */
+  internalUrlOptions: InternalUrlOption[];
 }) {
   const t = dict.admin.eserviceEditor;
   const router = useRouter();
@@ -468,22 +473,38 @@ export function EServiceEditor({
           <span className="mb-1 block text-xs font-medium text-muted-foreground">
             {t.serviceUrlLabel} *
           </span>
-          <Input
+          <InternalUrlPicker
+            id="esvc-service-url"
             value={serviceUrl}
-            onChange={(event) => setServiceUrl(event.target.value)}
+            onChange={setServiceUrl}
+            options={internalUrlOptions}
             placeholder={t.serviceUrlPlaceholder}
-            className="font-mono"
+            groupLabels={{
+              routes: t.urlGroupRoutes,
+              pages: t.urlGroupPages,
+              dynamic: t.urlGroupDynamic,
+            }}
+            emptyLabel={t.urlEmpty}
+            openLabel={t.openLabel}
           />
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-muted-foreground">
             {t.manualUrlLabel}
           </span>
-          <Input
+          <InternalUrlPicker
+            id="esvc-manual-url"
             value={manualUrl}
-            onChange={(event) => setManualUrl(event.target.value)}
+            onChange={setManualUrl}
+            options={internalUrlOptions}
             placeholder={t.serviceUrlPlaceholder}
-            className="font-mono"
+            groupLabels={{
+              routes: t.urlGroupRoutes,
+              pages: t.urlGroupPages,
+              dynamic: t.urlGroupDynamic,
+            }}
+            emptyLabel={t.urlEmpty}
+            openLabel={t.openLabel}
           />
         </label>
       </section>

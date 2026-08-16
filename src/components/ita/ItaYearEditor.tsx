@@ -353,6 +353,9 @@ export function ItaYearEditor({
                 dynamic: t.urlGroupDynamic,
               }}
               emptyLabel={t.urlEmpty}
+              openLabel={t.openLabel}
+              warnUnknown
+              unknownLabel={t.urlUnknown}
             />
             <span className="mt-1 block text-xs text-muted-foreground">
               {t.internalUrlHint}

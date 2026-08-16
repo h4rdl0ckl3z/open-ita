@@ -655,6 +655,8 @@ export interface Dictionary {
       urlGroupPages: string;
       urlGroupDynamic: string;
       urlEmpty: string;
+      urlUnknown: string;
+      openLabel: string;
       externalUrlLabel: string;
       externalUrlPlaceholder: string;
       externalUrlHint: string;
@@ -747,6 +749,8 @@ export interface Dictionary {
       urlGroupPages: string;
       urlGroupDynamic: string;
       urlEmpty: string;
+      urlUnknown: string;
+      openLabel: string;
       externalUrlLabel: string;
       externalUrlPlaceholder: string;
       targetLabel: string;
@@ -848,6 +852,11 @@ export interface Dictionary {
       serviceUrlLabel: string;
       serviceUrlPlaceholder: string;
       manualUrlLabel: string;
+      urlGroupRoutes: string;
+      urlGroupPages: string;
+      urlGroupDynamic: string;
+      urlEmpty: string;
+      openLabel: string;
       titleLabel: string;
       thLabel: string;
       enLabel: string;

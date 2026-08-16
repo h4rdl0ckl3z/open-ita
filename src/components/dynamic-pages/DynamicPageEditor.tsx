@@ -281,12 +281,29 @@ export function DynamicPageEditor({
 
             <div className="space-y-2">
               <Label htmlFor="dyn-slug">{t.slugLabel}</Label>
-              <Input
-                id="dyn-slug"
-                value={slug}
-                onChange={(event) => setSlug(event.target.value)}
-                placeholder="about"
-              />
+              <div className="flex gap-2">
+                <Input
+                  id="dyn-slug"
+                  value={slug}
+                  onChange={(event) => setSlug(event.target.value)}
+                  placeholder="about"
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="shrink-0"
+                  disabled={!slug.trim()}
+                  title={t.openFullPreview}
+                  aria-label={t.openFullPreview}
+                  onClick={() =>
+                    window.open(`/${lang}/${slug.trim()}`, "_blank", "noopener,noreferrer")
+                  }
+                >
+                  <ExternalLink aria-hidden />
+                </Button>
+              </div>
               <p className="text-xs text-muted-foreground">{t.slugHint}</p>
             </div>
 

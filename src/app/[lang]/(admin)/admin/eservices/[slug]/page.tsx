@@ -6,7 +6,10 @@ import { ArrowLeft } from "lucide-react";
 import { EServiceEditor } from "@/components/eservices/EServiceEditor";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { buildMetadata } from "@/lib/seo";
-import { getEServiceBySlugForAdmin } from "@/lib/data-service";
+import {
+  getEServiceBySlugForAdmin,
+  getInternalUrlOptions,
+} from "@/lib/data-service";
 
 export async function generateMetadata({
   params,
@@ -40,10 +43,10 @@ export default async function EServiceEditorAdminPage({
 }) {
   const { slug } = await params;
   const isNew = slug === "new";
-  const [dict, lang, service] = await Promise.all([
-    getDictionary(),
-    getLocale(),
+  const [dict, lang] = await Promise.all([getDictionary(), getLocale()]);
+  const [service, internalUrlOptions] = await Promise.all([
     isNew ? Promise.resolve(undefined) : getEServiceBySlugForAdmin(slug),
+    getInternalUrlOptions(lang),
   ]);
   if (!isNew && !service) notFound();
   const t = dict.admin.eserviceEditor;
@@ -73,6 +76,7 @@ export default async function EServiceEditorAdminPage({
         lang={lang}
         initialService={service ?? null}
         initialSlug={isNew ? "" : slug}
+        internalUrlOptions={internalUrlOptions}
       />
     </div>
   );

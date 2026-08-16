@@ -332,6 +332,9 @@ export function NavigationManager({
                   dynamic: t.urlGroupDynamic,
                 }}
                 emptyLabel={t.urlEmpty}
+                openLabel={t.openLabel}
+                warnUnknown
+                unknownLabel={t.urlUnknown}
               />
             </div>
             <div className="space-y-1.5">
