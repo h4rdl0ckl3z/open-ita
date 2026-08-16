@@ -558,6 +558,8 @@ export interface Dictionary {
       savingLabel: string;
       savedLabel: string;
       saveErrorLabel: string;
+      deletePage: string;
+      deleteConfirm: string;
       notFoundTitle: string;
       updatedAt: string;
     };

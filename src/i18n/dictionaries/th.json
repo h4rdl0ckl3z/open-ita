@@ -663,6 +663,8 @@
       "savingLabel": "กำลังบันทึก…",
       "savedLabel": "บันทึกเรียบร้อย",
       "saveErrorLabel": "บันทึกไม่สำเร็จ",
+      "deletePage": "ลบหน้า",
+      "deleteConfirm": "ลบหน้านี้? การลบไม่สามารถย้อนกลับได้",
       "notFoundTitle": "ไม่พบหน้าเนื้อหา",
       "updatedAt": "อัปเดตล่าสุด"
     },

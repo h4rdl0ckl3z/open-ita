@@ -663,6 +663,8 @@
       "savingLabel": "Saving…",
       "savedLabel": "Saved",
       "saveErrorLabel": "Could not save the page",
+      "deletePage": "Delete page",
+      "deleteConfirm": "Delete this page? This cannot be undone",
       "notFoundTitle": "Page not found",
       "updatedAt": "Last updated"
     },

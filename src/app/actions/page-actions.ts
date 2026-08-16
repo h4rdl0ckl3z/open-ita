@@ -73,3 +73,44 @@ export async function savePageContent(params: {
     return { ok: false, error: "Database transaction failed" };
   }
 }
+
+/**
+ * Delete one Tiptap page by slug. Admin-guarded and audit-trailed (module
+ * `DYNAMIC_PAGE`, action `DELETE`) — completes the pages CRUD cycle that
+ * `savePageContent()` (create/update) and `getPages()` / `getPageBySlug()`
+ * (read) already cover.
+ */
+export async function deletePage(slug: string): Promise<SavePageResult> {
+  try {
+    const session = await auth.api.getSession({ headers: await headers() });
+    const user = session?.user;
+    if (!user || !isAdminRole(user.role)) {
+      return { ok: false, error: "Unauthorized — admin session required" };
+    }
+
+    const db = getDb();
+    const [existing] = await db
+      .select({ id: pages.id, title: pages.title })
+      .from(pages)
+      .where(eq(pages.slug, slug))
+      .limit(1);
+    if (!existing) {
+      return { ok: false, error: "Page not found" };
+    }
+
+    await db.delete(pages).where(eq(pages.slug, slug));
+    await logAuditEvent({
+      module: "DYNAMIC_PAGE",
+      action: "DELETE",
+      entityId: slug,
+      actorUserId: user.id,
+      metadata: { title: existing.title },
+    });
+
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (error) {
+    console.error("Failed to delete Tiptap content:", error);
+    return { ok: false, error: "Database transaction failed" };
+  }
+}

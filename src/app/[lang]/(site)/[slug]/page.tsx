@@ -10,9 +10,11 @@ import { itaCodeSlug } from "@/lib/categories";
 import {
   getDocumentByCode,
   getDynamicPageBySlug,
+  getPageBySlug,
   getPostByItaId,
 } from "@/lib/data-service";
 import { getLocalizedText } from "@/lib/i18n-utils";
+import { renderTiptap } from "@/lib/tiptap-render";
 import { navUrl, siteUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 
@@ -22,7 +24,10 @@ import { buildMetadata } from "@/lib/seo";
  *
  * 1. A **published dynamic page** (`dynamic_pages`, e.g. `/th/about`) renders
  *    publicly via `PageRenderer` — no auth required.
- * 2. Anything else falls through to the **ITA content-entry flow** (คู่มือ
+ * 2. A **Tiptap rich-text page** (`pages`, refactorCode/tiptap.md — e.g.
+ *    `/th/about-org`) renders publicly through `renderTiptap` (the same
+ *    renderer the admin editor previews).
+ * 3. Anything else falls through to the **ITA content-entry flow** (คู่มือ
  *    การประเมิน 2569): for an indicator code (slug = `itaCode`) an admin
  *    composes the topic's data components (องค์ประกอบด้านข้อมูล) in a
  *    bilingual Tiptap editor; visitors are sent to sign-in, unknown codes
@@ -43,6 +48,16 @@ export async function generateMetadata({
       path: `/${slug}`,
       title: getLocalizedText(page.title, lang),
       description: getLocalizedText(page.metaDescription, lang),
+    });
+  }
+
+  const tiptapPage = await getPageBySlug(slug);
+  if (tiptapPage) {
+    return buildMetadata({
+      lang,
+      path: `/${slug}`,
+      title: getLocalizedText(tiptapPage.title, lang),
+      description: getLocalizedText(tiptapPage.title, lang),
     });
   }
 
@@ -81,6 +96,36 @@ export default async function SlugPage({
         />
         <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
           <PageRenderer serializedState={JSON.stringify(page.layoutNodes)} />
+        </main>
+      </>
+    );
+  }
+
+  // Public Tiptap page (`pages` table) — rendered through the same
+  // `renderTiptap` the admin editor previews, no auth required.
+  const tiptapPage = await getPageBySlug(slug);
+  if (tiptapPage) {
+    const html = renderTiptap(tiptapPage.content[lang as "th" | "en"]);
+    return (
+      <>
+        <PageHeader
+          crumbs={[
+            { label: dict.nav.home, href: navUrl("home", lang) },
+            { label: getLocalizedText(tiptapPage.title, lang) },
+          ]}
+          title={getLocalizedText(tiptapPage.title, lang)}
+          subtitle=""
+        />
+        <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 lg:py-14">
+          <article className="prose-ita">
+            {html ? (
+              <div dangerouslySetInnerHTML={{ __html: html }} />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {dict.admin.pageEditor.previewEmpty}
+              </p>
+            )}
+          </article>
         </main>
       </>
     );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, FileText, Plus } from "lucide-react";
 
+import { DeletePageButton } from "@/components/pages/DeletePageButton";
 import { Button } from "@/components/ui/button";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { getPages } from "@/lib/data-service";
@@ -83,6 +84,7 @@ export default async function PagesAdminPage() {
                 {t.updatedAt}:{" "}
                 {formatDate(page.updatedAt.toISOString().slice(0, 10), lang)}
               </span>
+              <DeletePageButton dict={dict} slug={page.slug} />
               <ArrowRight
                 className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-1 group-hover:text-primary"
                 aria-hidden

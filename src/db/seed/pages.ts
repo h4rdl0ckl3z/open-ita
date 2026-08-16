@@ -6,6 +6,10 @@
  * `/admin` page editor produces and `savePageContent()` persists. Idempotent:
  * `onConflictDoNothing` on the unique `slug` keeps existing rows (including
  * any edited in production) untouched.
+ *
+ * Slug is `about-org` (not `about`) — `dynamic_pages` already seeds a
+ * Craft.js page under `about`, and the `[slug]` route resolves `dynamic_pages`
+ * first, so a Tiptap row sharing that slug would never render publicly.
  */
 import { getDb } from "@/db";
 import { pages } from "@/db/schema/pages";
@@ -61,6 +65,6 @@ export async function seedTiptapPages(): Promise<void> {
   const db = getDb();
   await db
     .insert(pages)
-    .values({ slug: "about", title, content: exampleContent })
+    .values({ slug: "about-org", title, content: exampleContent })
     .onConflictDoNothing({ target: pages.slug });
 }
