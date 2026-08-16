@@ -1,1 +1,0 @@
-ALTER TABLE "ita_documents" DROP COLUMN "content";
