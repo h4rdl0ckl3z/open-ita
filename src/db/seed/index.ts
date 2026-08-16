@@ -326,6 +326,14 @@ export async function seedAdmin(): Promise<void> {
 
 async function main() {
   const db = getDb();
+  // Production (`NODE_ENV=production`) seeds **only what the ITA/OIT
+  // evaluation needs**: site identity + theme, the admin account, the ITA
+  // indicators / disclosure records, and the portal structure (navigation +
+  // pages). The demo conveniences — mock news/e-GP/e-services/corporate
+  // content, e-service usage-stat rows and the e-approval demo workflow
+  // (with its sample document + audit trail) — are skipped so a fresh
+  // production DB carries no placeholder data.
+  const isProduction = process.env.NODE_ENV === "production";
   await seedWebConfig();
   await seedWebSettings();
   await seedAdmin();
@@ -333,20 +341,25 @@ async function main() {
   await seedGovernance();
   // ITA documents / indicators / disclosure posts — before general content.
   await seedIta();
-  await seedContent();
-  // Navigation + e-approval demo data (refactorCode/schema.md §1–§2, §4–§5).
-  // E-service usage stats — after content so the FK targets exist.
-  await seedEServiceStats();
+  if (!isProduction) {
+    await seedContent();
+    // E-service usage stats — after content so the FK targets exist.
+    await seedEServiceStats();
+  }
+  // Navigation + pages (portal structure the evaluation links to).
   await seedNavigation();
   await seedPages();
   await seedTiptapPages();
   await seedThemeSettings();
-  const [admin] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(sql`lower(${users.email}) = lower(${ADMIN_EMAIL})`)
-    .limit(1);
-  await seedApproval(admin?.id ?? "");
+  if (!isProduction) {
+    // e-approval demo data (refactorCode/schema.md §1–§2, §4–§5).
+    const [admin] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(sql`lower(${users.email}) = lower(${ADMIN_EMAIL})`)
+      .limit(1);
+    await seedApproval(admin?.id ?? "");
+  }
 }
 
 main()

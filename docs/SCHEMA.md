@@ -654,6 +654,13 @@ the current and previous calendar year (`seedEServiceStats()` in
 Production rows are populated by the page-builder, the usage-track endpoint
 and the e-approval admin workflows.
 
+**Production (`NODE_ENV=production`)**: only the ITA/OIT-essential seeds run
+— web config/settings, theme, the admin account, `ita` / `ita_year` /
+`ita_documents` (+ ITA-linked posts), and the portal structure (`sys_navigation`
++ `pages`). The demo conveniences (mock news/e-GP/e-services/corporate content,
+usage-stat rows, e-approval demo workflow + audit trail) are skipped so a
+fresh production DB carries no placeholder data.
+
 ---
 
 ## 5. Migration Workflow
