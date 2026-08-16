@@ -11,11 +11,8 @@
  * `dynamic_pages.slug` is unique → `onConflictDoNothing()`.
  */
 import { getDb } from "@/db";
-import {
-  dynamicPages,
-  sysNavigation,
-  type DynamicBlock,
-} from "@/db/schema/navigation";
+import { dynamicPages, sysNavigation } from "@/db/schema/navigation";
+import { mockDynamicPages } from "@/data/mock-data";
 
 /** Bilingual main-menu tree — mirrors `getNavLinks()` in src/lib/nav-link.ts. */
 const MAIN_MENU: {
@@ -51,62 +48,13 @@ const MAIN_MENU: {
   { title: { th: "ติดต่อเรา", en: "Contact" }, internalUrl: "/#contact" },
 ];
 
-/** Sample `dynamic_pages` row — Craft.js layout + block fallback. */
-const ABOUT_PAGE = {
-  slug: "about",
-  title: { th: "เกี่ยวกับองค์กร", en: "About the organization" },
-  metaDescription: {
-    th: "ข้อมูลหน่วยงาน อบต. ทุ่งสุข",
-    en: "Information about Thung Suk Subdistrict Administrative Organization",
-  },
-  // Serialized Craft.js tree: one ContainerNode nested in ROOT. This is the
-  // exact shape `PageRenderer` (`src/components/builder/page-renderer.tsx`)
-  // hydrates via `<Frame data={serializedState} />`.
-  layoutNodes: JSON.stringify({
-    ROOT: {
-      type: { resolvedName: "ContainerNode" },
-      nodes: ["container-hello"],
-      props: {},
-      displayName: "Container",
-      custom: {},
-      hidden: false,
-      linkedNodes: {},
-      parent: null,
-    },
-    "container-hello": {
-      type: { resolvedName: "ContainerNode" },
-      nodes: [],
-      props: { padding: "p-8", className: "" },
-      displayName: "Container",
-      custom: {},
-      hidden: false,
-      linkedNodes: {},
-      parent: "ROOT",
-    },
-  }),
-  contentBlocks: [
-    {
-      id: "blk-about-text",
-      type: "text",
-      title: { th: "เกี่ยวกับเรา", en: "About us" },
-      content: {
-        th: "อบต. ทุ่งสุข เป็นหน่วยงานบริหารราชการส่วนท้องถิ่น มุ่งเน้นความโปร่งใสและการมีส่วนร่วมของประชาชน",
-        en: "Thung Suk Subdistrict Administrative Organization is a local government unit focused on transparency and citizen participation.",
-      },
-      orderIndex: 0,
-    },
-    {
-      id: "blk-about-accordion",
-      type: "accordion",
-      title: { th: "วิสัยทัศน์", en: "Vision" },
-      content: {
-        th: "องค์กรปกครองส่วนท้องถิ่นที่มีธรรมาภิบาล บริการประชาชนอย่างทั่วถึง",
-        en: "A good-governance local government serving all citizens.",
-      },
-      orderIndex: 1,
-    },
-  ] satisfies DynamicBlock[],
-};
+/**
+ * Sample `dynamic_pages` row — the `about` demo page, shared with the demo
+ * dataset (`mockDynamicPages` in src/data/mock-data.ts) so demo mode and the
+ * seeded database render identically. `layoutNodes` is the serialized
+ * Craft.js tree `PageRenderer` hydrates via `<Frame data={serializedState} />`.
+ */
+const ABOUT_PAGE = mockDynamicPages[0];
 
 /** Seeds the navigation tree (skips when `sys_navigation` already has rows). */
 export async function seedNavigation(): Promise<void> {
@@ -151,10 +99,7 @@ export async function seedPages(): Promise<void> {
       slug: ABOUT_PAGE.slug,
       title: ABOUT_PAGE.title,
       metaDescription: ABOUT_PAGE.metaDescription,
-      layoutNodes: JSON.parse(ABOUT_PAGE.layoutNodes) as Record<
-        string,
-        unknown
-      >,
+      layoutNodes: ABOUT_PAGE.layoutNodes,
       contentBlocks: ABOUT_PAGE.contentBlocks,
       isPublished: true,
     })

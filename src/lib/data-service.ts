@@ -13,6 +13,7 @@ import {
   mockDocuments,
   mockEServices,
   mockIndicators,
+  mockDynamicPages,
   mockNews,
   mockProcurementNotices,
   mockStats,
@@ -29,6 +30,7 @@ import type {
   ItaDocument,
   ItaIndicator,
   JobOpening,
+  LocalizedText,
   NewsItem,
   OrgStats,
   ProcurementNotice,
@@ -37,6 +39,7 @@ import type {
   ThemePreset,
   WebConfig,
 } from "@/types/open-ita";
+import type { DynamicBlock } from "@/db/schema/navigation";
 
 const IS_DEMO_MODE = SITE_CONFIG.isDemoMode;
 
@@ -823,4 +826,66 @@ export async function getCorporateContent(): Promise<CorporateContent> {
   }
   if (IS_DEMO_MODE) return mockCorporateContent;
   return { features: [], testimonials: [], pricing: [] };
+}
+
+/* ==========================================================================
+   Dynamic pages (refactorCode/schema.md §2 — dynamic_pages)
+   ========================================================================== */
+
+/** Public shape of a `dynamic_pages` row (Craft.js layout + block fallback). */
+export interface DynamicPageContent {
+  slug: string;
+  title: LocalizedText;
+  metaDescription?: LocalizedText;
+  /** Serialized Craft.js node tree — fed to `PageRenderer`. */
+  layoutNodes: Record<string, unknown>;
+  /** Ordered `DynamicBlock[]` fallback for the layout. */
+  contentBlocks: DynamicBlock[];
+  isPublished: boolean;
+}
+
+/**
+ * A single published dynamic page by slug (DB-first, mock fallback).
+ * Returns `undefined` when the slug has no published page — the caller
+ * decides the fallback (e.g. the ITA content-entry flow at `/[lang]/[slug]`).
+ */
+export async function getDynamicPageBySlug(
+  slug: string,
+): Promise<DynamicPageContent | undefined> {
+  if (process.env.DATABASE_URL) {
+    const page = await queryDynamicPageBySlug(slug);
+    if (page) return page;
+  }
+  if (IS_DEMO_MODE) {
+    const page = mockDynamicPages.find(
+      (entry) => entry.slug === slug && entry.isPublished,
+    );
+    if (page) return page;
+  }
+  return undefined;
+}
+
+async function queryDynamicPageBySlug(
+  slug: string,
+): Promise<DynamicPageContent | undefined> {
+  const [{ dynamicPages }, { getDb }, { eq }] = await Promise.all([
+    import("@/db/schema/navigation"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const [row] = await db
+    .select()
+    .from(dynamicPages)
+    .where(eq(dynamicPages.slug, slug))
+    .limit(1);
+  if (!row || !row.isPublished) return undefined;
+  return {
+    slug: row.slug,
+    title: row.title,
+    metaDescription: row.metaDescription ?? undefined,
+    layoutNodes: row.layoutNodes,
+    contentBlocks: row.contentBlocks,
+    isPublished: row.isPublished,
+  };
 }
