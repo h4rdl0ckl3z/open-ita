@@ -2,6 +2,7 @@
 
 import { AdminBreadcrumb } from "@/components/admin/AdminBreadcrumb";
 import { AdminKeyboardShortcuts } from "@/components/admin/AdminKeyboardShortcuts";
+import { AdminTopBarActions } from "@/components/admin/AdminTopBarActions";
 import { AppSidebar } from "@/components/admin/app-sidebar";
 import { SidebarToggle } from "@/components/admin/SidebarToggle";
 import { SidebarInset, SidebarProvider } from "@/components/admin/sidebar";
@@ -45,6 +46,7 @@ export function AdminShell({
           <span className="min-w-0 flex-1">
             <AdminBreadcrumb dict={dict} lang={lang} showRoot={false} />
           </span>
+          <AdminTopBarActions dict={dict} lang={lang} />
         </header>
 
         {/* Desktop breadcrumb bar (hidden below lg) — same sidebar toggle as
@@ -57,6 +59,7 @@ export function AdminShell({
             className="-ml-1 shrink-0"
           />
           <AdminBreadcrumb dict={dict} lang={lang} showRoot={false} />
+          <AdminTopBarActions dict={dict} lang={lang} />
         </div>
 
         <div className="min-w-0 flex-1">{children}</div>

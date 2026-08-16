@@ -3,6 +3,7 @@ export interface Dictionary {
     skipToContent: string;
     notFoundTitle: string;
     notFoundDesc: string;
+    notFoundBack: string;
   };
   meta: {
     siteName: string;

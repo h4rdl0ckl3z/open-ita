@@ -2,7 +2,8 @@
   "common": {
     "skipToContent": "Skip to main content",
     "notFoundTitle": "Page not found",
-    "notFoundDesc": "The page you are looking for could not be found. Please check the URL and try again, or return to the homepage."
+    "notFoundDesc": "The page you are looking for could not be found. Please check the URL and try again, or return to the homepage.",
+    "notFoundBack": "Go back"
   },
   "meta": {
     "siteName": "TSAO Thung Suk",

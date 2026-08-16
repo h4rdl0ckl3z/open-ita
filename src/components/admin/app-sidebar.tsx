@@ -197,8 +197,10 @@ export function AppSidebar({
     >
       {/* Header keeps just the app logo; the collapse/expand toggle lives in
           the breadcrumb bar (SidebarToggle) so it is not duplicated. The logo
-          icon stays centered when the sidebar is collapsed to the icon rail. */}
-      <SidebarHeader>
+          icon stays centered when the sidebar is collapsed to the icon rail.
+          `p-0` removes the shadcn default padding so the header is exactly
+          h-14 — the same height as the breadcrumb bars in AdminShell. */}
+      <SidebarHeader className="p-0">
         <div className="flex h-14 shrink-0 items-center border-b border-border px-2 group-data-[collapsible=icon]:justify-center">
           <Link
             href={base}
@@ -283,7 +285,7 @@ export function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter>
-        <NavUser dict={dict} lang={lang} />
+        <NavUser dict={dict} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
