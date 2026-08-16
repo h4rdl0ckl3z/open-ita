@@ -40,6 +40,7 @@ import { webConfig } from "@/db/schema/settings";
 import { users } from "@/db/schema/auth-schema";
 import { seedApproval } from "./approval";
 import { seedNavigation, seedPages } from "./navigation";
+import { seedWebSettings } from "./web-settings";
 import type { ItaCategory, LocalizedText } from "@/types/open-ita";
 import {
   mockArchiveReports,
@@ -243,6 +244,7 @@ export async function seedAdmin(): Promise<void> {
 async function main() {
   const db = getDb();
   await seedWebConfig();
+  await seedWebSettings();
   await seedAdmin();
   // Departments first — the document-assignment step below needs their ids.
   await seedGovernance();

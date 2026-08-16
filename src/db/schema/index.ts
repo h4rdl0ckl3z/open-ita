@@ -17,4 +17,5 @@ export * from "./content";
 export * from "./governance";
 export * from "./navigation";
 export * from "./settings";
+export * from "./web-settings";
 export * from "./relations";
