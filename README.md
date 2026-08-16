@@ -25,6 +25,11 @@ audit trail, and a no-code **Theme Engine** editor) — fully bilingual
 * **Public portal** — news with photo galleries / video / job postings
   (`posts`), e-GP procurement hub, LAO e-services with ThaID support, open-data
   hub, gallery, and a search-centric homepage.
+* **E-Service usage statistics (ITA §3.4)** — every "เข้าสู่ระบบ" / manual
+  click on the e-service cards and detail pages is counted into
+  `e_service_stats` (one row per service per month) and reported at
+  `/admin/eservices/statistics` with monthly/quarterly views — **kept
+  separate from website visit statistics** as the ITA caution requires.
 * **Theme Engine** — admin editor that persists a `ThemeConfig` (palette, fonts,
   shape, homepage hero + section ordering) to a single `web_config` row; supports
   `government` and `corporate` org modes.
@@ -127,11 +132,12 @@ data-access mapping and maintenance workflow.
 
 Key tables: `users`/`sessions`/`accounts`/`verifications` (Better Auth),
 `ita`, `ita_year`, `ita_documents` (ITA/OIT portal), `posts` (news/jobs/events),
-`procurement_notices`, `archive_reports`, `e_services`, `corporate_content`,
-`departments`, the single-row `web_config`, plus the
-`refactorCode/*.md` additions: `sys_navigation`, `dynamic_pages` (page
-builder), `pages` (Tiptap bodies), `theme_settings`, `web_settings`, the
-`approval_*` e-approval workflow, and the unified `sys_audit_logs` / `approval_audit_logs`.
+`procurement_notices`, `archive_reports`, `e_services`, `e_service_stats`
+(e-service usage counters, ITA §3.4), `corporate_content`, `departments`, the
+single-row `web_config`, plus the `refactorCode/*.md` additions:
+`sys_navigation`, `dynamic_pages` (page builder), `pages` (Tiptap bodies),
+`theme_settings`, `web_settings`, the `approval_*` e-approval workflow, and the
+unified `sys_audit_logs` / `approval_audit_logs`.
 
 The data layer (`src/lib/data-service.ts`) is **DB-first with a mock fallback**:
 every accessor queries the database when `DATABASE_URL` is set and rows exist,
@@ -224,6 +230,10 @@ Typecheck: `npx tsc --noEmit`.
 * **ITA/OIT indicators O1–O41** — `ita` topics (one row per code O1–O41),
   `ita_year` per-year disclosure records, `ita_documents` attachments, and
   optional linked `posts` (Tiptap bodies + องค์ประกอบด้านข้อมูล component checklists).
+* **E-Service stats (ITA §3.4)** — `e_service_stats` records who actually used
+  each e-service (access + manual clicks, monthly), **separate from website
+  visit statistics** — the ITA caution forbids substituting web-visit or
+  document-throughput stats for e-service usage.
 * **Audit trail** — every mutation is recorded in the unified `sys_audit_logs`
   (module/action/entity taxonomy per `refactorCode/schema.md` §5).
 * **RBAC** — role + department scoping (a Finance officer only edits their own

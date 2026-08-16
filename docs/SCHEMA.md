@@ -415,6 +415,30 @@ LAO e-services module (`/eservices`).
 
 Indexes: `e_services_category_idx`.
 
+### 2.26 `e_service_stats` — content.ts
+
+Per-month e-service usage counters — **separate from website visit statistics**
+(ITA/OIT §3.4: "ห้ามนำสถิติการเข้าชมเว็บหรือสถิติการรับส่งหนังสือมาใช้แทน").
+One row per e-service per calendar month; `clickCount` counts the
+"เข้าสู่ระบบ" (access) button presses and `manualCount` counts manual (คู่มือ)
+opens — the two ITA O28 links. Recorded client-side via
+`POST /api/eservices/[slug]/track` (§4.2b) and rolled up in
+`/admin/eservices/statistics` (monthly + quarterly views).
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `serviceId` | `text` | FK → `e_services.id`, **not null**, `ON DELETE CASCADE` |
+| `year` | `integer` | Calendar year of the period, e.g. `2026`, not null |
+| `month` | `integer` | Calendar month 1–12, not null |
+| `clickCount` | `integer` | default `0`, not null — "เข้าสู่ระบบ" (access) presses |
+| `manualCount` | `integer` | default `0`, not null — manual (คู่มือ) opens |
+| `updatedAt` | `timestamp` | audit column (`$onUpdate`) |
+
+Unique index `e_service_stats_service_period_idx` on `(service_id, year, month)`
+(one row per service per month — the track endpoint upserts on it); index
+`e_service_stats_period_idx` on `(year, month)` for the report queries.
+
 ### 2.24 `pages` — pages.ts
 
 Tiptap rich-text pages (`refactorCode/tiptap.md`) — one editable page per slug, body stored as bilingual Tiptap/ProseMirror JSON.
@@ -572,6 +596,7 @@ never import the mock dataset directly.
 | `getProcurementNotices`, `getProcurementNoticeById`, `getRelatedProcurementNotices` | `procurement_notices` | ordered by `publish_date desc` |
 | `getArchiveReports` | `archive_reports` | ordered by `fiscal_year desc` |
 | `getEServices`, `getEServiceBySlug`, `getRelatedEServices` | `e_services` | ordered by `id` |
+| `getEServiceUsageStats` | `e_services` ⋈ `e_service_stats` | per-service monthly counters for the `/admin/eservices/statistics` report (ITA §3.4 — usage kept separate from web-visit stats) |
 | `getCorporateContent` | `corporate_content` | single row |
 | `getWebConfig`, `getOrgTheme`, `getSiteConfig`, `publishTheme`, `publishSiteConfig` | `web_config` | single row `"default"` |
 | `getOrgStats`, `getCategoryCounts`, `getEServiceCategoryCounts` | derived | computed from the tables above |
@@ -591,6 +616,22 @@ Public read-only JSON endpoints for ITA/OIT evaluators (`refactorCode/schema.md`
 Both are DB-first with a demo-mode mock fallback and map directly onto the
 drizzle row types (`src/lib/data-service.ts`, routes in `src/app/api/ita/`).
 
+### 4.2b E-service usage tracking API (`/api/eservices/[slug]/track`)
+
+Public fire-and-forget counter for ITA O28 evidence (route in
+`src/app/api/eservices/[slug]/track/route.ts`):
+
+| Endpoint | Behavior |
+| --- | --- |
+| `POST /api/eservices/[slug]/track?kind=service\|manual` | Upserts the current calendar-month row of `e_service_stats` for the service — `kind=service` increments `clickCount`, `kind=manual` increments `manualCount`. `200 { ok: true, service }`; `404` for unknown slug / kind; skips obvious bots (UA-based) so the report reflects real users. No auth — it is a public counter, deliberately kept out of `sys_audit_logs`. |
+
+The buttons on the public card (`EServiceCard`) and detail page
+(`/eservices/[slug]`) are wired through `EServiceAccessLink`
+(`src/components/eservices/`) which pings this endpoint before opening the
+external URL (`trackEServiceUse()` in `src/lib/eservice-track.ts`, with a
+1.5 s per-link dedupe). The admin report at `/admin/eservices/statistics`
+reads the same table via `getEServiceUsageStats()`.
+
 ### 4.3 Seeding
 
 `npm run db:seed` (`src/db/seed/index.ts`) is idempotent:
@@ -607,8 +648,11 @@ drizzle row types (`src/lib/data-service.ts`, routes in `src/app/api/ita/`).
 The `navigation.ts` / `approval.ts` tables (§2.16–§2.23) are seeded with demo
 data: a bilingual menu tree + one `about` page (`seed/navigation.ts`) and a
 `DEFAULT` approval template with a sample in-flight document + audit entries
-(`seed/approval.ts`). Production rows are populated by the page-builder and
-e-approval admin workflows.
+(`seed/approval.ts`). `e_service_stats` gets demo monthly rows spread across
+the current and previous calendar year (`seedEServiceStats()` in
+`seed/index.ts`, `onConflictDoNothing` — real counters are never overwritten).
+Production rows are populated by the page-builder, the usage-track endpoint
+and the e-approval admin workflows.
 
 ---
 
