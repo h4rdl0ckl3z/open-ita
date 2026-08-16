@@ -16,6 +16,8 @@ export * from "./auth-schema";
 export * from "./content";
 export * from "./governance";
 export * from "./navigation";
+export * from "./pages";
 export * from "./settings";
+export * from "./theme-settings";
 export * from "./web-settings";
 export * from "./relations";

@@ -486,6 +486,18 @@ export interface EService {
   id: string;
   /** URL slug, e.g. "tax-payment". */
   slug: string;
+  /** External service code, e.g. "ES-01", "O28" (`e-services.md`). */
+  code?: string;
+  /** Icon key shown on cards and previews (e.g. a lucide icon name). */
+  icon?: string;
+  /** Direct URL to the real e-service system (required for ITA O28). */
+  serviceUrl?: string;
+  /** URL to the usage manual / guide page (required for ITA O28). */
+  manualUrl?: string;
+  /** Hide from public listing without deleting the row. */
+  isActive?: boolean;
+  /** Manual ordering within a category listing. */
+  sortOrder?: number;
   title: LocalizedText;
   /** One-line summary used on cards and previews. */
   shortDesc: LocalizedText;

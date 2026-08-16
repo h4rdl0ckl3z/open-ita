@@ -40,6 +40,8 @@ import { webConfig } from "@/db/schema/settings";
 import { users } from "@/db/schema/auth-schema";
 import { seedApproval } from "./approval";
 import { seedNavigation, seedPages } from "./navigation";
+import { seedTiptapPages } from "./pages";
+import { seedThemeSettings } from "./theme-settings";
 import { seedWebSettings } from "./web-settings";
 import type { ItaCategory, LocalizedText } from "@/types/open-ita";
 import {
@@ -114,8 +116,37 @@ export async function seedContent(): Promise<void> {
   // Annual ITA assessment reports.
   await db.insert(archiveReports).values(mockArchiveReports).onConflictDoNothing();
 
-  // LAO e-services.
-  await db.insert(eServices).values(mockEServices).onConflictDoNothing();
+  // LAO e-services — `slug` is unique; refresh the spec fields (code/icon/
+  // service/manual URLs, active flag, sort order) from the mock dataset on
+  // every run so existing rows pick up the `e-services.md` columns added
+  // after they were first seeded (the localised bodies are kept in sync the
+  // same way).
+  await db
+    .insert(eServices)
+    .values(mockEServices)
+    .onConflictDoUpdate({
+      target: eServices.slug,
+      set: {
+        title: sql.raw(`excluded.title`),
+        shortDesc: sql.raw(`excluded.short_desc`),
+        description: sql.raw(`excluded.description`),
+        category: sql.raw(`excluded.category`),
+        status: sql.raw(`excluded.status`),
+        audience: sql.raw(`excluded.audience`),
+        fees: sql.raw(`excluded.fees`),
+        processingTime: sql.raw(`excluded.processing_time`),
+        prerequisites: sql.raw(`excluded.prerequisites`),
+        steps: sql.raw(`excluded.steps`),
+        documents: sql.raw(`excluded.documents`),
+        thaId: sql.raw(`excluded.tha_id`),
+        code: sql.raw(`excluded.code`),
+        icon: sql.raw(`excluded.icon`),
+        serviceUrl: sql.raw(`excluded.service_url`),
+        manualUrl: sql.raw(`excluded.manual_url`),
+        isActive: sql.raw(`excluded.is_active`),
+        sortOrder: sql.raw(`excluded.sort_order`),
+      },
+    });
 
   // Corporate homepage content — single fixed row (like web_config).
   await db
@@ -254,6 +285,8 @@ async function main() {
   // Navigation + e-approval demo data (refactorCode/schema.md §1–§2, §4–§5).
   await seedNavigation();
   await seedPages();
+  await seedTiptapPages();
+  await seedThemeSettings();
   const [admin] = await db
     .select({ id: users.id })
     .from(users)

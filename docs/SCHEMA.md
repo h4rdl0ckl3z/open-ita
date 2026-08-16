@@ -21,6 +21,8 @@ The schema is split into seven modules under `src/db/schema/`, each covering one
 | `governance.ts` | `departments`, `ita_document_versions`, `audit_logs` | ITA document workflow, revision history, immutable audit trail |
 | `settings.ts` | `web_config` | Single-row org configuration (theme + site config) |
 | `navigation.ts` | `sys_navigation`, `dynamic_pages` | Dynamic nav tree + Craft.js layout pages (`refactorCode/schema.md` §1–§2) |
+| `pages.ts` | `pages` | Tiptap rich-text pages — bilingual `editor.getJSON()` JSONB (`refactorCode/tiptap.md`) |
+| `theme-settings.ts` | `theme_settings` | Named switchable theme configs (colors, typography, component variants) in one JSONB (`refactorCode/theme-settings.md`) |
 | `approval.ts` | `approval_templates`, `approval_template_steps`, `approval_documents`, `approval_steps`, `sys_audit_logs`, `approval_audit_logs` | e-Approval workflow + unified system audit (`refactorCode/schema.md` §4–§5) |
 | `relations.ts` | — | Centralized Drizzle `relations()` for all tables |
 
@@ -376,6 +378,12 @@ LAO e-services module (`/eservices`).
 | --- | --- | --- |
 | `id` | `text` | PK, e.g. `"es-01"` |
 | `slug` | `text` | not null, **unique** — drives `/eservices/[slug]` |
+| `code` | `text` | External service code, e.g. `"ES-01"`, `"O28"` (`e-services.md` §2) |
+| `icon` | `text` | Icon key shown on cards / previews (e.g. lucide icon name) |
+| `serviceUrl` | `text` | Direct URL to the real e-service system (required for ITA O28) |
+| `manualUrl` | `text` | URL to the usage manual / guide page (required for ITA O28) |
+| `isActive` | `boolean` | default `true`, not null — hide without deleting |
+| `sortOrder` | `integer` | default `0`, not null — manual ordering in listings |
 | `title` | `jsonb` | `$type<LocalizedText>()`, not null |
 | `shortDesc` | `jsonb` | `$type<LocalizedText>()`, not null |
 | `description` | `jsonb` | `$type<LocalizedText>()`, not null |
@@ -391,6 +399,32 @@ LAO e-services module (`/eservices`).
 | `createdAt` / `updatedAt` | `timestamp` | audit columns |
 
 Indexes: `e_services_category_idx`.
+
+### 2.24 `pages` — pages.ts
+
+Tiptap rich-text pages (`refactorCode/tiptap.md`) — one editable page per slug, body stored as bilingual Tiptap/ProseMirror JSON.
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `slug` | `varchar(255)` | not null, **unique** — drives the public URL |
+| `title` | `jsonb` | `$type<LocalizedText>()`, not null |
+| `content` | `jsonb` | `$type<LocalizedTiptapContent>()` — `{ th, en }` of `editor.getJSON()` output, not null |
+| `createdAt` / `updatedAt` | `timestamp` | audit columns |
+
+Index: `pages_slug_unique` (unique).
+
+### 2.25 `theme_settings` — theme-settings.ts
+
+Named switchable theme configurations (`refactorCode/theme-settings.md`) — one row per `theme_key`, full payload in a JSONB `config`.
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `themeKey` | `varchar(100)` | default `"default"`, not null, **unique** — e.g. `"default"`, `"festival_theme"` |
+| `config` | `jsonb` | `$type<ThemeSettingsConfig>()` — `{ themeName, isDarkModeEnabled, lightColors, darkColors?, typography, components, customCss? }`, not null |
+| `isActive` | `boolean` | default `true`, not null |
+| `createdAt` / `updatedAt` | `timestamp` | audit columns |
 
 ### 2.11 `corporate_content` — content.ts
 

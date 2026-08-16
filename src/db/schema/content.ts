@@ -298,6 +298,18 @@ export const eServices = pgTable(
     id: text("id").primaryKey(),
     /** URL slug, e.g. "tax-payment" — unique, drives /eservices/[slug]. */
     slug: text("slug").notNull().unique(),
+    /** External service code, e.g. "ES-01", "O28" (`e-services.md` §2). */
+    code: text("code"),
+    /** Icon key shown on cards and previews (e.g. a lucide icon name). */
+    icon: text("icon"),
+    /** Direct URL to the real e-service system (required for ITA O28). */
+    serviceUrl: text("service_url"),
+    /** URL to the usage manual / guide page (required for ITA O28). */
+    manualUrl: text("manual_url"),
+    /** Hide from public listing without deleting the row. */
+    isActive: boolean("is_active").default(true).notNull(),
+    /** Manual ordering within a category listing. */
+    sortOrder: integer("sort_order").default(0).notNull(),
     title: jsonb("title").$type<LocalizedText>().notNull(),
     /** One-line summary used on cards and previews. */
     shortDesc: jsonb("short_desc").$type<LocalizedText>().notNull(),

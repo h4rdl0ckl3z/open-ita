@@ -1141,6 +1141,11 @@ export const mockEServices: EService[] = [
   {
     id: "es-01",
     slug: "tax-payment",
+    code: "ES-01",
+    icon: "receipt",
+    serviceUrl: "https://tax.thungsuk.go.th",
+    manualUrl: "/eservices/tax-payment",
+    sortOrder: 1,
     title: {
       th: "ชำระภาษีท้องถิ่นออนไลน์",
       en: "Pay local taxes online",
@@ -1185,6 +1190,11 @@ export const mockEServices: EService[] = [
   {
     id: "es-02",
     slug: "waste-fee",
+    code: "ES-02",
+    icon: "trash",
+    serviceUrl: "https://waste.thungsuk.go.th",
+    manualUrl: "/eservices/waste-fee",
+    sortOrder: 2,
     title: {
       th: "ชำระค่าธรรมเนียมเก็บขยะและสิ่งปฏิกูล",
       en: "Pay waste & sanitation fees",
@@ -1227,6 +1237,11 @@ export const mockEServices: EService[] = [
   {
     id: "es-03",
     slug: "welfare-registration",
+    code: "ES-03",
+    icon: "heart",
+    serviceUrl: "https://welfare.thungsuk.go.th",
+    manualUrl: "/eservices/welfare-registration",
+    sortOrder: 3,
     title: {
       th: "ลงทะเบียนสวัสดิการสังคม",
       en: "Register for social welfare",
@@ -1274,6 +1289,11 @@ export const mockEServices: EService[] = [
   {
     id: "es-04",
     slug: "requests-complaints",
+    code: "ES-04",
+    icon: "megaphone",
+    serviceUrl: "https://citizen.thungsuk.go.th",
+    manualUrl: "/eservices/requests-complaints",
+    sortOrder: 4,
     title: {
       th: "แจ้งเรื่องร้องเรียนและคำขอทั่วไป",
       en: "General requests & complaints",
@@ -1316,6 +1336,11 @@ export const mockEServices: EService[] = [
   {
     id: "es-05",
     slug: "business-license",
+    code: "ES-05",
+    icon: "briefcase",
+    serviceUrl: "https://license.thungsuk.go.th",
+    manualUrl: "/eservices/business-license",
+    sortOrder: 5,
     title: {
       th: "ใบอนุญาตประกอบกิจการที่เป็นอันตรายต่อสุขภาพ",
       en: "Health & safety business licence",
@@ -1367,6 +1392,11 @@ export const mockEServices: EService[] = [
   {
     id: "es-06",
     slug: "building-permit",
+    code: "ES-06",
+    icon: "building",
+    serviceUrl: "https://permit.thungsuk.go.th",
+    manualUrl: "/eservices/building-permit",
+    sortOrder: 6,
     title: {
       th: "ใบอนุญาตก่อสร้างและดัดแปลงอาคาร",
       en: "Building & construction permits",
@@ -1416,6 +1446,11 @@ export const mockEServices: EService[] = [
   {
     id: "es-07",
     slug: "track-application",
+    code: "ES-07",
+    icon: "search",
+    serviceUrl: "https://citizen.thungsuk.go.th/track",
+    manualUrl: "/eservices/track-application",
+    sortOrder: 7,
     title: {
       th: "ติดตามสถานะคำขอ (e-Tracking)",
       en: "Track your application (e-Tracking)",
@@ -1454,6 +1489,11 @@ export const mockEServices: EService[] = [
   {
     id: "es-08",
     slug: "online-payment",
+    code: "ES-08",
+    icon: "credit-card",
+    serviceUrl: "https://pay.thungsuk.go.th",
+    manualUrl: "/eservices/online-payment",
+    sortOrder: 8,
     title: {
       th: "ชำระเงินออนไลน์ (e-Payment)",
       en: "Pay online (e-Payment)",
@@ -1498,6 +1538,11 @@ export const mockEServices: EService[] = [
   {
     id: "es-09",
     slug: "service-manuals",
+    code: "O28",
+    icon: "book",
+    serviceUrl: "https://e-service.thungsuk.go.th",
+    manualUrl: "/eservices/service-manuals",
+    sortOrder: 9,
     title: {
       th: "คู่มือบริการและอัตราค่าธรรมเนียม",
       en: "Service manuals & fee schedules",
