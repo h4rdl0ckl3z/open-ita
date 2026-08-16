@@ -1410,6 +1410,45 @@ export async function getItaYearEvaluation(
   };
 }
 
+/** Related links of an indicator's most recent `ita_year` disclosure. */
+export interface ItaYearLinks {
+  /** Fiscal year of the disclosure carrying these links. */
+  year: number;
+  /** Link to the org's internal page/system for this disclosure (optional). */
+  internalUrl: string | null;
+  /** Link to an external system/source for this disclosure (optional). */
+  externalUrl: string | null;
+}
+
+/**
+ * Latest disclosure links for one indicator code (`/ita/[code]` sidebar) —
+ * the most recent `ita_year` row's internal/external URLs, so the public
+ * detail page shows the same source links as the per-year evaluation page.
+ */
+export async function getItaYearLinks(
+  itaCode: string,
+): Promise<ItaYearLinks | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ itaYear }, { getDb }, { desc, eq }] = await Promise.all([
+    import("@/db/schema/ita"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const [row] = await db
+    .select({
+      year: itaYear.year,
+      internalUrl: itaYear.internalUrl,
+      externalUrl: itaYear.externalUrl,
+    })
+    .from(itaYear)
+    .where(eq(itaYear.itaCode, itaCode))
+    .orderBy(desc(itaYear.year))
+    .limit(1);
+  return row;
+}
+
 /* ==========================================================================
    Admin audit logs (sys_audit_logs — DB-only)
    ========================================================================== */

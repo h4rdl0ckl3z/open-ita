@@ -1285,6 +1285,10 @@ export interface Dictionary {
     downloads: string;
     download: string;
     about: string;
+    linksLabel: string;
+    linksYear: string;
+    internalLink: string;
+    externalLink: string;
     related: string;
     relatedNews: string;
     notFoundTitle: string;

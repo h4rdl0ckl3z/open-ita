@@ -11,6 +11,7 @@ import {
   ExternalLink,
   FileDown,
   FolderOpen,
+  Link2,
   ListChecks,
 } from "lucide-react";
 
@@ -26,6 +27,7 @@ import {
   getDocumentByCode,
   getDocuments,
   getIndicators,
+  getItaYearLinks,
   getPostByItaId,
   getRelatedDocuments,
   getRelatedNewsForDocument,
@@ -83,12 +85,14 @@ export default async function ItaDetailPage({
 
   if (!doc) notFound();
 
-  const [related, relatedNews, post, allIndicators] = await Promise.all([
-    getRelatedDocuments(doc),
-    getRelatedNewsForDocument(doc),
-    getPostByItaId(doc.itaCode),
-    getIndicators(),
-  ]);
+  const [related, relatedNews, post, allIndicators, yearLinks] =
+    await Promise.all([
+      getRelatedDocuments(doc),
+      getRelatedNewsForDocument(doc),
+      getPostByItaId(doc.itaCode),
+      getIndicators(),
+      getItaYearLinks(doc.itaCode),
+    ]);
   const nf = new Intl.NumberFormat(lang === "th" ? "th-TH" : "en-US");
 
   // O1–O41 ordered indicator list for the prev/next strip — the removed
@@ -251,6 +255,48 @@ export default async function ItaDetailPage({
                     {dict.docDetail.download}
                   </a>
                 </Button>
+
+                {/* Related source links — the latest fiscal year's internal /
+                    external URLs from ita_year (same sources as the per-year
+                    evaluation page). */}
+                {yearLinks &&
+                  (yearLinks.internalUrl || yearLinks.externalUrl) && (
+                    <div className="mt-7">
+                      <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                        <Link2 className="size-3.5 text-primary" aria-hidden />
+                        {dict.docDetail.linksLabel}
+                      </p>
+                      <p className="mt-1 font-mono text-[11px] text-muted-foreground/70">
+                        {dict.docDetail.linksYear}: {yearLinks.year}
+                      </p>
+                      <div className="mt-2.5 flex flex-col gap-2">
+                        {yearLinks.internalUrl && (
+                          <a
+                            href={yearLinks.internalUrl}
+                            className="group/link inline-flex max-w-full items-center gap-1.5 rounded-lg bg-primary/5 px-2.5 py-1.5 text-xs font-medium text-foreground ring-1 ring-primary/15 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                          >
+                            <Link2 className="size-3.5 shrink-0 text-primary" aria-hidden />
+                            <span className="truncate">
+                              {dict.docDetail.internalLink}
+                            </span>
+                          </a>
+                        )}
+                        {yearLinks.externalUrl && (
+                          <a
+                            href={yearLinks.externalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group/link inline-flex max-w-full items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1.5 text-xs font-medium text-foreground ring-1 ring-border transition-colors hover:bg-muted/70 hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                          >
+                            <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                            <span className="truncate">
+                              {dict.docDetail.externalLink}
+                            </span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
               </aside>
             </div>
 
