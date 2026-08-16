@@ -28,6 +28,7 @@ export interface OrgChartNodeData {
   role: LocalizedText;
   parentId: number | null;
   sortOrder: number;
+  imageUrl: string | null;
   [key: string]: unknown;
 }
 
@@ -94,15 +95,21 @@ export async function refreshOrgChart(): Promise<void> {
 
 /**
  * Subscribe — the first subscriber kicks off the initial fetch (no effect
- * in the component). Re-subscribing after a remount refreshes the tree.
+ * in the component), and every 0→1 subscriber transition (a fresh component
+ * mount, e.g. after navigating between pages) refreshes the tree so the
+ * canvas never shows a stale document. Mutations refresh explicitly.
  */
+let subscriberCount = 0;
+
 export function subscribeOrgChart(listener: () => void): () => void {
   listeners.add(listener);
-  if (doc.loading && doc.nodes.length === 0) {
+  if (subscriberCount === 0) {
     void refreshOrgChart();
   }
+  subscriberCount += 1;
   return () => {
     listeners.delete(listener);
+    subscriberCount -= 1;
   };
 }
 

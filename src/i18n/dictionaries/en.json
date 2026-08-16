@@ -508,7 +508,15 @@
       "noSelection": "Click a node to select the parent before adding a child.",
       "dragHint": "Drag nodes to arrange them — drag from the bottom handle onto another node to change the parent.",
       "connectHint": "Drag from the bottom handle of a node onto another node to re-parent it.",
-      "root": "Root"
+      "root": "Root",
+      "imageLabel": "Photo",
+      "imageUploadLabel": "Upload photo",
+      "imageUploading": "Uploading…",
+      "imageUrlLabel": "Or paste an image URL",
+      "imageUrlPlaceholder": "e.g. /api/covers/org-node-xxx-1200.webp",
+      "imageClearLabel": "Remove photo",
+      "imageUploadError": "Upload failed — try a .png/.jpg/.webp file",
+      "orderLabel": "Order"
     },
     "themeEditor": {
       "title": "Theme editor",

@@ -13,7 +13,10 @@
  *   localized column);
  * - `position_x` / `position_y` — canvas coordinates persisted so the
  *   admin's drag-and-drop layout survives reloads;
- * - `sort_order` — deterministic left-to-right fallback ordering.
+ * - `sort_order` — sibling ordering (left-to-right), renumbered by the API
+ *   whenever a node's position or parent changes;
+ * - `image_url` — optional portrait photo (e.g. an executive) uploaded via
+ *   the admin form (`/api/covers` pipeline) and shown on the node card.
  *
  * Deleting a node removes its whole subtree at the application layer (the
  * API walks the tree and deletes descendants first).
@@ -25,6 +28,7 @@ import {
   jsonb,
   pgTable,
   serial,
+  text,
   timestamp,
 } from "drizzle-orm/pg-core";
 
@@ -45,6 +49,8 @@ export const orgChartNodes = pgTable(
     positionY: doublePrecision("position_y").default(0).notNull(),
     /** Left-to-right ordering fallback among siblings. */
     sortOrder: integer("sort_order").default(0).notNull(),
+    /** Optional node photo (executive portrait) — served by /api/covers. */
+    imageUrl: text("image_url"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()

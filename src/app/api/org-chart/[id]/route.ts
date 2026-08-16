@@ -1,6 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
+import { renumberSiblingOrder } from "../route";
 import { getDb } from "@/db";
 import { orgChartNodes } from "@/db/schema";
 import { auth } from "@/lib/auth";
@@ -17,9 +18,11 @@ function parseId(raw: string): number | null {
 
 /**
  * `PATCH /api/org-chart/[id]` — admin-only: update a node. Body accepts any
- * subset of `{ name, role, parentId, position }`. Passing `parentId` moves
- * the node (and its whole subtree) under a new parent — this is how React
- * Flow's drag-a-handle re-parenting persists.
+ * subset of `{ name, role, parentId, position, imageUrl }`. Passing
+ * `parentId` moves the node (and its whole subtree) under a new parent —
+ * this is how React Flow's drag-a-handle re-parenting persists. Moving or
+ * dragging a node renumbers the affected sibling group(s) by `position_x`
+ * (left-to-right), which is how drag-to-reorder persists.
  *
  * Guard: a node cannot become its own ancestor (would corrupt the tree).
  */
@@ -47,6 +50,7 @@ export async function PATCH(
       role?: LocalizedText;
       parentId?: number | null;
       position?: { x: number; y: number };
+      imageUrl?: string | null;
     };
 
     const db = getDb();
@@ -78,6 +82,11 @@ export async function PATCH(
       }
     }
 
+    const parentChanged =
+      body.parentId !== undefined && body.parentId !== existing.parentId;
+    const positionChanged =
+      body.position?.x !== undefined || body.position?.y !== undefined;
+
     const [updated] = await db
       .update(orgChartNodes)
       .set({
@@ -93,9 +102,20 @@ export async function PATCH(
           body.position?.y !== undefined
             ? body.position.y
             : existing.positionY,
+        imageUrl:
+          body.imageUrl === undefined ? existing.imageUrl : body.imageUrl,
       })
       .where(eq(orgChartNodes.id, id))
       .returning();
+
+    // Drag-to-reorder: any position move renumbers the sibling group by x;
+    // a parent change renumbers both the old and the new group.
+    if (parentChanged) {
+      await renumberSiblingOrder(db, existing.parentId);
+      await renumberSiblingOrder(db, updated.parentId);
+    } else if (positionChanged) {
+      await renumberSiblingOrder(db, updated.parentId);
+    }
 
     await logAuditEvent({
       module: "ORG_CHART",
@@ -124,6 +144,7 @@ export async function PATCH(
         role: updated.role,
         parentId: updated.parentId,
         sortOrder: updated.sortOrder,
+        imageUrl: updated.imageUrl,
       },
     });
   } catch (error) {
@@ -189,6 +210,9 @@ export async function DELETE(
     await db
       .delete(orgChartNodes)
       .where(inArray(orgChartNodes.id, [...idsToDelete]));
+
+    // No gaps in the surviving siblings' sort order.
+    await renumberSiblingOrder(db, existing.parentId);
 
     await logAuditEvent({
       module: "ORG_CHART",

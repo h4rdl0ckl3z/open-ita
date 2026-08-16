@@ -490,7 +490,8 @@ its whole subtree at the application layer.
 | `name` | `jsonb` | `$type<LocalizedText>()`, not null |
 | `role` | `jsonb` | `$type<LocalizedText>()`, not null — position title |
 | `positionX` / `positionY` | `double precision` | default `0`, not null — React Flow canvas coordinates (drag-and-drop layout persists) |
-| `sortOrder` | `integer` | default `0`, not null — sibling ordering fallback |
+| `sortOrder` | `integer` | default `0`, not null — sibling order, **renumbered left-to-right by `position_x` whenever a node's position or parent changes** (drag-to-reorder persists this way); renumbered after deletes too |
+| `imageUrl` | `text` | optional node photo (executive portrait) — uploaded through the `/api/covers` pipeline and shown on the node card |
 | `createdAt` / `updatedAt` | `timestamp` | audit columns |
 
 Index: `org_chart_parent_id_idx` (`parent_id`). Relation:
@@ -646,8 +647,8 @@ read by the `OrgChartCanvas` component via the external store
 | Endpoint | Behavior |
 | --- | --- |
 | `GET /api/org-chart` | Public — `{ nodes: [{ id, position, data: { name, role, parentId, sortOrder } }], edges: [{ id, source, target }] }`; edges are derived from `parent_id` (one edge per child → parent) |
-| `POST /api/org-chart` | Admin — create a node `{ name, role, parentId?, position? }`; a new root lands below the lowest node; returns the created node (201), audit-logged `ORG_CHART/CREATE` |
-| `PATCH /api/org-chart/[id]` | Admin — update any subset of `{ name, role, parentId, position }`; moving a node under itself/descendant is rejected (400); audit-logged `ORG_CHART/UPDATE` |
+| `POST /api/org-chart` | Admin — create a node `{ name, role, parentId?, position?, imageUrl? }`; a new root lands below the lowest node; the parent's sibling group is renumbered; returns the created node (201), audit-logged `ORG_CHART/CREATE` |
+| `PATCH /api/org-chart/[id]` | Admin — update any subset of `{ name, role, parentId, position, imageUrl }`; moving a node under itself/descendant is rejected (400); a position move renumbers its sibling group by `position_x`, a parent change renumbers both groups; audit-logged `ORG_CHART/UPDATE` |
 | `DELETE /api/org-chart/[id]` | Admin — delete the node **and its whole subtree** (collected bottom-up); audit-logged `ORG_CHART/DELETE` |
 
 ### 4.3 Seeding

@@ -13,11 +13,13 @@ import {
   FolderOpen,
   Link2,
   ListChecks,
+  Network,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
+import { OrgChartCanvas } from "@/components/org-chart/OrgChartCanvas";
 import { RelatedDocRow } from "@/components/RelatedDocRow";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { categoryLabel, itaCodeSlug } from "@/lib/categories";
@@ -299,6 +301,26 @@ export default async function ItaDetailPage({
                   )}
               </aside>
             </div>
+
+            {/* O1 — live org chart embedded directly on the indicator page
+                (read-only canvas, same document as /org-chart) so citizens
+                see the structure without leaving the document. */}
+            {doc.itaCode === "O1" && (
+              <div className="mt-14">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Network className="size-5 text-primary" aria-hidden />
+                  <h2 className="font-heading text-xl font-bold text-foreground">
+                    {dict.orgChart.title}
+                  </h2>
+                </div>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                  {dict.orgChart.intro}
+                </p>
+                <div className="mt-6">
+                  <OrgChartCanvas dict={dict} lang={lang} />
+                </div>
+              </div>
+            )}
 
             {/* Composed disclosure + data-component checklist */}
             {(disclosureBody || components.length > 0) && (

@@ -404,6 +404,14 @@ export interface Dictionary {
       dragHint: string;
       connectHint: string;
       root: string;
+      imageLabel: string;
+      imageUploadLabel: string;
+      imageUploading: string;
+      imageUrlLabel: string;
+      imageUrlPlaceholder: string;
+      imageClearLabel: string;
+      imageUploadError: string;
+      orderLabel: string;
     };
     themeEditor: {
       title: string;

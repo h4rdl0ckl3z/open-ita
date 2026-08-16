@@ -508,7 +508,15 @@
       "noSelection": "คลิกที่โหนดเพื่อเลือก parent ก่อนเพิ่มลูกทีม",
       "dragHint": "ลากโหนดเพื่อจัดตำแหน่ง — ลากจากขอบด้านล่างไปยังโหนดอื่นเพื่อย้ายสังกัด",
       "connectHint": "ลากจากขอบด้านล่างของโหนดไปยังโหนดอื่นเพื่อเปลี่ยน parent",
-      "root": "ราก"
+      "root": "ราก",
+      "imageLabel": "รูปภาพ",
+      "imageUploadLabel": "อัปโหลดรูป",
+      "imageUploading": "กำลังอัปโหลด…",
+      "imageUrlLabel": "หรือวาง URL รูปภาพ",
+      "imageUrlPlaceholder": "เช่น /api/covers/org-node-xxx-1200.webp",
+      "imageClearLabel": "ลบรูป",
+      "imageUploadError": "อัปโหลดรูปไม่สำเร็จ — ลองไฟล์ .png/.jpg/.webp",
+      "orderLabel": "ลำดับ"
     },
     "themeEditor": {
       "title": "เครื่องมือปรับแต่งธีม",

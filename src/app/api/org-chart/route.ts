@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, isNull, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 import { getDb } from "@/db";
@@ -19,6 +19,7 @@ export interface OrgChartApiNode {
     role: LocalizedText;
     parentId: number | null;
     sortOrder: number;
+    imageUrl: string | null;
   };
 }
 
@@ -50,6 +51,7 @@ export async function GET() {
         role: row.role,
         parentId: row.parentId,
         sortOrder: row.sortOrder,
+        imageUrl: row.imageUrl,
       },
     }));
 
@@ -73,8 +75,9 @@ export async function GET() {
 
 /**
  * `POST /api/org-chart` — admin-only: create a node. Body:
- * `{ name, role, parentId?, position? }` (position defaults to the parent's
- * position offset, or the origin for a root). The new node is returned.
+ * `{ name, role, parentId?, position?, imageUrl? }` (position defaults to
+ * the parent's position offset, or below the lowest node for a root). The
+ * new node is returned and the parent's sibling order is renumbered.
  */
 export async function POST(request: Request) {
   try {
@@ -91,6 +94,7 @@ export async function POST(request: Request) {
       role: LocalizedText;
       parentId?: number | null;
       position?: { x: number; y: number };
+      imageUrl?: string | null;
     };
 
     if (!body.name?.th || !body.role?.th) {
@@ -138,8 +142,12 @@ export async function POST(request: Request) {
         positionX,
         positionY,
         sortOrder: 0,
+        imageUrl: body.imageUrl ?? null,
       })
       .returning();
+
+    // Renumber the sibling group the new node joined (left-to-right by x).
+    await renumberSiblingOrder(db, created.parentId);
 
     await logAuditEvent({
       module: "ORG_CHART",
@@ -162,6 +170,7 @@ export async function POST(request: Request) {
           role: created.role,
           parentId: created.parentId,
           sortOrder: created.sortOrder,
+          imageUrl: created.imageUrl,
         },
       } satisfies OrgChartApiNode,
       { status: 201 },
@@ -172,5 +181,34 @@ export async function POST(request: Request) {
       { error: "Failed to create node" },
       { status: 500 },
     );
+  }
+}
+
+/**
+ * Renumber `sort_order` of a sibling group (all nodes under the same parent)
+ * left-to-right by canvas `position_x` (ties broken by id) — this is how a
+ * drag-to-reorder persists: the client only moves the node's position, the
+ * API re-derives the sibling order. Idempotent and safe to call after any
+ * position or parent change; a null parent targets the root group.
+ */
+export async function renumberSiblingOrder(
+  db: ReturnType<typeof getDb>,
+  parentId: number | null,
+): Promise<void> {
+  const siblings = await db
+    .select({ id: orgChartNodes.id, positionX: orgChartNodes.positionX })
+    .from(orgChartNodes)
+    .where(
+      parentId === null
+        ? isNull(orgChartNodes.parentId)
+        : eq(orgChartNodes.parentId, parentId),
+    )
+    .orderBy(asc(orgChartNodes.positionX), asc(orgChartNodes.id));
+
+  for (const [index, sibling] of siblings.entries()) {
+    await db
+      .update(orgChartNodes)
+      .set({ sortOrder: index })
+      .where(eq(orgChartNodes.id, sibling.id));
   }
 }
