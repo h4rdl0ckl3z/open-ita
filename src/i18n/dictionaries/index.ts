@@ -48,6 +48,7 @@ export interface Dictionary {
   theme: {
     dark: string;
     light: string;
+    label: string;
   };
   a11y: {
     label: string;
@@ -390,6 +391,10 @@ export interface Dictionary {
       contrastLabel: string;
       contrastPass: string;
       contrastFail: string;
+      settingsContrastTitle: string;
+      settingsContrastPass: string;
+      settingsContrastFail: string;
+      settingsContrastDesc: string;
       saveLabel: string;
       saveAnywayLabel: string;
       savingLabel: string;

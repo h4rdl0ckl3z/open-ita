@@ -47,7 +47,8 @@
   },
   "theme": {
     "dark": "Dark mode",
-    "light": "Light mode"
+    "light": "Light mode",
+    "label": "Theme"
   },
   "a11y": {
     "label": "Accessibility",
@@ -495,6 +496,10 @@
       "contrastLabel": "Contrast check (WCAG 2.1 AA)",
       "contrastPass": "Passes AA on all pairs",
       "contrastFail": "Fails AA — fix before publishing",
+      "settingsContrastTitle": "Active theme (theme_settings)",
+      "settingsContrastDesc": "The theme currently rendered on the site ({theme}) — contrast between background and text is checked for both the light and dark palettes",
+      "settingsContrastPass": "Passes AA — background and text stay readable in light and dark mode",
+      "settingsContrastFail": "Background and text blend too much — fix the palette before publishing",
       "saveLabel": "Save theme",
       "saveAnywayLabel": "Save anyway",
       "savingLabel": "Saving…",

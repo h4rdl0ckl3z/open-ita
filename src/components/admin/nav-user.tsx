@@ -10,6 +10,7 @@ import {
   useSidebar,
 } from "@/components/admin/sidebar";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   Avatar,
   AvatarFallback,
@@ -97,6 +98,12 @@ export function NavUser({
                 {dict.language.label}
               </p>
               <LanguageSwitcher currentLang={lang} dict={dict} />
+            </div>
+            <div className="flex items-center justify-between gap-3 px-2 py-1.5">
+              <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                {dict.theme.label}
+              </p>
+              <ThemeToggle dict={dict} variant="default" />
             </div>
             <DropdownMenuSeparator />
             <SignOutItem label={dict.admin.login.signOutLabel} />

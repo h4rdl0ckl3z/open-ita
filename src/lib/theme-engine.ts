@@ -303,3 +303,36 @@ export function validateTheme(theme: ThemeConfig): string[] {
   }
   return failures;
 }
+
+/** `theme_settings` ColorPalette key → the text/background pair it must clear. */
+const THEME_SETTINGS_CONTRAST_PAIRS: ReadonlyArray<
+  readonly [keyof ColorPalette, keyof ColorPalette]
+> = [
+  ["primary", "primaryForeground"],
+  ["secondary", "secondaryForeground"],
+  ["accent", "accentForeground"],
+  ["background", "foreground"],
+  ["card", "cardForeground"],
+];
+
+/**
+ * Validates a `theme_settings` config (light + optional dark palette) against
+ * WCAG 2.1 AA (4.5:1) for every text-on-surface pair the tokens drive.
+ * Returns human-readable failures, empty when the theme passes.
+ */
+export function validateThemeSettings(config: ThemeSettingsConfig): string[] {
+  const failures: string[] = [];
+  const check = (mode: string, palette: ColorPalette) => {
+    for (const [fg, bg] of THEME_SETTINGS_CONTRAST_PAIRS) {
+      const ratio = contrastRatio(palette[fg], palette[bg]);
+      if (ratio < 4.5) {
+        failures.push(
+          `${mode}: ${fg} vs ${bg} = ${ratio.toFixed(2)}:1 (needs ≥ 4.5)`,
+        );
+      }
+    }
+  };
+  check("light", config.lightColors);
+  if (config.darkColors) check("dark", config.darkColors);
+  return failures;
+}

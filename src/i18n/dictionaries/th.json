@@ -47,7 +47,8 @@
   },
   "theme": {
     "dark": "โหมดมืด",
-    "light": "โหมดสว่าง"
+    "light": "โหมดสว่าง",
+    "label": "ธีม"
   },
   "a11y": {
     "label": "การช่วยการเข้าถึง",
@@ -495,6 +496,10 @@
       "contrastLabel": "การตรวจสอบคอนทราสต์ (WCAG 2.1 AA)",
       "contrastPass": "ผ่านเกณฑ์ AA ครบทุกรายการ",
       "contrastFail": "ยังไม่ผ่านเกณฑ์ — ควรแก้ไขก่อนเผยแพร่",
+      "settingsContrastTitle": "ธีมที่ใช้งานอยู่ (theme_settings)",
+      "settingsContrastDesc": "ธีมที่กำลังแสดงผลบนเว็บไซต์ ({theme}) — ตรวจสอบคอนทราสต์ระหว่างสีพื้นและตัวหนังสือของชุดสี light และ dark",
+      "settingsContrastPass": "ผ่านเกณฑ์ AA — สีพื้นและตัวหนังสืออ่านชัดเจนทั้ง light และ dark",
+      "settingsContrastFail": "สีพื้นกับตัวหนังสือกลมกลืนเกินไป — ควรแก้ไขชุดสีก่อนเผยแพร่",
       "saveLabel": "บันทึกธีม",
       "saveAnywayLabel": "บันทึกแม้ไม่ผ่านคอนทราสต์",
       "savingLabel": "กำลังบันทึก…",
