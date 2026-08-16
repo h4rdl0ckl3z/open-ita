@@ -10,8 +10,11 @@
  * so the module skips seeding when the table already has rows.
  * `dynamic_pages.slug` is unique → `onConflictDoNothing()`.
  */
+import { eq } from "drizzle-orm";
+
 import { getDb } from "@/db";
 import { dynamicPages, sysNavigation } from "@/db/schema/navigation";
+import { pages } from "@/db/schema/pages";
 import { mockDynamicPages } from "@/data/mock-data";
 
 /** Bilingual main-menu tree — mirrors `getNavLinks()` in src/lib/nav-link.ts. */
@@ -89,9 +92,21 @@ export async function seedNavigation(): Promise<void> {
   }
 }
 
-/** Seeds the sample `about` page (slug unique → `onConflictDoNothing`). */
+/**
+ * Seeds the sample `about` page (slug unique → `onConflictDoNothing`).
+ * Cross-table guard: if an admin already created a Tiptap `pages` row with
+ * the same slug, skip seeding — both resolve at the public `[slug]` route
+ * and a `dynamic_pages` row would silently shadow the Tiptap page.
+ */
 export async function seedPages(): Promise<void> {
   const db = getDb();
+
+  const [tiptapTaken] = await db
+    .select({ id: pages.id })
+    .from(pages)
+    .where(eq(pages.slug, ABOUT_PAGE.slug))
+    .limit(1);
+  if (tiptapTaken) return;
 
   await db
     .insert(dynamicPages)

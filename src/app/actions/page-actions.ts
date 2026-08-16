@@ -25,11 +25,18 @@ export type SavePageResult =
   | { ok: false; error: string };
 
 /**
- * Upsert a Tiptap page by slug. Requires an admin session
- * (`pages` content is authored by the organisation, not the public).
+ * Save a Tiptap page. `previousSlug` is the page's current slug when editing
+ * (empty/undefined when creating): it lets the action rename the row instead
+ * of silently overwriting whatever already sits at the new slug.
+ *
+ * Slug uniqueness is enforced across BOTH page stores — `pages` (Tiptap)
+ * and `dynamic_pages` (Craft.js) — because they resolve at the same public
+ * `[slug]` route (`dynamic_pages` wins), so a colliding slug would make the
+ * new page unreachable. Requires an admin session.
  */
 export async function savePageContent(params: {
   slug: string;
+  previousSlug?: string;
   title: LocalizedText;
   tiptapContent: LocalizedTiptapContent;
 }): Promise<SavePageResult> {
@@ -42,26 +49,68 @@ export async function savePageContent(params: {
 
     const { slug, title, tiptapContent } = params;
     const db = getDb();
+    const newSlug = slug.trim().toLowerCase().replace(/\s+/g, "-");
+    const previousSlug = params.previousSlug?.trim().toLowerCase() || undefined;
+    if (!newSlug) {
+      return { ok: false, error: "Slug is required (e.g. about)" };
+    }
 
-    const existing = await db
-      .select({ id: pages.id })
-      .from(pages)
-      .where(eq(pages.slug, slug))
+    // Renaming to a different slug? Make sure the target is free in `pages`.
+    if (previousSlug && previousSlug !== newSlug) {
+      const [taken] = await db
+        .select({ id: pages.id })
+        .from(pages)
+        .where(eq(pages.slug, newSlug))
+        .limit(1);
+      if (taken) {
+        return { ok: false, error: `Slug \"${newSlug}\" is already used by another page` };
+      }
+    }
+
+    // Cross-table collision: the same slug must not exist in `dynamic_pages`
+    // (Craft.js pages win at the public `[slug]` route).
+    const { dynamicPages } = await import("@/db/schema/navigation");
+    const [dynamicTaken] = await db
+      .select({ id: dynamicPages.id })
+      .from(dynamicPages)
+      .where(eq(dynamicPages.slug, newSlug))
       .limit(1);
+    if (dynamicTaken) {
+      return {
+        ok: false,
+        error: `Slug \"${newSlug}\" is already used by a dynamic (Craft.js) page`,
+      };
+    }
 
-    if (existing.length > 0) {
+    const isNew = !previousSlug;
+    if (isNew) {
+      // Fresh create — a same-table row with this slug is also a collision
+      // (the old code silently updated it, which lost data).
+      const [existing] = await db
+        .select({ id: pages.id })
+        .from(pages)
+        .where(eq(pages.slug, newSlug))
+        .limit(1);
+      if (existing) {
+        return { ok: false, error: `Slug \"${newSlug}\" is already used by another page` };
+      }
+      await db.insert(pages).values({ slug: newSlug, title, content: tiptapContent });
+    } else if (previousSlug !== newSlug) {
+      await db
+        .update(pages)
+        .set({ slug: newSlug, title, content: tiptapContent, updatedAt: new Date() })
+        .where(eq(pages.slug, previousSlug));
+    } else {
       await db
         .update(pages)
         .set({ title, content: tiptapContent, updatedAt: new Date() })
-        .where(eq(pages.slug, slug));
-    } else {
-      await db.insert(pages).values({ slug, title, content: tiptapContent });
+        .where(eq(pages.slug, newSlug));
     }
 
     await logAuditEvent({
       module: "DYNAMIC_PAGE",
-      action: existing.length > 0 ? "UPDATE" : "CREATE",
-      entityId: slug,
+      action: isNew ? "CREATE" : "UPDATE",
+      entityId: newSlug,
       actorUserId: user.id,
       metadata: { title },
     });

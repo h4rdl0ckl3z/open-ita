@@ -255,6 +255,9 @@ export function PageEditor({
     try {
       const response = await savePageContent({
         slug: normalizedSlug,
+        // Current slug when editing, so the action can rename the row and
+        // reject slug collisions across pages/dynamic_pages (see action).
+        previousSlug: initialSlug || undefined,
         title: { th: titleTh.trim(), en: titleEn.trim() },
         tiptapContent: {
           th: thEditor.getJSON(),
