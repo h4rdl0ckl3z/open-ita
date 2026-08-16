@@ -408,6 +408,20 @@ export interface Dictionary {
       saveBlockedTitle: string;
       saveBlockedHint: string;
       contrastFixHint: string;
+      importExportLabel: string;
+      importExportHint: string;
+      importLabel: string;
+      importPlaceholder: string;
+      importApply: string;
+      importInvalid: string;
+      importApplied: string;
+      exportLabel: string;
+      exportCopied: string;
+      exportFailed: string;
+      importSourcesLabel: string;
+      importSourceTweakcn: string;
+      importSourceShadcn: string;
+      importHint: string;
       sectionLabels: {
         stats: string;
         "e-service-grid": string;

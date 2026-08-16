@@ -1075,9 +1075,10 @@ export async function publishTheme(theme: ThemeConfig): Promise<number> {
 
 /** Selectable theme presets for the theme editor (Phase 3). */
 export async function getThemePresets(): Promise<ThemePreset[]> {
-  if (IS_DEMO_MODE) return mockThemePresets;
-  // TODO: replace with a real query (database / API) when available.
-  return [];
+  // Bundled, WCAG-AA-validated presets are available in every mode — admins
+  // can also import/export community themes (tweakcn.com/community) from the
+  // theme editor, which runs regardless of DEMO_MODE.
+  return mockThemePresets;
 }
 
 /**
