@@ -59,6 +59,7 @@ import { seedIta } from "./ita";
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@thungsuk.go.th";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "admin1234";
 const ADMIN_NAME = process.env.ADMIN_NAME ?? "Site Admin";
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? "admin";
 
 export async function seedWebConfig(): Promise<void> {
   const db = getDb();
@@ -307,6 +308,9 @@ export async function seedAdmin(): Promise<void> {
         email: ADMIN_EMAIL,
         password: ADMIN_PASSWORD,
         name: ADMIN_NAME,
+        // Additional user fields (username plugin) go through `data` for the
+        // admin create-user endpoint in better-auth 1.6.x.
+        data: { username: ADMIN_USERNAME },
         role: "superAdmin",
       },
     });
@@ -317,10 +321,16 @@ export async function seedAdmin(): Promise<void> {
 
   // `createUser` doesn't verify the email (no email-verification flow here)
   // — mark the seeded admin as verified so sign-in is unconditional. The
-  // role set here is `superAdmin` (RBAC: src/lib/auth-permissions.ts).
+  // role set here is `superAdmin` (RBAC: src/lib/auth-permissions.ts). Also
+  // backfill the username on pre-username installs so sign-in with the
+  // username works on existing databases too.
   await db
     .update(users)
-    .set({ role: "superAdmin", emailVerified: true })
+    .set({
+      role: "superAdmin",
+      emailVerified: true,
+      username: sql`coalesce(${users.username}, ${ADMIN_USERNAME})`,
+    })
     .where(sql`lower(${users.email}) = lower(${ADMIN_EMAIL})`);
 }
 
