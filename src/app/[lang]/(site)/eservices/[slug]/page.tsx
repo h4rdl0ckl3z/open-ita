@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
+import { EServiceAccessLink } from "@/components/eservices/EServiceAccessLink";
 import { EServiceCard } from "@/components/eservices/EServiceCard";
 import { ThaIdButton } from "@/components/eservices/ThaIdButton";
 import { getDictionary, getLocale } from "@/i18n/request";
@@ -284,12 +285,21 @@ export default async function EServiceDetailPage({
 
                   {/* Direct access to the real e-service + the usage manual
                       (the manual link answers the ITA O28 requirement) */}
+                  {/* Direct access to the real e-service + the usage manual
+                      (the manual link answers the ITA O28 requirement). The
+                      EServiceAccessLink pings the usage counter so the admin
+                      report keeps e-service stats separate from web stats
+                      (ITA §3.4). */}
                   <div className="mt-6 flex flex-col gap-2.5 border-t border-border pt-5">
                     <Button asChild size="lg" className="h-11 w-full rounded-full">
-                      <a href={service.serviceUrl} target="_blank" rel="noopener noreferrer">
+                      <EServiceAccessLink
+                        slug={service.slug}
+                        kind="service"
+                        href={service.serviceUrl}
+                      >
                         <ExternalLink data-icon="inline-start" aria-hidden />
                         {dict.eservices.access}
-                      </a>
+                      </EServiceAccessLink>
                     </Button>
                     {service.manualUrl && (
                       <Button
@@ -298,10 +308,14 @@ export default async function EServiceDetailPage({
                         variant="outline"
                         className="h-11 w-full rounded-full"
                       >
-                        <a href={service.manualUrl} target="_blank" rel="noopener noreferrer">
+                        <EServiceAccessLink
+                          slug={service.slug}
+                          kind="manual"
+                          href={service.manualUrl}
+                        >
                           <BookOpen data-icon="inline-start" aria-hidden />
                           {dict.eservices.manual}
-                        </a>
+                        </EServiceAccessLink>
                       </Button>
                     )}
                   </div>

@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Clock, ExternalLink, Wallet } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EServiceAccessLink } from "@/components/eservices/EServiceAccessLink";
 import { EServiceIcon } from "@/lib/eservices";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { eserviceUrl } from "@/lib/nav-url";
@@ -99,19 +100,30 @@ export function EServiceCard({
       </div>
 
       {/* Direct access to the real e-service + the usage manual (ITA O28) */}
+      {/* Direct access to the real e-service + the usage manual (ITA O28).
+          The EServiceAccessLink pings the usage counter (ITA §3.4 — e-service
+          stats kept separate from website visit stats). */}
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <Button asChild size="sm" className="flex-1">
-          <a href={service.serviceUrl} target="_blank" rel="noopener noreferrer">
+          <EServiceAccessLink
+            slug={service.slug}
+            kind="service"
+            href={service.serviceUrl}
+          >
             <ExternalLink data-icon="inline-start" aria-hidden />
             {dict.eservices.access}
-          </a>
+          </EServiceAccessLink>
         </Button>
         {service.manualUrl && (
           <Button asChild size="sm" variant="outline" className="flex-1">
-            <a href={service.manualUrl} target="_blank" rel="noopener noreferrer">
+            <EServiceAccessLink
+              slug={service.slug}
+              kind="manual"
+              href={service.manualUrl}
+            >
               <BookOpen data-icon="inline-start" aria-hidden />
               {dict.eservices.manual}
-            </a>
+            </EServiceAccessLink>
           </Button>
         )}
       </div>

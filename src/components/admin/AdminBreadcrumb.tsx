@@ -45,6 +45,8 @@ export function AdminBreadcrumb({
           return t.toolScoreHistory;
         case "eservices":
           return t.toolEServices;
+        case "statistics":
+          return t.toolEServiceStats;
         case "theme":
           return t.toolTheme;
         case "settings":

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  BarChart3,
   BookOpenText,
   ChevronRight,
   FolderOpen,
@@ -149,6 +150,12 @@ export function AppSidebar({
         href: `${base}/eservices`,
         label: t.toolEServices,
         icon: LayoutTemplate,
+      },
+      {
+        key: "eservice-stats",
+        href: `${base}/eservices/statistics`,
+        label: t.toolEServiceStats,
+        icon: BarChart3,
       },
     ],
     [base, t],

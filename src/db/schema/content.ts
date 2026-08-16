@@ -40,6 +40,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  serial,
   text,
   timestamp,
   uniqueIndex,
@@ -226,6 +227,46 @@ export const eServices = pgTable(
 );
 
 /**
+ * Per-month e-service usage counters — **separate from website visit stats**
+ * (ITA/OIT §3.4: "ห้ามนำสถิติการเข้าชมเว็บหรือสถิติการรับส่งหนังสือมาใช้แทน").
+ * One row per e-service per calendar month; `clickCount` counts the
+ * "เข้าสู่ระบบ" (access) button presses on the card / detail page and
+ * `manualCount` counts manual (คู่มือ) opens — the two O28 links. Recorded
+ * client-side via `POST /api/eservices/[slug]/track` and rolled up in
+ * `/admin/eservices/statistics` (monthly + quarterly views).
+ */
+export const eServiceStats = pgTable(
+  "e_service_stats",
+  {
+    id: serial("id").primaryKey(),
+    /** FK to the tracked service (`e_services.id`); stats vanish with it. */
+    serviceId: text("service_id")
+      .notNull()
+      .references(() => eServices.id, { onDelete: "cascade" }),
+    /** Calendar year of the period, e.g. 2026. */
+    year: integer("year").notNull(),
+    /** Calendar month of the period, 1–12. */
+    month: integer("month").notNull(),
+    /** Number of times visitors clicked "เข้าสู่ระบบ" (the real e-service). */
+    clickCount: integer("click_count").default(0).notNull(),
+    /** Number of times visitors opened the usage manual (คู่มือ). */
+    manualCount: integer("manual_count").default(0).notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("e_service_stats_service_period_idx").on(
+      table.serviceId,
+      table.year,
+      table.month,
+    ),
+    index("e_service_stats_period_idx").on(table.year, table.month),
+  ],
+);
+
+/**
  * Corporate homepage content (Theme Engine Phase 4) — a **single fixed row**
  * (like `web_config`) holding the whole `CorporateContent` bundle
  * (features + testimonials + pricing) as one JSONB document. Fetched by
@@ -252,5 +293,7 @@ export type ArchiveReportRow = typeof archiveReports.$inferSelect;
 export type NewArchiveReportRow = typeof archiveReports.$inferInsert;
 export type EServiceRow = typeof eServices.$inferSelect;
 export type NewEServiceRow = typeof eServices.$inferInsert;
+export type EServiceStatRow = typeof eServiceStats.$inferSelect;
+export type NewEServiceStatRow = typeof eServiceStats.$inferInsert;
 export type CorporateContentRow = typeof corporateContent.$inferSelect;
 export type NewCorporateContentRow = typeof corporateContent.$inferInsert;

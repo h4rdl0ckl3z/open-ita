@@ -30,6 +30,7 @@ import { getDb } from "@/db";
 import {
   archiveReports,
   corporateContent,
+  eServiceStats,
   eServices,
   posts,
   procurementNotices,
@@ -188,6 +189,77 @@ const SEED_DEPARTMENTS: {
   },
 ];
 
+/**
+ * Demo e-service usage statistics (ITA/OIT §3.4) — monthly counters spread
+ * across the current and previous calendar year so the report
+ * (`/admin/eservices/statistics`) shows both views. Inserted with
+ * `onConflictDoNothing` on the (service, year, month) unique index, so
+ * re-running never overwrites counters that real visitors have produced.
+ */
+const DEMO_ESERVICE_STATS: Array<{
+  serviceId: string;
+  year: number;
+  month: number;
+  clicks: number;
+  manual: number;
+}> = [
+  // Current year (2026) — Jan … Aug (Aug is a partial month).
+  { serviceId: "es-01", year: 2026, month: 1, clicks: 120, manual: 14 },
+  { serviceId: "es-01", year: 2026, month: 2, clicks: 98, manual: 11 },
+  { serviceId: "es-01", year: 2026, month: 3, clicks: 132, manual: 18 },
+  { serviceId: "es-01", year: 2026, month: 4, clicks: 85, manual: 9 },
+  { serviceId: "es-01", year: 2026, month: 5, clicks: 96, manual: 12 },
+  { serviceId: "es-01", year: 2026, month: 6, clicks: 110, manual: 15 },
+  { serviceId: "es-01", year: 2026, month: 7, clicks: 124, manual: 16 },
+  { serviceId: "es-01", year: 2026, month: 8, clicks: 45, manual: 6 },
+  { serviceId: "es-02", year: 2026, month: 1, clicks: 40, manual: 5 },
+  { serviceId: "es-02", year: 2026, month: 2, clicks: 36, manual: 4 },
+  { serviceId: "es-02", year: 2026, month: 3, clicks: 52, manual: 7 },
+  { serviceId: "es-02", year: 2026, month: 4, clicks: 30, manual: 3 },
+  { serviceId: "es-02", year: 2026, month: 5, clicks: 38, manual: 5 },
+  { serviceId: "es-02", year: 2026, month: 6, clicks: 44, manual: 6 },
+  { serviceId: "es-02", year: 2026, month: 7, clicks: 41, manual: 5 },
+  { serviceId: "es-02", year: 2026, month: 8, clicks: 18, manual: 2 },
+  { serviceId: "es-03", year: 2026, month: 1, clicks: 25, manual: 3 },
+  { serviceId: "es-03", year: 2026, month: 2, clicks: 30, manual: 4 },
+  { serviceId: "es-03", year: 2026, month: 5, clicks: 22, manual: 3 },
+  { serviceId: "es-03", year: 2026, month: 6, clicks: 28, manual: 4 },
+  { serviceId: "es-03", year: 2026, month: 8, clicks: 10, manual: 2 },
+  { serviceId: "es-05", year: 2026, month: 3, clicks: 18, manual: 2 },
+  { serviceId: "es-05", year: 2026, month: 4, clicks: 14, manual: 2 },
+  { serviceId: "es-05", year: 2026, month: 7, clicks: 20, manual: 3 },
+  { serviceId: "es-08", year: 2026, month: 2, clicks: 60, manual: 45 },
+  { serviceId: "es-08", year: 2026, month: 6, clicks: 55, manual: 40 },
+  { serviceId: "es-09", year: 2026, month: 1, clicks: 12, manual: 8 },
+  { serviceId: "es-09", year: 2026, month: 7, clicks: 15, manual: 10 },
+  // Previous year (2025) — a few months so the year switcher has history.
+  { serviceId: "es-01", year: 2025, month: 9, clicks: 88, manual: 10 },
+  { serviceId: "es-01", year: 2025, month: 10, clicks: 102, manual: 12 },
+  { serviceId: "es-01", year: 2025, month: 11, clicks: 94, manual: 11 },
+  { serviceId: "es-01", year: 2025, month: 12, clicks: 118, manual: 14 },
+  { serviceId: "es-02", year: 2025, month: 11, clicks: 33, manual: 4 },
+  { serviceId: "es-02", year: 2025, month: 12, clicks: 37, manual: 5 },
+  { serviceId: "es-08", year: 2025, month: 12, clicks: 48, manual: 35 },
+];
+
+export async function seedEServiceStats(): Promise<void> {
+  const db = getDb();
+  await db
+    .insert(eServiceStats)
+    .values(
+      DEMO_ESERVICE_STATS.map((stat) => ({
+        serviceId: stat.serviceId,
+        year: stat.year,
+        month: stat.month,
+        clickCount: stat.clicks,
+        manualCount: stat.manual,
+      })),
+    )
+    .onConflictDoNothing({
+      target: [eServiceStats.serviceId, eServiceStats.year, eServiceStats.month],
+    });
+}
+
 export async function seedGovernance(): Promise<void> {
   const db = getDb();
 
@@ -263,6 +335,8 @@ async function main() {
   await seedIta();
   await seedContent();
   // Navigation + e-approval demo data (refactorCode/schema.md §1–§2, §4–§5).
+  // E-service usage stats — after content so the FK targets exist.
+  await seedEServiceStats();
   await seedNavigation();
   await seedPages();
   await seedTiptapPages();

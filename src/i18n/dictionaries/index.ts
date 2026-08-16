@@ -332,6 +332,7 @@ export interface Dictionary {
       toolItaYearsDesc: string;
       toolEServices: string;
       toolEServicesDesc: string;
+      toolEServiceStats: string;
       toolTheme: string;
       toolThemeDesc: string;
       toolSettings: string;
@@ -700,6 +701,47 @@ export interface Dictionary {
       active: string;
       inactive: string;
       edit: string;
+    };
+    eserviceStats: {
+      title: string;
+      subtitle: string;
+      yearLabel: string;
+      monthView: string;
+      quarterView: string;
+      thisMonth: string;
+      thisQuarter: string;
+      yearTotal: string;
+      activeServices: string;
+      serviceCol: string;
+      codeCol: string;
+      totalCol: string;
+      manualHint: string;
+      quarters: {
+        q1: string;
+        q2: string;
+        q3: string;
+        q4: string;
+      };
+      months: {
+        jan: string;
+        feb: string;
+        mar: string;
+        apr: string;
+        may: string;
+        jun: string;
+        jul: string;
+        aug: string;
+        sep: string;
+        oct: string;
+        nov: string;
+        dec: string;
+      };
+      note: string;
+      empty: string;
+      noData: string;
+      accessLabel: string;
+      manualLabel: string;
+      inactiveLabel: string;
     };
   };
   auth: {

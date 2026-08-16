@@ -709,6 +709,66 @@ export async function getEServicesForAdmin(): Promise<EService[]> {
   return rows.map(mapEServiceRow);
 }
 
+/**
+ * E-service usage statistics (ITA/OIT §3.4) — per-service monthly counters
+ * recorded by `POST /api/eservices/[slug]/track` and stored in
+ * `e_service_stats`, **separate from website visit statistics** (the ITA
+ * caution explicitly forbids substituting web-visit stats). Returns every
+ * service (inactive rows included, so history stays visible) plus the raw
+ * monthly rows and the distinct years present (current year always first).
+ */
+export type EServiceUsageStatRow = {
+  serviceId: string;
+  year: number;
+  month: number;
+  clickCount: number;
+  manualCount: number;
+};
+
+export type EServiceUsageStats = {
+  services: EService[];
+  rows: EServiceUsageStatRow[];
+  years: number[];
+};
+
+export async function getEServiceUsageStats(): Promise<EServiceUsageStats> {
+  if (!process.env.DATABASE_URL) return { services: [], rows: [], years: [] };
+
+  const [{ eServices, eServiceStats }, { getDb }, { asc, desc }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const [services, rows] = await Promise.all([
+    db
+      .select()
+      .from(eServices)
+      .orderBy(asc(eServices.sortOrder), asc(eServices.id)),
+    db
+      .select()
+      .from(eServiceStats)
+      .orderBy(desc(eServiceStats.year), asc(eServiceStats.month)),
+  ]);
+
+  const currentYear = new Date().getFullYear();
+  const years = [
+    ...new Set([currentYear, ...rows.map((row) => row.year)]),
+  ].sort((a, b) => b - a);
+
+  return {
+    services: services.map(mapEServiceRow),
+    rows: rows.map((row) => ({
+      serviceId: row.serviceId,
+      year: row.year,
+      month: row.month,
+      clickCount: row.clickCount,
+      manualCount: row.manualCount,
+    })),
+    years,
+  };
+}
+
 /** One e-service by slug for the admin editor (inactive rows included). */
 export async function getEServiceBySlugForAdmin(
   slug: string,
