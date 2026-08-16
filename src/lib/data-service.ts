@@ -287,6 +287,25 @@ export async function getArchiveReports(): Promise<ArchiveReport[]> {
   return [];
 }
 
+/** One point of the admin ITA score-trend chart. */
+export interface ItaScoreTrendPoint {
+  year: number;
+  score: number;
+}
+
+/**
+ * Yearly ITA assessment scores for the admin dashboard trend chart — oldest
+ * year first (ascending), so the chart reads left-to-right over time. Uses
+ * `archive_reports` (per-fiscal-year published assessment results); DB-first
+ * with the mock dataset as demo fallback.
+ */
+export async function getItaScoreTrend(): Promise<ItaScoreTrendPoint[]> {
+  const reports = await getArchiveReports();
+  return reports
+    .map((report) => ({ year: report.fiscalYear, score: report.score }))
+    .sort((a, b) => a.year - b.year);
+}
+
 export async function getEServices(): Promise<EService[]> {
   if (process.env.DATABASE_URL) {
     const rows = await queryEServices();

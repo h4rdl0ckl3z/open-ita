@@ -10,10 +10,15 @@ import {
   Palette,
   Settings2,
   ShieldCheck,
+  TrendingUp,
 } from "lucide-react";
 
+import { ItaScoreTrendChart } from "@/components/ita/ItaScoreTrendChart";
 import { getDictionary, getLocale } from "@/i18n/request";
-import { getAdminDashboardStats } from "@/lib/data-service";
+import {
+  getAdminDashboardStats,
+  getItaScoreTrend,
+} from "@/lib/data-service";
 import { buildMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -35,10 +40,11 @@ export async function generateMetadata(): Promise<Metadata> {
  * (src/app/[lang]/(admin)/admin/layout.tsx) — admin session required.
  */
 export default async function AdminDashboardPage() {
-  const [dict, lang, stats] = await Promise.all([
+  const [dict, lang, stats, trend] = await Promise.all([
     getDictionary(),
     getLocale(),
     getAdminDashboardStats(),
+    getItaScoreTrend(),
   ]);
   const t = dict.admin.dashboard;
   const nf = new Intl.NumberFormat(lang === "th" ? "th-TH" : "en-US");
@@ -220,6 +226,18 @@ export default async function AdminDashboardPage() {
             {t.statItaAvgScore}
           </p>
         </div>
+      </div>
+
+      {/* ITA score trend by year */}
+      <h2 className="mt-10 flex items-center gap-2 font-heading text-xl font-bold text-foreground">
+        <TrendingUp className="size-5 text-primary" aria-hidden />
+        {t.trendTitle}
+      </h2>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+        {t.trendSubtitle}
+      </p>
+      <div className="mt-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+        <ItaScoreTrendChart data={trend} dict={dict} lang={lang} />
       </div>
 
       {/* Management tools */}

@@ -344,6 +344,11 @@ export interface Dictionary {
       collapseSidebar: string;
       expandSidebar: string;
       roleAdmin: string;
+      trendTitle: string;
+      trendSubtitle: string;
+      trendEmpty: string;
+      trendNeedMore: string;
+      trendNote: string;
     };
     themeEditor: {
       title: string;

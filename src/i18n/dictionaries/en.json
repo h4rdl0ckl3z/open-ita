@@ -448,7 +448,12 @@
       "navConfig": "Configuration",
       "collapseSidebar": "Collapse menu",
       "expandSidebar": "Expand menu",
-      "roleAdmin": "Administrator"
+      "roleAdmin": "Administrator",
+      "trendTitle": "ITA score trend by year",
+      "trendSubtitle": "Integrity and Transparency Assessment (ITA) scores per fiscal year",
+      "trendEmpty": "No yearly assessment data yet",
+      "trendNeedMore": "Only {count} year(s) of data — the chart needs at least 2 years to show a trend",
+      "trendNote": "Average {avg} · Target {target}"
     },
     "themeEditor": {
       "title": "Theme editor",
