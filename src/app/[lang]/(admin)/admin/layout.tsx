@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { getDictionary, getLocale } from "@/i18n/request";
+import { readServerSidebarCollapsed } from "@/lib/admin-sidebar";
 import { getAdminSession } from "@/lib/auth-guard";
 import { siteUrl } from "@/lib/nav-url";
 
@@ -23,9 +24,10 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [currentLang, dict] = await Promise.all([
+  const [currentLang, dict, sidebarCollapsed] = await Promise.all([
     getLocale(),
     getDictionary(),
+    readServerSidebarCollapsed(),
   ]);
   const session = await getAdminSession();
   if (!session) {
@@ -39,7 +41,11 @@ export default async function AdminLayout({
 
   return (
     <div className="flex min-h-dvh bg-muted/30">
-      <AdminSidebar dict={dict} lang={currentLang} />
+      <AdminSidebar
+        dict={dict}
+        lang={currentLang}
+        defaultCollapsed={sidebarCollapsed}
+      />
       <main id="main" className="min-w-0 flex-1">
         {children}
       </main>

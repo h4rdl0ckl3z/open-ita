@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   BookOpenText,
   ChevronRight,
@@ -40,12 +40,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { writeSidebarCollapsedCookie } from "@/lib/admin-sidebar-client";
 import { signOut } from "@/lib/auth-client";
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
-
-const COLLAPSE_KEY = "open-ita:admin-sidebar-collapsed";
 
 /**
  * Admin section sidebar, modeled on the shadcn/ui `sidebar-07` block ("a
@@ -60,22 +59,21 @@ const COLLAPSE_KEY = "open-ita:admin-sidebar-collapsed";
 export function AdminSidebar({
   dict,
   lang,
+  defaultCollapsed = false,
 }: {
   dict: Dictionary;
   lang: Locale;
+  /** Server-rendered initial state (read from a cookie in the admin layout). */
+  defaultCollapsed?: boolean;
 }) {
   const t = dict.admin.dashboard;
   const base = `/${lang}/admin`;
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  // Persisted per-browser: the collapse preference survives navigations and
-  // reloads (key is shared across locales — one preference for the admin).
-  // The stored value is applied after mount (two-pass) so the server render
-  // always matches the client's first render; `hydratedRef` makes the write
-  // effect skip its first run so it never overwrites the stored value before
-  // the read applies it.
-  const [collapsed, setCollapsed] = useState(false);
-  const hydratedRef = useRef(false);
+  // Initialized from the server-rendered cookie value, so the first paint
+  // already reflects the stored preference — no flash while the client
+  // hydrates. Toggling writes the cookie back (see the effect below).
+  const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [configOpen, setConfigOpen] = useState(true);
 
   const mainNav = useMemo(
@@ -116,27 +114,7 @@ export function AdminSidebar({
   );
 
   useEffect(() => {
-    // Async read so the server render (expanded) matches the client's first
-    // render; the stored preference is applied right after mount.
-    queueMicrotask(() => {
-      try {
-        if (window.localStorage.getItem(COLLAPSE_KEY) === "1") {
-          setCollapsed(true);
-        }
-      } catch {
-        // Private mode / storage disabled — preference just won't persist.
-      }
-      hydratedRef.current = true;
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!hydratedRef.current) return;
-    try {
-      window.localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0");
-    } catch {
-      // Private mode / storage disabled — preference just won't persist.
-    }
+    writeSidebarCollapsedCookie(collapsed);
   }, [collapsed]);
 
   const isActive = (href: string) => {
