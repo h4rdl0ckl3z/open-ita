@@ -47,10 +47,11 @@ export function AdminShell({
         </header>
 
         {/* Desktop breadcrumb bar (hidden below lg) — same sidebar toggle as
-            the mobile top bar so it is available on every screen size. */}
-        <div className="sticky top-0 z-30 hidden items-center border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:flex print:hidden">
-          <SidebarTrigger aria-label={t.collapseSidebar} className="-ml-1 mr-2 shrink-0" />
-          <AdminBreadcrumb dict={dict} lang={lang} />
+            the mobile top bar so it is available on every screen size; h-14
+            and root-less crumbs keep both bars visually identical. */}
+        <div className="sticky top-0 z-30 hidden h-14 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:flex print:hidden">
+          <SidebarTrigger aria-label={t.collapseSidebar} className="-ml-1 shrink-0" />
+          <AdminBreadcrumb dict={dict} lang={lang} showRoot={false} />
         </div>
 
         <div className="min-w-0 flex-1">{children}</div>
