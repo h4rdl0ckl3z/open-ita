@@ -1,0 +1,58 @@
+"use client";
+
+import { AdminBreadcrumb } from "@/components/admin/AdminBreadcrumb";
+import { AdminKeyboardShortcuts } from "@/components/admin/AdminKeyboardShortcuts";
+import { AppSidebar } from "@/components/admin/app-sidebar";
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/admin/sidebar";
+import type { Dictionary } from "@/i18n/request";
+import type { Locale } from "@/i18n/config";
+
+/**
+ * Admin section shell (shadcn `sidebar-07` layout). `SidebarProvider` owns
+ * the desktop collapse state (cookie-persisted through the provider) and the
+ * mobile Sheet; the inset column carries a mobile top bar (trigger +
+ * breadcrumb without the root crumb), the desktop breadcrumb bar, and the
+ * page content. `defaultCollapsed` comes from the server layout (cookie
+ * read), so the first paint already matches the stored preference.
+ */
+export function AdminShell({
+  dict,
+  lang,
+  defaultCollapsed = false,
+  children,
+}: {
+  dict: Dictionary;
+  lang: Locale;
+  /** Server-rendered initial state (read from a cookie in the admin layout). */
+  defaultCollapsed?: boolean;
+  children: React.ReactNode;
+}) {
+  const t = dict.admin.dashboard;
+
+  return (
+    <SidebarProvider defaultOpen={!defaultCollapsed} className="bg-muted/30">
+      <AdminKeyboardShortcuts dict={dict} lang={lang} />
+      <AppSidebar dict={dict} lang={lang} />
+      <SidebarInset className="bg-muted/30!">
+        {/* Mobile top bar (lg:hidden) — hamburger + breadcrumb */}
+        <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden">
+          <SidebarTrigger aria-label={t.tools} className="-ml-1 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <AdminBreadcrumb dict={dict} lang={lang} showRoot={false} />
+          </span>
+        </header>
+
+        {/* Desktop breadcrumb bar (hidden below lg) */}
+        <div className="sticky top-0 z-30 hidden items-center border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:flex">
+          <AdminBreadcrumb dict={dict} lang={lang} />
+        </div>
+
+        <div className="min-w-0 flex-1">{children}</div>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
