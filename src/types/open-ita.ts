@@ -384,7 +384,7 @@ export interface EService {
   /** Icon key shown on cards and previews (e.g. a lucide icon name). */
   icon?: string;
   /** Direct URL to the real e-service system (required for ITA O28). */
-  serviceUrl?: string;
+  serviceUrl: string;
   /** URL to the usage manual / guide page (required for ITA O28). */
   manualUrl?: string;
   /** Hide from public listing without deleting the row. */

@@ -686,7 +686,7 @@ async function queryEServices(): Promise<EService[]> {
       slug: row.slug,
       code: row.code ?? undefined,
       icon: row.icon ?? undefined,
-      serviceUrl: row.serviceUrl ?? undefined,
+      serviceUrl: row.serviceUrl,
       manualUrl: row.manualUrl ?? undefined,
       isActive: row.isActive,
       sortOrder: row.sortOrder,

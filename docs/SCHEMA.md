@@ -395,7 +395,7 @@ LAO e-services module (`/eservices`).
 | `slug` | `text` | not null, **unique** — drives `/eservices/[slug]` |
 | `code` | `text` | External service code, e.g. `"ES-01"`, `"O28"` (`e-services.md` §2) |
 | `icon` | `text` | Icon key shown on cards / previews (e.g. lucide icon name) |
-| `serviceUrl` | `text` | Direct URL to the real e-service system (required for ITA O28) |
+| `serviceUrl` | `text` | Direct URL to the real e-service system (required for ITA O28), **not null** |
 | `manualUrl` | `text` | URL to the usage manual / guide page (required for ITA O28) |
 | `isActive` | `boolean` | default `true`, not null — hide without deleting |
 | `sortOrder` | `integer` | default `0`, not null — manual ordering in listings |

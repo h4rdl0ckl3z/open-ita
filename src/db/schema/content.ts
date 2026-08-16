@@ -182,7 +182,7 @@ export const eServices = pgTable(
     /** Icon key shown on cards and previews (e.g. a lucide icon name). */
     icon: text("icon"),
     /** Direct URL to the real e-service system (required for ITA O28). */
-    serviceUrl: text("service_url"),
+    serviceUrl: text("service_url").notNull(),
     /** URL to the usage manual / guide page (required for ITA O28). */
     manualUrl: text("manual_url"),
     /** Hide from public listing without deleting the row. */
