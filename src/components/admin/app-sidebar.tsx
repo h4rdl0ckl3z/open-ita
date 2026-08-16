@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart3,
+  Blocks,
   BookOpenText,
   ChevronRight,
   FolderOpen,
@@ -129,6 +130,12 @@ export function AppSidebar({
         href: `${base}/pages`,
         label: t.toolPages,
         icon: BookOpenText,
+      },
+      {
+        key: "dynamic-pages",
+        href: `${base}/dynamic-pages`,
+        label: t.toolDynamicPages,
+        icon: Blocks,
       },
       {
         key: "ita-years",

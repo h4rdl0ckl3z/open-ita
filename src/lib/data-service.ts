@@ -1786,6 +1786,44 @@ export async function getPages(): Promise<PagesRow[]> {
   return db.select().from(pages).orderBy(asc(pages.slug));
 }
 
+/** All Craft.js dynamic pages (admin list — includes unpublished rows). */
+export async function getDynamicPages(): Promise<
+  import("@/db/schema/navigation").DynamicPageRow[]
+> {
+  if (!process.env.DATABASE_URL) return [];
+
+  const [{ dynamicPages }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/navigation"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  return db.select().from(dynamicPages).orderBy(asc(dynamicPages.slug));
+}
+
+/**
+ * One Craft.js dynamic page by slug for the admin editor (no publish filter
+ * — admins edit drafts too).
+ */
+export async function getDynamicPageForAdmin(
+  slug: string,
+): Promise<import("@/db/schema/navigation").DynamicPageRow | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ dynamicPages }, { getDb }, { eq }] = await Promise.all([
+    import("@/db/schema/navigation"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(dynamicPages)
+    .where(eq(dynamicPages.slug, slug))
+    .limit(1);
+  return rows[0];
+}
+
 /** One Tiptap page by slug (admin editor load). */
 export async function getPageBySlug(
   slug: string,
