@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 
 import { NavigationManager } from "@/components/admin/navigation/NavigationManager";
 import { getDictionary, getLocale } from "@/i18n/request";
-import { getNavItemsForAdmin } from "@/lib/data-service";
+import {
+  getInternalUrlOptions,
+  getNavItemsForAdmin,
+} from "@/lib/data-service";
 import { buildMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,9 +27,10 @@ export async function generateMetadata(): Promise<Metadata> {
  * admin layout.
  */
 export default async function NavigationAdminPage() {
-  const [dict, items] = await Promise.all([
-    getDictionary(),
+  const [dict, lang] = await Promise.all([getDictionary(), getLocale()]);
+  const [items, internalUrlOptions] = await Promise.all([
     getNavItemsForAdmin(),
+    getInternalUrlOptions(lang),
   ]);
   const t = dict.admin.navigation;
 
@@ -45,7 +49,11 @@ export default async function NavigationAdminPage() {
       </p>
 
       <div className="mt-8">
-        <NavigationManager dict={dict} items={items} />
+        <NavigationManager
+          dict={dict}
+          items={items}
+          internalUrlOptions={internalUrlOptions}
+        />
       </div>
     </div>
   );

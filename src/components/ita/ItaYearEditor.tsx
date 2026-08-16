@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { saveItaYearDocument } from "@/app/actions/ita-document";
+import { InternalUrlPicker } from "@/components/admin/InternalUrlPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -23,7 +24,10 @@ import {
 } from "@/components/ui/select";
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
-import type { ItaYearAdminRecord } from "@/lib/data-service";
+import type {
+  InternalUrlOption,
+  ItaYearAdminRecord,
+} from "@/lib/data-service";
 import type { ItaGroup, ItaStatus } from "@/types/ita";
 import type { LocalizedText } from "@/types/open-ita";
 
@@ -72,6 +76,7 @@ export function ItaYearEditor({
   topicTitle,
   isNew,
   initialRecord,
+  internalUrlOptions,
 }: {
   dict: Dictionary;
   lang: Locale;
@@ -80,6 +85,8 @@ export function ItaYearEditor({
   topicTitle: LocalizedText;
   isNew: boolean;
   initialRecord: ItaYearAdminRecord | null;
+  /** Searchable internal-URL choices (fixed routes + site pages). */
+  internalUrlOptions: InternalUrlOption[];
 }) {
   const t = dict.admin.itaYearEditor;
   const router = useRouter();
@@ -334,11 +341,18 @@ export function ItaYearEditor({
             <span className="mb-1 block text-xs font-medium text-muted-foreground">
               {t.internalUrlLabel}
             </span>
-            <Input
+            <InternalUrlPicker
+              id="ita-internal-url"
               value={internalUrl}
-              onChange={(event) => setInternalUrl(event.target.value)}
+              onChange={setInternalUrl}
+              options={internalUrlOptions}
               placeholder={t.internalUrlPlaceholder}
-              className="font-mono"
+              groupLabels={{
+                routes: t.urlGroupRoutes,
+                pages: t.urlGroupPages,
+                dynamic: t.urlGroupDynamic,
+              }}
+              emptyLabel={t.urlEmpty}
             />
             <span className="mt-1 block text-xs text-muted-foreground">
               {t.internalUrlHint}

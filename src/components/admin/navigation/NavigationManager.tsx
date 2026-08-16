@@ -10,6 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { InternalUrlPicker } from "@/components/admin/InternalUrlPicker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,7 @@ import {
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { cn } from "@/lib/utils";
 import type { SysNavigationRow } from "@/db/schema/navigation";
+import type { InternalUrlOption } from "@/lib/data-service";
 import type { Dictionary } from "@/i18n/request";
 
 type FormState = {
@@ -77,9 +79,12 @@ function toForm(item: SysNavigationRow): FormState {
 export function NavigationManager({
   dict,
   items,
+  internalUrlOptions,
 }: {
   dict: Dictionary;
   items: SysNavigationRow[];
+  /** Searchable internal-URL choices (fixed routes + site pages). */
+  internalUrlOptions: InternalUrlOption[];
 }) {
   const t = dict.admin.navigation;
   const [form, setForm] = useState<FormState | null>(null);
@@ -315,13 +320,18 @@ export function NavigationManager({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="nav-internal-url">{t.internalUrlLabel}</Label>
-              <Input
+              <InternalUrlPicker
                 id="nav-internal-url"
                 value={form.internalUrl}
+                onChange={(internalUrl) => setForm({ ...form, internalUrl })}
+                options={internalUrlOptions}
                 placeholder={t.internalUrlPlaceholder}
-                onChange={(event) =>
-                  setForm({ ...form, internalUrl: event.target.value })
-                }
+                groupLabels={{
+                  routes: t.urlGroupRoutes,
+                  pages: t.urlGroupPages,
+                  dynamic: t.urlGroupDynamic,
+                }}
+                emptyLabel={t.urlEmpty}
               />
             </div>
             <div className="space-y-1.5">

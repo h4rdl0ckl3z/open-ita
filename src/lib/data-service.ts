@@ -1985,6 +1985,81 @@ export async function getDynamicPages(): Promise<
   return db.select().from(dynamicPages).orderBy(asc(dynamicPages.slug));
 }
 
+/** One selectable internal-URL option in the admin URL pickers. */
+export interface InternalUrlOption {
+  /** The internal path, e.g. `/about`. */
+  value: string;
+  /** Localized page title for display. */
+  label: string;
+  /** Option group — fixed routes, Tiptap pages or Craft.js dynamic pages. */
+  group: "routes" | "pages" | "dynamic";
+}
+
+/** Fixed site routes offered at the top of the internal-URL picker. */
+const FIXED_INTERNAL_ROUTES: Array<{
+  value: string;
+  label: { th: string; en: string };
+}> = [
+  { value: "/", label: { th: "หน้าแรก", en: "Home" } },
+  { value: "/news", label: { th: "ข่าวสาร", en: "News" } },
+  { value: "/eservices", label: { th: "บริการออนไลน์", en: "e-Services" } },
+  { value: "/e-gp", label: { th: "จัดซื้อจัดจ้าง", en: "Procurement" } },
+  { value: "/ita-portal", label: { th: "พอร์ทัล ITA", en: "ITA Portal" } },
+  { value: "/ita", label: { th: "ตัวชี้วัด ITA", en: "ITA indicators" } },
+  {
+    value: "/ita/evaluation",
+    label: { th: "ประเมิน ITA รายปี", en: "Yearly ITA evaluation" },
+  },
+  { value: "/ita-reports", label: { th: "รายงาน ITA", en: "ITA reports" } },
+  { value: "/#contact", label: { th: "ติดต่อเรา", en: "Contact" } },
+];
+
+/**
+ * Every internal URL an admin can link to — fixed site routes plus the
+ * Tiptap (`pages`) and Craft.js (`dynamic_pages`) page slugs, localized for
+ * the current admin language. Used by the searchable internal-URL picker in
+ * the ITA year editor and navigation manager.
+ */
+export async function getInternalUrlOptions(
+  lang: Locale,
+): Promise<InternalUrlOption[]> {
+  const routes: InternalUrlOption[] = FIXED_INTERNAL_ROUTES.map((route) => ({
+    value: route.value,
+    label: route.label[lang] ?? route.label.th,
+    group: "routes" as const,
+  }));
+
+  if (!process.env.DATABASE_URL) return routes;
+
+  const [{ pages }, { dynamicPages }, { getDb }, { asc }] =
+    await Promise.all([
+      import("@/db/schema/pages"),
+      import("@/db/schema/navigation"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+  const [pageRows, dynamicRows] = await Promise.all([
+    db.select().from(pages).orderBy(asc(pages.slug)),
+    db.select().from(dynamicPages).orderBy(asc(dynamicPages.slug)),
+  ]);
+
+  const seen = new Set(routes.map((route) => route.value));
+  const result = [...routes];
+  const push = (value: string, title: LocalizedText, group: "pages" | "dynamic") => {
+    if (seen.has(value)) return;
+    seen.add(value);
+    result.push({
+      value,
+      label: getLocalizedText(title, lang),
+      group,
+    });
+  };
+  for (const page of pageRows) push(`/${page.slug}`, page.title, "pages");
+  for (const page of dynamicRows) push(`/${page.slug}`, page.title, "dynamic");
+  return result;
+}
+
 /**
  * One Craft.js dynamic page by slug for the admin editor (no publish filter
  * — admins edit drafts too).
