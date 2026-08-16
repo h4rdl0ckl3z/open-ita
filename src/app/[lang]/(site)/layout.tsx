@@ -59,6 +59,7 @@ export default async function SiteLayout({
         <main id="main" className="min-w-0 flex-1">
           <TooltipProvider>
             <Providers
+              lang={currentLang}
               basePaths={{
                 auth: `/${currentLang}/auth`,
                 settings: `/${currentLang}/settings`,

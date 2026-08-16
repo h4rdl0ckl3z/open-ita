@@ -1,4 +1,8 @@
-import { adminClient, usernameClient } from "better-auth/client/plugins";
+import {
+  adminClient,
+  lastLoginMethodClient,
+  usernameClient,
+} from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
 /**
@@ -9,7 +13,7 @@ import { createAuthClient } from "better-auth/react";
  */
 export const authClient = createAuthClient({
   baseURL: process.env.BETTER_AUTH_URL,
-  plugins: [usernameClient(), adminClient()],
+  plugins: [usernameClient(), adminClient(), lastLoginMethodClient()],
 });
 
 export const { signIn, signUp, signOut, useSession } = authClient;

@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { admin, username } from "better-auth/plugins";
+import { admin, lastLoginMethod, username } from "better-auth/plugins";
 
 import { getDb } from "@/db";
 import { accounts, sessions, users, verifications } from "@/db/schema/auth-schema";
@@ -47,5 +47,8 @@ export const auth = betterAuth({
     // only `superAdmin` counts as an admin role for user management, and
     // new sign-ups default to `officer` (the org's line-level ITA role).
     admin({ ac, roles, adminRoles: ["superAdmin"], defaultRole: "officer" }),
+    // Tracks the last auth method (email / OAuth) so the sign-in view can
+    // show a "last used" badge (LastUsedBadge) — cookie-backed, no DB table.
+    lastLoginMethod(),
   ],
 });
