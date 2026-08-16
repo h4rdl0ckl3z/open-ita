@@ -358,6 +358,11 @@ export interface Dictionary {
       trendEmpty: string;
       trendNeedMore: string;
       trendNote: string;
+      trendExportLabel: string;
+      trendExportPng: string;
+      trendExportCsv: string;
+      trendAverage: string;
+      trendTarget: string;
     };
     themeEditor: {
       title: string;

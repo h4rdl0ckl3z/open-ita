@@ -462,7 +462,12 @@
       "trendSubtitle": "Integrity and Transparency Assessment (ITA) scores per fiscal year",
       "trendEmpty": "No yearly assessment data yet",
       "trendNeedMore": "Only {count} year(s) of data — the chart needs at least 2 years to show a trend",
-      "trendNote": "Average {avg} · Target {target}"
+      "trendNote": "Average {avg} · Target {target}",
+      "trendExportLabel": "Export trend chart data",
+      "trendExportPng": "Export PNG",
+      "trendExportCsv": "Export CSV",
+      "trendAverage": "Average",
+      "trendTarget": "Target"
     },
     "themeEditor": {
       "title": "Theme editor",

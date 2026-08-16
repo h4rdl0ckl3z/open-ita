@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { ItaScoreTrendChart } from "@/components/ita/ItaScoreTrendChart";
+import { ItaTrendExportButtons } from "@/components/ita/ItaTrendExportButtons";
 import { getDictionary, getLocale } from "@/i18n/request";
 import {
   getAdminDashboardStats,
@@ -233,10 +234,13 @@ export default async function AdminDashboardPage() {
         <TrendingUp className="size-5 text-primary" aria-hidden />
         {t.trendTitle}
       </h2>
-      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-        {t.trendSubtitle}
-      </p>
       <div className="mt-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            {t.trendSubtitle}
+          </p>
+          <ItaTrendExportButtons data={trend} dict={dict} lang={lang} />
+        </div>
         <ItaScoreTrendChart data={trend} dict={dict} lang={lang} />
       </div>
 
