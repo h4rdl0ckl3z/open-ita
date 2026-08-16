@@ -444,7 +444,11 @@
       "auditModule": "Module",
       "auditAction": "Action",
       "auditActor": "Actor",
-      "auditTime": "Time"
+      "auditTime": "Time",
+      "navConfig": "Configuration",
+      "collapseSidebar": "Collapse menu",
+      "expandSidebar": "Expand menu",
+      "roleAdmin": "Administrator"
     },
     "themeEditor": {
       "title": "Theme editor",

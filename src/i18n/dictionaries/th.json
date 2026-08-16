@@ -444,7 +444,11 @@
       "auditModule": "โมดูล",
       "auditAction": "การกระทำ",
       "auditActor": "ผู้ดำเนินการ",
-      "auditTime": "เวลา"
+      "auditTime": "เวลา",
+      "navConfig": "การตั้งค่าระบบ",
+      "collapseSidebar": "ย่อเมนู",
+      "expandSidebar": "ขยายเมนู",
+      "roleAdmin": "ผู้ดูแลระบบ"
     },
     "themeEditor": {
       "title": "เครื่องมือปรับแต่งธีม",

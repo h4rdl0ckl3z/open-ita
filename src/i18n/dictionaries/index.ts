@@ -340,6 +340,10 @@ export interface Dictionary {
       auditAction: string;
       auditActor: string;
       auditTime: string;
+      navConfig: string;
+      collapseSidebar: string;
+      expandSidebar: string;
+      roleAdmin: string;
     };
     themeEditor: {
       title: string;
