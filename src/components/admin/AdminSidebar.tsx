@@ -18,6 +18,7 @@ import {
   Settings2,
 } from "lucide-react";
 
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -268,6 +269,8 @@ export function AdminSidebar({
             </span>
             <span className="truncate">{t.title}</span>
           </Link>
+          <span className="ml-auto" />
+          <LanguageSwitcher currentLang={lang} dict={dict} />
         </div>
       </header>
 
@@ -280,20 +283,24 @@ export function AdminSidebar({
       >
         <div
           className={cn(
-            "flex h-14 shrink-0 items-center border-b border-border",
-            collapsed ? "justify-center px-0" : "justify-between px-4",
+            "flex h-14 shrink-0 items-center gap-1 border-b border-border",
+            collapsed ? "justify-center px-0" : "justify-between px-3",
           )}
         >
           {!collapsed && (
-            <Link
-              href={base}
-              className="flex items-center gap-3 font-heading text-sm font-bold text-foreground transition-colors hover:text-primary"
-            >
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <LayoutDashboard className="size-4" aria-hidden />
-              </span>
-              <span className="truncate">{t.title}</span>
-            </Link>
+            <>
+              <Link
+                href={base}
+                className="flex min-w-0 items-center gap-3 font-heading text-sm font-bold text-foreground transition-colors hover:text-primary"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <LayoutDashboard className="size-4" aria-hidden />
+                </span>
+                <span className="truncate">{t.title}</span>
+              </Link>
+              <span className="ml-auto" />
+              <LanguageSwitcher currentLang={lang} dict={dict} />
+            </>
           )}
           <Button
             type="button"
