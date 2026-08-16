@@ -348,6 +348,10 @@ export interface Dictionary {
       sidebarCollapsedAnnounce: string;
       sidebarExpandedAnnounce: string;
       shortcutsLabel: string;
+      sidebarPrefsTitle: string;
+      sidebarPrefsDesc: string;
+      sidebarPrefsReset: string;
+      sidebarPrefsResetDone: string;
       roleAdmin: string;
       trendTitle: string;
       trendSubtitle: string;

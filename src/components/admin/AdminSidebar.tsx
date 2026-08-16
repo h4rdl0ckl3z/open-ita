@@ -18,7 +18,10 @@ import {
 } from "lucide-react";
 
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { SIDEBAR_TOGGLE_EVENT } from "@/components/admin/AdminKeyboardShortcuts";
+import {
+  SIDEBAR_RESET_EVENT,
+  SIDEBAR_TOGGLE_EVENT,
+} from "@/components/admin/AdminKeyboardShortcuts";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -156,7 +159,16 @@ export function AdminSidebar({
   useEffect(() => {
     const onToggle = () => setCollapsed((v) => !v);
     window.addEventListener(SIDEBAR_TOGGLE_EVENT, onToggle);
-    return () => window.removeEventListener(SIDEBAR_TOGGLE_EVENT, onToggle);
+    // The settings-page reset restores defaults (expanded, config group open).
+    const onReset = () => {
+      setCollapsed(false);
+      setConfigOpen(true);
+    };
+    window.addEventListener(SIDEBAR_RESET_EVENT, onReset);
+    return () => {
+      window.removeEventListener(SIDEBAR_TOGGLE_EVENT, onToggle);
+      window.removeEventListener(SIDEBAR_RESET_EVENT, onReset);
+    };
   }, []);
 
   const isActive = (href: string) => {

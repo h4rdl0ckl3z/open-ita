@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { SidebarPrefsReset } from "@/components/admin/SidebarPrefsReset";
 import { SiteSettingsEditor } from "@/components/settings/SiteSettingsEditor";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { getSiteConfig } from "@/lib/data-service";
@@ -41,6 +42,10 @@ export default async function SiteSettingsAdminPage() {
         {dict.admin.siteSettings.subtitle}
       </p>
       <SiteSettingsEditor dict={dict} initialConfig={siteConfig} />
+
+      <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+        <SidebarPrefsReset dict={dict} />
+      </div>
     </div>
   );
 }

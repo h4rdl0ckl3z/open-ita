@@ -9,6 +9,9 @@ import type { Locale } from "@/i18n/config";
 /** Custom event name for toggling the sidebar collapse (see AdminSidebar). */
 export const SIDEBAR_TOGGLE_EVENT = "open-ita:toggle-sidebar";
 
+/** Custom event name for restoring the sidebar to its defaults (reset). */
+export const SIDEBAR_RESET_EVENT = "open-ita:reset-sidebar-prefs";
+
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return (
