@@ -6,7 +6,6 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   BookOpenText,
   ChevronRight,
-  CircleUser,
   FolderOpen,
   LayoutDashboard,
   LayoutTemplate,
@@ -24,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -42,7 +42,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { writeSidebarCollapsedCookie } from "@/lib/admin-sidebar-client";
-import { signOut } from "@/lib/auth-client";
+import { signOut, useSession } from "@/lib/auth-client";
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
@@ -70,6 +70,7 @@ export function AdminSidebar({
   const t = dict.admin.dashboard;
   const base = `/${lang}/admin`;
   const pathname = usePathname();
+  const { data: session } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
   // Initialized from the server-rendered cookie value, so the first paint
   // already reflects the stored preference — no flash while the client
@@ -168,43 +169,73 @@ export function AdminSidebar({
   };
 
 
-  // User footer (sidebar-07 `NavUser`) — dropdown with email + sign-out.
+  // User footer (sidebar-07 `NavUser`) — avatar with initials, dropdown with
+  // email/role, language switcher and sign-out. The trigger shows an active
+  // tooltip (email + role) when the sidebar is collapsed to its icon rail.
+  // Real session email (not the {email} template) for the avatar initials.
+  const userEmail = session?.user?.email ?? "";
+  const [userPart = "", domainPart = ""] = userEmail.split("@");
+  const initials = `${userPart[0] ?? ""}${domainPart[0] ?? ""}`.toUpperCase() || "A";
+  const userTrigger = (
+    <Button
+      variant="ghost"
+      className={cn(
+        "w-full gap-3 rounded-xl px-3 py-2.5 font-normal",
+        collapsed ? "justify-center px-0" : "justify-start",
+      )}
+    >
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
+        {initials}
+      </span>
+      {!collapsed && (
+        <span className="flex min-w-0 flex-1 flex-col items-start">
+          <span className="w-full truncate text-left text-sm font-medium text-foreground">
+            {userEmail}
+          </span>
+          <span className="w-full truncate text-left text-xs text-muted-foreground">
+            {t.roleAdmin}
+          </span>
+        </span>
+      )}
+      {!collapsed && (
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      )}
+    </Button>
+  );
   const userFooter = (
     <div className="border-t border-border px-2 py-3">
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              variant="ghost"
-              className={cn(
-                "w-full gap-3 rounded-xl px-3 py-2.5 font-normal",
-                collapsed ? "justify-center px-0" : "justify-start",
-              )}
-            >
-              <CircleUser className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-              {!collapsed && (
-                <span className="flex min-w-0 flex-1 flex-col items-start">
-                  <span className="w-full truncate text-left text-sm font-medium text-foreground">
-                    {dict.admin.login.signedInAs.replace("{email}", "")}
-                  </span>
-                  <span className="w-full truncate text-left text-xs text-muted-foreground">
-                    {t.roleAdmin}
-                  </span>
-                </span>
-              )}
-              {!collapsed && (
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              )}
-            </Button>
+            collapsed ? (
+              <Tooltip>
+                <TooltipTrigger render={userTrigger} />
+                <TooltipContent side="right" sideOffset={8}>
+                  <p className="text-sm font-medium">{userEmail}</p>
+                  <p className="text-xs text-muted-foreground">{t.roleAdmin}</p>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              userTrigger
+            )
           }
         />
-        <DropdownMenuContent align="start" className="w-56">
-          <DropdownMenuLabel className="font-normal">
-            <p className="text-sm font-medium text-foreground">
-              {dict.admin.login.signedInAs.replace("{email}", "")}
+        <DropdownMenuContent align="start" className="w-64">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="font-normal">
+              <p className="truncate text-sm font-medium text-foreground">
+                {userEmail}
+              </p>
+              <p className="text-xs text-muted-foreground">{t.roleAdmin}</p>
+            </DropdownMenuLabel>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <div className="px-2 py-1.5">
+            <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+              {dict.language.label}
             </p>
-            <p className="text-xs text-muted-foreground">{t.roleAdmin}</p>
-          </DropdownMenuLabel>
+            <LanguageSwitcher currentLang={lang} dict={dict} />
+          </div>
           <DropdownMenuSeparator />
           <SignOutItem label={dict.admin.login.signOutLabel} />
         </DropdownMenuContent>
@@ -256,8 +287,6 @@ export function AdminSidebar({
             </span>
             <span className="truncate">{t.title}</span>
           </Link>
-          <span className="ml-auto" />
-          <LanguageSwitcher currentLang={lang} dict={dict} />
         </div>
       </header>
 
@@ -286,7 +315,6 @@ export function AdminSidebar({
                 <span className="truncate">{t.title}</span>
               </Link>
               <span className="ml-auto" />
-              <LanguageSwitcher currentLang={lang} dict={dict} />
             </>
           )}
           <Button
