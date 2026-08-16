@@ -600,6 +600,21 @@ export interface Dictionary {
       publishedLabel: string;
       groupAvg: string;
       viewYear: string;
+      needsTitle: string;
+      needsDesc: string;
+      needsFilter: string;
+      needsActive: string;
+      showAll: string;
+      editScore: string;
+      saving: string;
+      saved: string;
+      saveError: string;
+      scorePlaceholder: string;
+      openYear: string;
+      exportCsv: string;
+      statusLatest: string;
+      titleTh: string;
+      titleEn: string;
     };
     auditLogs: {
       title: string;

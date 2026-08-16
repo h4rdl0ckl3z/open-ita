@@ -704,7 +704,22 @@
       "avgLabel": "Average",
       "publishedLabel": "published",
       "groupAvg": "Group average",
-      "viewYear": "Open this fiscal year"
+      "viewYear": "Open this fiscal year",
+      "needsTitle": "Needs improvement (below threshold)",
+      "needsDesc": "{count} indicators score below the {threshold} threshold in the shown years",
+      "needsFilter": "Filter to items needing improvement",
+      "needsActive": "Showing only items needing improvement ({count})",
+      "showAll": "Show all",
+      "editScore": "Edit score/status",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "saveError": "Save failed",
+      "scorePlaceholder": "0–100",
+      "openYear": "Open this year",
+      "exportCsv": "Export CSV",
+      "statusLatest": "Latest status",
+      "titleTh": "Title (TH)",
+      "titleEn": "Title (EN)"
     },
     "auditLogs": {
       "title": "System audit logs",
