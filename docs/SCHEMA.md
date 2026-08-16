@@ -571,9 +571,11 @@ never import the mock dataset directly.
 4. Seeds the remaining content tables from the mock dataset with `onConflictDoNothing()`
    (existing rows, including production edits, are never touched).
 
-The `navigation.ts` / `approval.ts` tables (§2.16–§2.23) are **not seeded** — they
-back the page builder and e-approval features and are populated by their admin
-workflows.
+The `navigation.ts` / `approval.ts` tables (§2.16–§2.23) are seeded with demo
+data: a bilingual menu tree + one `about` page (`seed/navigation.ts`) and a
+`DEFAULT` approval template with a sample in-flight document + audit entries
+(`seed/approval.ts`). Production rows are populated by the page-builder and
+e-approval admin workflows.
 
 ---
 
