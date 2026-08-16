@@ -36,12 +36,8 @@ import type {
   ThemePreset,
   WebConfig,
 } from "@/types/open-ita";
-import type {
-  ItaCategory,
-  ItaDocument,
-  ItaGroup,
-  ItaIndicator,
-} from "@/types/ita";
+import type { ItaDocumentRow, ItaYearRow } from "@/db/schema/ita";
+import type { ItaCategory, ItaDocument, ItaGroup, ItaIndicator } from "@/types/ita";
 import type { PagesRow } from "@/db/schema/pages";
 import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
 import type { DynamicBlock } from "@/db/schema/navigation";
@@ -909,6 +905,107 @@ export async function getCorporateContent(): Promise<CorporateContent> {
   }
   if (IS_DEMO_MODE) return mockCorporateContent;
   return { features: [], testimonials: [], pricing: [] };
+}
+
+/* ==========================================================================
+   ITA year / document admin (refactorCode/schema.md §3 — ita_year,
+   ita_documents)
+   ========================================================================== */
+
+/**
+ * One disclosure year record + its attachments — the admin editor's load
+ * shape (the drizzle `ita_year` row plus its `ita_documents` rows).
+ */
+export type ItaYearAdminRecord = ItaYearRow & {
+  documents: ItaDocumentRow[];
+};
+
+/** One indicator's disclosure years for the admin list — grouped by code. */
+export interface ItaYearAdminGroup {
+  itaCode: string;
+  topicTitle: LocalizedText;
+  years: Array<{
+    id: number;
+    year: number;
+    title: LocalizedText;
+    documentCount: number;
+    updatedAt: Date;
+  }>;
+}
+
+/**
+ * All ITA topics with their disclosure-year records (admin `/admin/ita-years`
+ * list). Grouped by indicator code; years newest-first. DB-only — the admin
+ * editor manages the real tables, so there is no demo fallback.
+ */
+export async function getItaYearsForAdmin(): Promise<ItaYearAdminGroup[]> {
+  if (!process.env.DATABASE_URL) return [];
+
+  const [{ ita, itaYear, itaDocuments }, { getDb }, { asc, desc, sql }] =
+    await Promise.all([
+      import("@/db/schema/ita"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+  const [topics, years, docCounts] = await Promise.all([
+    db.select().from(ita).orderBy(asc(ita.itaCode)),
+    db.select().from(itaYear).orderBy(desc(itaYear.year)),
+    db
+      .select({
+        itaYearId: itaDocuments.itaYearId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(itaDocuments)
+      .groupBy(itaDocuments.itaYearId),
+  ]);
+  const countByYearId = new Map(
+    docCounts.map((row) => [row.itaYearId, row.count]),
+  );
+  return topics.map((topic) => ({
+    itaCode: topic.itaCode,
+    topicTitle: topic.title,
+    years: years
+      .filter((yearRow) => yearRow.itaCode === topic.itaCode)
+      .map((yearRow) => ({
+        id: yearRow.id,
+        year: yearRow.year,
+        title: yearRow.title,
+        documentCount: countByYearId.get(yearRow.id) ?? 0,
+        updatedAt: yearRow.updatedAt,
+      })),
+  }));
+}
+
+/**
+ * One disclosure year record + its attachment rows (admin editor load).
+ * Returns `undefined` when the (code, year) pair has no row.
+ */
+export async function getItaYearAdminRecord(
+  itaCode: string,
+  year: number,
+): Promise<ItaYearAdminRecord | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ itaYear, itaDocuments }, { getDb }, { and, asc, eq }] =
+    await Promise.all([
+      import("@/db/schema/ita"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+  const [yearRow] = await db
+    .select()
+    .from(itaYear)
+    .where(and(eq(itaYear.itaCode, itaCode), eq(itaYear.year, year)))
+    .limit(1);
+  if (!yearRow) return undefined;
+  const documents = await db
+    .select()
+    .from(itaDocuments)
+    .where(eq(itaDocuments.itaYearId, yearRow.id))
+    .orderBy(asc(itaDocuments.sortOrder), asc(itaDocuments.id));
+  return { ...yearRow, documents };
 }
 
 /* ==========================================================================
