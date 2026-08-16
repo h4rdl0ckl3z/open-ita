@@ -21,16 +21,20 @@ import { mockDynamicPages } from "@/data/mock-data";
 const MAIN_MENU: {
   title: { th: string; en: string };
   internalUrl: string;
+  /** Lucide icon key shown in the bottom nav (`nav-icons.ts`). */
+  icon?: string;
   children?: { title: { th: string; en: string }; internalUrl: string }[];
 }[] = [
-  { title: { th: "หน้าแรก", en: "Home" }, internalUrl: "/" },
+  { title: { th: "หน้าแรก", en: "Home" }, internalUrl: "/", icon: "home" },
   {
     title: { th: "บริการ", en: "e-Services" },
     internalUrl: "/eservices",
+    icon: "eservices",
   },
   {
     title: { th: "ITA / OIT", en: "ITA / OIT" },
     internalUrl: "/ita-portal",
+    icon: "landmark",
     children: [
       {
         title: { th: "ศูนย์ข้อมูลข่าวสาร", en: "Information center" },
@@ -50,9 +54,13 @@ const MAIN_MENU: {
       },
     ],
   },
-  { title: { th: "ข่าวสาร", en: "News" }, internalUrl: "/news" },
-  { title: { th: "จัดซื้อจัดจ้าง", en: "Procurement" }, internalUrl: "/e-gp" },
-  { title: { th: "ติดต่อเรา", en: "Contact" }, internalUrl: "/#contact" },
+  { title: { th: "ข่าวสาร", en: "News" }, internalUrl: "/news", icon: "news" },
+  {
+    title: { th: "จัดซื้อจัดจ้าง", en: "Procurement" },
+    internalUrl: "/e-gp",
+    icon: "scale",
+  },
+  { title: { th: "ติดต่อเรา", en: "Contact" }, internalUrl: "/#contact", icon: "phone" },
 ];
 
 /**
@@ -78,6 +86,7 @@ export async function seedNavigation(): Promise<void> {
       .insert(sysNavigation)
       .values({
         navTitle: item.title,
+        icon: item.icon ?? null,
         internalUrl: item.internalUrl,
         sortOrder: index + 1,
       })

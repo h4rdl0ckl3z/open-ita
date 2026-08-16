@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NAV_ICONS, NAV_ICON_KEYS } from "@/lib/nav-icons";
 import {
   Select,
   SelectContent,
@@ -40,6 +41,7 @@ type FormState = {
   parentId: number | null;
   titleTh: string;
   titleEn: string;
+  icon: string;
   internalUrl: string;
   externalUrl: string;
   target: "_self" | "_blank";
@@ -50,6 +52,7 @@ const EMPTY_FORM: FormState = {
   parentId: null,
   titleTh: "",
   titleEn: "",
+  icon: "",
   internalUrl: "",
   externalUrl: "",
   target: "_self",
@@ -62,11 +65,19 @@ function toForm(item: SysNavigationRow): FormState {
     parentId: item.parentId,
     titleTh: item.navTitle.th ?? "",
     titleEn: item.navTitle.en ?? "",
+    icon: item.icon ?? "",
     internalUrl: item.internalUrl ?? "",
     externalUrl: item.externalUrl ?? "",
     target: item.target === "_blank" ? "_blank" : "_self",
     isActive: item.isActive,
   };
+}
+
+/** Live preview of the selected icon key (renders nothing for unknown keys). */
+function NavFormIcon({ name }: { name: string }) {
+  const Icon = NAV_ICONS[name];
+  if (!Icon) return null;
+  return <Icon className="size-4" aria-hidden />;
 }
 
 /**
@@ -133,6 +144,7 @@ export function NavigationManager({
           id: form.id,
           titleTh: form.titleTh,
           titleEn: form.titleEn,
+          icon: form.icon,
           internalUrl: form.internalUrl,
           externalUrl: form.externalUrl,
           target: form.target,
@@ -149,6 +161,7 @@ export function NavigationManager({
   const renderNode = (item: SysNavigationRow, depth: number) => {
     const children = byParent.get(item.id) ?? [];
     const label = getLocalizedText(item.navTitle, "th");
+    const ItemIcon = (item.icon && NAV_ICONS[item.icon]) || null;
     return (
       <li key={item.id}>
         <div
@@ -165,6 +178,9 @@ export function NavigationManager({
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              {ItemIcon && (
+                <ItemIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              )}
               <span className="truncate font-medium text-foreground">
                 {label}
               </span>
@@ -317,6 +333,42 @@ export function NavigationManager({
                   setForm({ ...form, titleEn: event.target.value })
                 }
               />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="nav-icon">{t.iconLabel}</Label>
+              <div className="flex items-center gap-2">
+                <Select
+                  value={form.icon || undefined}
+                  onValueChange={(value) =>
+                    setForm({ ...form, icon: value ?? "" })
+                  }
+                >
+                  <SelectTrigger id="nav-icon" className="w-full">
+                    <SelectValue placeholder={t.iconHint} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {NAV_ICON_KEYS.map((key) => {
+                      const Icon = NAV_ICONS[key];
+                      return (
+                        <SelectItem key={key} value={key}>
+                          <span className="flex items-center gap-2">
+                            <Icon className="size-4" aria-hidden />
+                            {t.icons[key]}
+                          </span>
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+                {form.icon && NAV_ICONS[form.icon] ? (
+                  <span
+                    className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background"
+                    title={form.icon}
+                  >
+                    <NavFormIcon name={form.icon} />
+                  </span>
+                ) : null}
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="nav-internal-url">{t.internalUrlLabel}</Label>

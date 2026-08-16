@@ -779,6 +779,9 @@ export interface Dictionary {
       titleThPlaceholder: string;
       titleEnLabel: string;
       titleEnPlaceholder: string;
+      iconLabel: string;
+      iconHint: string;
+      icons: Record<string, string>;
       internalUrlLabel: string;
       internalUrlPlaceholder: string;
       urlGroupRoutes: string;

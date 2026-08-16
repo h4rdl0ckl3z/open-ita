@@ -2261,6 +2261,7 @@ export async function getSiteNavLinks(
   const build = (row: SysNavigationRow): NavLink => ({
     href: (row.internalUrl ?? row.externalUrl ?? "#") as string,
     label: getLocalizedText(row.navTitle, lang),
+    icon: row.icon ?? undefined,
     children: rows
       .filter((child) => child.parentId === row.id)
       .sort((a, b) => a.sortOrder - b.sortOrder)

@@ -194,6 +194,7 @@ Self-referencing, multi-level header/footer menu entries (localized titles).
 | `id` | `serial` | PK |
 | `parentId` | `integer` | self-ref FK → `sys_navigation.id` (null = root) |
 | `navTitle` | `jsonb` | `$type<LocalizedText>()`, not null |
+| `icon` | `varchar(100)` | Lucide icon key for the bottom nav (`src/lib/nav-icons.ts`) |
 | `internalUrl` | `varchar(255)` | |
 | `externalUrl` | `varchar(500)` | |
 | `target` | `varchar(10)` | `_self` \| `_blank`, default `_self`, not null |

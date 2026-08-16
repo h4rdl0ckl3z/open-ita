@@ -14,6 +14,8 @@ export const ITA_GROUP_ORDER: ItaGroup[] = [
 export interface NavLink {
   href: string;
   label: string;
+  /** Lucide icon key from `sys_navigation.icon` (rendered by the bottom nav). */
+  icon?: string;
   /** Optional sub-links — rendered as a dropdown (desktop header), an
    *  expandable disclosure (mobile sheet) and flattened in the footer and
    *  sitemap. */

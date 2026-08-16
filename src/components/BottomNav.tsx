@@ -14,6 +14,7 @@ import {
 
 import { IndicatorCountBadge } from "./ita/IndicatorCountBadge";
 import { isNavLinkActive, type NavLink } from "@/lib/nav-link";
+import { resolveNavIcon } from "@/lib/nav-icons";
 import { navUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/config";
@@ -57,7 +58,8 @@ export function BottomNav({
     >
       <div className="flex items-stretch border-t border-border/70 bg-background/90 pb-safe backdrop-blur-md">
         {links.map((link) => {
-          const Icon = iconFor(link.href, lang);
+          // DB icon wins; the href heuristic covers unset / unknown keys.
+          const Icon = resolveNavIcon(link.icon, iconFor(link.href, lang));
           // Pass children so the ITA item also lights up on /ita-portal.
           const active = isNavLinkActive(link.href, pathname, lang, link.children);
           // The ITA item is the only dropdown parent in the bottom nav.

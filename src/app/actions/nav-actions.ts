@@ -50,6 +50,8 @@ export async function saveNavItem(params: {
   id?: number;
   titleTh: string;
   titleEn: string;
+  /** Lucide icon key rendered by the bottom nav (optional). */
+  icon?: string;
   internalUrl?: string;
   externalUrl?: string;
   target: "_self" | "_blank";
@@ -82,6 +84,7 @@ export async function saveNavItem(params: {
         .update(sysNavigation)
         .set({
           navTitle,
+          icon: params.icon?.trim() || null,
           internalUrl: params.internalUrl?.trim() || null,
           externalUrl: params.externalUrl?.trim() || null,
           target: params.target,
@@ -111,6 +114,7 @@ export async function saveNavItem(params: {
         .insert(sysNavigation)
         .values({
           navTitle,
+          icon: params.icon?.trim() || null,
           internalUrl: params.internalUrl?.trim() || null,
           externalUrl: params.externalUrl?.trim() || null,
           target: params.target,
