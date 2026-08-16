@@ -575,6 +575,20 @@ never import the mock dataset directly.
 | `getCorporateContent` | `corporate_content` | single row |
 | `getWebConfig`, `getOrgTheme`, `getSiteConfig`, `publishTheme`, `publishSiteConfig` | `web_config` | single row `"default"` |
 | `getOrgStats`, `getCategoryCounts`, `getEServiceCategoryCounts` | derived | computed from the tables above |
+| `getItaAssessmentByCode`, `getItaAssessmentIndex` | `ita` ⋈ `ita_year` ⋈ `ita_documents` | ITA/OIT assessment payload for `GET /api/ita/[code]` (+ `/api/ita` index) — topic + years + attachments with stored progress |
+
+### 4.2a ITA assessment API (`/api/ita`)
+
+Public read-only JSON endpoints for ITA/OIT evaluators (`refactorCode/schema.md`
+§3):
+
+| Endpoint | Response |
+| --- | --- |
+| `GET /api/ita` | `{ indicators: [{ itaCode, title, group, status, score }] }` — all 41 codes in numeric O1–O41 order with latest-year progress |
+| `GET /api/ita/[code]` | `{ itaCode, title, years: [{ year, title, documentType, documentUrl, fileKey, group, status, score, documents: [{ id, title, documentType, documentUrl, fileKey, fileSize, fileType, sortOrder }] }] }` — `o1`–`o41` case-insensitive; `404` for unknown codes |
+
+Both are DB-first with a demo-mode mock fallback and map directly onto the
+drizzle row types (`src/lib/data-service.ts`, routes in `src/app/api/ita/`).
 
 ### 4.3 Seeding
 

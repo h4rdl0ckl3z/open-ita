@@ -37,7 +37,13 @@ import type {
   WebConfig,
 } from "@/types/open-ita";
 import type { ItaDocumentRow, ItaYearRow } from "@/db/schema/ita";
-import type { ItaCategory, ItaDocument, ItaGroup, ItaIndicator } from "@/types/ita";
+import type {
+  ItaCategory,
+  ItaDocument,
+  ItaGroup,
+  ItaIndicator,
+  ItaStatus,
+} from "@/types/ita";
 import type { PagesRow } from "@/db/schema/pages";
 import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
 import type { DynamicBlock } from "@/db/schema/navigation";
@@ -1014,6 +1020,186 @@ export async function getItaYearAdminRecord(
     .where(eq(itaDocuments.itaYearId, yearRow.id))
     .orderBy(asc(itaDocuments.sortOrder), asc(itaDocuments.id));
   return { ...yearRow, documents };
+}
+
+/* ==========================================================================
+   ITA assessment API (GET /api/ita/[code] — ita_year + ita_documents)
+   ========================================================================== */
+
+/** One attachment row in the assessment payload (`ita_documents`). */
+export interface ItaAssessmentDocument {
+  id: number;
+  title: LocalizedText;
+  documentType: "upload" | "external_url";
+  documentUrl: string;
+  fileKey: string | null;
+  fileSize: number | null;
+  fileType: string | null;
+  sortOrder: number;
+}
+
+/** One disclosure year in the assessment payload (`ita_year` + docs). */
+export interface ItaAssessmentYear {
+  year: number;
+  title: LocalizedText;
+  documentType: "upload" | "external_url";
+  documentUrl: string;
+  fileKey: string | null;
+  group: ItaGroup | null;
+  status: ItaStatus | null;
+  score: number | null;
+  documents: ItaAssessmentDocument[];
+}
+
+/**
+ * The ITA / OIT assessment payload for one indicator code: the topic row
+ * plus every disclosure year with its attachment rows — what the ITA/OIT
+ * evaluators query via `GET /api/ita/[code]`. DB-first (rows win), mock
+ * fallback in demo mode.
+ */
+export interface ItaAssessment {
+  itaCode: string;
+  title: LocalizedText;
+  years: ItaAssessmentYear[];
+}
+
+/**
+ * Build the assessment payload for one indicator code (normalized to the
+ * canonical O-code). With `DATABASE_URL` the `ita` row is joined to its
+ * `ita_year` records and their `ita_documents` attachments; without one, the
+ * mock dataset supplies a single current-year disclosure per code. Returns
+ * `undefined` for an unknown code.
+ */
+export async function getItaAssessmentByCode(
+  code: string,
+): Promise<ItaAssessment | undefined> {
+  const normalized = code.trim().toUpperCase();
+
+  if (process.env.DATABASE_URL) {
+    const [{ ita, itaYear, itaDocuments }, { getDb }, { asc, desc, eq }] =
+      await Promise.all([
+        import("@/db/schema/ita"),
+        import("@/db"),
+        import("drizzle-orm"),
+      ]);
+    const db = getDb();
+    const [topic] = await db
+      .select()
+      .from(ita)
+      .where(eq(ita.itaCode, normalized))
+      .limit(1);
+    if (!topic) return undefined;
+
+    const years = await db
+      .select()
+      .from(itaYear)
+      .where(eq(itaYear.itaCode, normalized))
+      .orderBy(desc(itaYear.year));
+    const docs = await db
+      .select()
+      .from(itaDocuments)
+      .orderBy(asc(itaDocuments.sortOrder), asc(itaDocuments.id));
+    const docsByYearId = new Map<number, ItaDocumentRow[]>();
+    for (const doc of docs) {
+      const list = docsByYearId.get(doc.itaYearId) ?? [];
+      list.push(doc);
+      docsByYearId.set(doc.itaYearId, list);
+    }
+
+    return {
+      itaCode: topic.itaCode,
+      title: topic.title,
+      years: years.map((yearRow) => ({
+        year: yearRow.year,
+        title: yearRow.title,
+        documentType: yearRow.documentType,
+        documentUrl: yearRow.documentUrl,
+        fileKey: yearRow.fileKey,
+        group: yearRow.group ?? null,
+        status: yearRow.status ?? null,
+        score: yearRow.score ?? null,
+        documents: (docsByYearId.get(yearRow.id) ?? []).map((doc) => ({
+          id: doc.id,
+          title: doc.title,
+          documentType: doc.documentType,
+          documentUrl: doc.documentUrl,
+          fileKey: doc.fileKey,
+          fileSize: doc.fileSize ?? null,
+          fileType: doc.fileType ?? null,
+          sortOrder: doc.sortOrder,
+        })),
+      })),
+    };
+  }
+
+  // Demo mode — one current-year disclosure per code from the mock dataset.
+  const indicator = mockIndicators.find(
+    (item) => item.itaCode === normalized,
+  );
+  if (!indicator) return undefined;
+  const doc = mockDocuments.find((item) => item.itaCode === normalized);
+  const year: ItaAssessmentYear = {
+    year: CURRENT_FISCAL_YEAR,
+    title: indicator.title,
+    documentType: "upload",
+    documentUrl: doc?.documentUrl ?? "",
+    fileKey: doc?.documentUrl ?? null,
+    group: indicator.group,
+    status: indicator.status,
+    score: indicator.score,
+    documents: doc
+      ? [
+          {
+            id: doc.id,
+            title: doc.title,
+            documentType: "upload",
+            documentUrl: doc.documentUrl,
+            fileKey: doc.documentUrl,
+            fileSize: doc.fileSize ?? null,
+            fileType: null,
+            sortOrder: 0,
+          },
+        ]
+      : [],
+  };
+  return { itaCode: indicator.itaCode, title: indicator.title, years: [year] };
+}
+
+/** Current fiscal year (BE) used by the demo assessment fallback. */
+const CURRENT_FISCAL_YEAR = 2569;
+
+/**
+ * All indicator codes with their latest-year progress — the `GET /api/ita`
+ * index. DB-first; mock fallback in demo mode.
+ */
+export async function getItaAssessmentIndex(): Promise<
+  Array<{
+    itaCode: string;
+    title: LocalizedText;
+    group: ItaGroup | null;
+    status: ItaStatus | null;
+    score: number | null;
+  }>
+> {
+  // `queryIndicators` orders lexically (O1, O10, O11, … O9); the assessment
+  // manifest is most useful in numeric O1–O41 order, so sort here.
+  const indicators =
+    process.env.DATABASE_URL
+      ? await queryIndicators()
+      : IS_DEMO_MODE
+        ? mockIndicators
+        : [];
+  const codeNumber = (code: string) =>
+    Number.parseInt(code.replace(/\D/g, ""), 10) || 0;
+  return [...indicators]
+    .sort((a, b) => codeNumber(a.itaCode) - codeNumber(b.itaCode))
+    .map((indicator) => ({
+      itaCode: indicator.itaCode,
+      title: indicator.title,
+      group: indicator.group,
+      status: indicator.status,
+      score: indicator.score,
+    }));
 }
 
 /* ==========================================================================
