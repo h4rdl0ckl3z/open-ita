@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { AdminBreadcrumb } from "@/components/admin/AdminBreadcrumb";
+import { AdminKeyboardShortcuts } from "@/components/admin/AdminKeyboardShortcuts";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { readServerSidebarCollapsed } from "@/lib/admin-sidebar";
@@ -42,6 +43,7 @@ export default async function AdminLayout({
 
   return (
     <div className="flex min-h-dvh bg-muted/30">
+      <AdminKeyboardShortcuts dict={dict} lang={currentLang} />
       <AdminSidebar
         dict={dict}
         lang={currentLang}

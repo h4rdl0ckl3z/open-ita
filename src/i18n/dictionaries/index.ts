@@ -343,6 +343,11 @@ export interface Dictionary {
       navConfig: string;
       collapseSidebar: string;
       expandSidebar: string;
+      collapseSidebarShortcut: string;
+      expandSidebarShortcut: string;
+      sidebarCollapsedAnnounce: string;
+      sidebarExpandedAnnounce: string;
+      shortcutsLabel: string;
       roleAdmin: string;
       trendTitle: string;
       trendSubtitle: string;

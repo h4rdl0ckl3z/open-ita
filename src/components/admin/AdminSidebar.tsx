@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { SIDEBAR_TOGGLE_EVENT } from "@/components/admin/AdminKeyboardShortcuts";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -116,6 +117,14 @@ export function AdminSidebar({
   useEffect(() => {
     writeSidebarCollapsedCookie(collapsed);
   }, [collapsed]);
+
+  // [ / ] keyboard shortcuts (dispatched by AdminKeyboardShortcuts) toggle
+  // the sidebar; clicking the header toggle does the same.
+  useEffect(() => {
+    const onToggle = () => setCollapsed((v) => !v);
+    window.addEventListener(SIDEBAR_TOGGLE_EVENT, onToggle);
+    return () => window.removeEventListener(SIDEBAR_TOGGLE_EVENT, onToggle);
+  }, []);
 
   const isActive = (href: string) => {
     if (href === base) return pathname === href || pathname === `${href}/`;
@@ -285,8 +294,12 @@ export function AdminSidebar({
             variant="ghost"
             size="icon"
             onClick={() => setCollapsed((v) => !v)}
-            aria-label={collapsed ? t.expandSidebar : t.collapseSidebar}
-            title={collapsed ? t.expandSidebar : t.collapseSidebar}
+            aria-label={
+              collapsed ? t.expandSidebarShortcut : t.collapseSidebarShortcut
+            }
+            title={
+              collapsed ? t.expandSidebarShortcut : t.collapseSidebarShortcut
+            }
             className={cn(
               "shrink-0 text-muted-foreground",
               collapsed && "mx-auto",
