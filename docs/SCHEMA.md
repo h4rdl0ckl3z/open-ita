@@ -19,7 +19,6 @@ The schema is split into seven modules under `src/db/schema/`, each covering one
 | `auth-schema.ts` | `users`, `sessions`, `accounts`, `verifications` | Better Auth engine tables (Drizzle adapter, `usePlural: true`) |
 | `content.ts` | `posts`, `procurement_notices`, `archive_reports`, `e_services`, `corporate_content` | Domain content entities (news, e-GP, e-services, corporate homepage) |
 | `ita.ts` | `ita`, `ita_year`, `ita_documents` | ITA/OIT portal (O1–O41) topics, per-year disclosures, attachments (`refactorCode/schema.md` §3) |
-| `governance.ts` | `departments` | Internal divisions (RBAC scoping unit for users) |
 | `settings.ts` | `web_config` | Single-row org configuration (theme + site config) |
 | `navigation.ts` | `sys_navigation`, `dynamic_pages` | Dynamic nav tree + Craft.js layout pages (`refactorCode/schema.md` §1–§2) |
 | `pages.ts` | `pages` | Tiptap rich-text pages — bilingual `editor.getJSON()` JSONB (`refactorCode/tiptap.md`) |
@@ -44,7 +43,7 @@ table (23 tables).
   and `updated_at timestamp default now() $onUpdate(...) not null`.
 * **Single-org** (Community Edition): no org/tenant key anywhere; `web_config` and
   `corporate_content` are single fixed rows.
-* **Primary keys**: auth/governance tables use `uuid` with
+* **Primary keys**: auth tables use `uuid` with
   `pg_catalog.gen_random_uuid()`; content tables use stable human-readable `text`
   ids (`"doc-01"`, `"news-01"`, `"egp-01"`, `"es-01"`, `"ita-2569"`); the
   `navigation.ts` / `approval.ts` tables use `serial` ids per
@@ -84,7 +83,6 @@ Better Auth user table (extended with RBAC fields).
 | `banned` | `boolean` | default `false` |
 | `banReason` | `text` | |
 | `banExpires` | `timestamp` | |
-| `departmentId` | `uuid` | FK → `departments.id`, `onDelete: set null` — RBAC scoping unit |
 | `createdAt` / `updatedAt` | `timestamp` | audit columns |
 
 ### 2.2 `sessions` — auth-schema.ts
@@ -487,20 +485,6 @@ Corporate homepage bundle (Theme Engine Phase 4) — single fixed row.
 
 ---
 
-### 2.12 `departments` — governance.ts
-
-Internal divisions (กอง/สำนัก/กลุ่มงาน) — the RBAC scoping unit.
-
-| Column | Type | Constraints / Notes |
-| --- | --- | --- |
-| `id` | `uuid` | PK, default `gen_random_uuid()` |
-| `code` | `text` | not null, **unique** — e.g. `"FINANCE"`, `"HR"`, `"PROCUREMENT"` |
-| `name` | `jsonb` | `$type<LocalizedText>()`, not null |
-| `description` | `text` | |
-| `createdAt` / `updatedAt` | `timestamp` | audit columns |
-
-Indexes: `departments_code_idx` (unique).
-
 ### 2.15 `web_config` — settings.ts
 
 Single fixed org-configuration row (`id = "default"`, matches `WEB_CONFIG_ID` in
@@ -525,12 +509,11 @@ Indexes: `web_config_egp_id_idx` (unique).
 
 Centralized on purpose: `relations()` callbacks run eagerly at module evaluation,
 so defining them inside the owning modules would hit circular-import TDZ errors
-(`auth-schema.ts` / `content.ts` / `governance.ts` reference each other's tables
-for FKs). The FK `references(() => …)` callbacks stay lazy in their owning modules.
+(`auth-schema.ts` / `content.ts` reference each other's tables for FKs). The FK
+`references(() => …)` callbacks stay lazy in their owning modules.
 
 ```text
-users ─┬─ one  departments        (departmentId)
-       ├─ many sessions
+users ─┬─ many sessions
        ├─ many accounts
        ├─ many itaDocuments        (docCreator:   createdById)
        ├─ many itaDocuments        (docApprover:  approvedById)
@@ -539,17 +522,14 @@ users ─┬─ one  departments        (departmentId)
 
 sessions / accounts ── one users
 
-departments ── many users · many itaDocuments · many auditLogs
-
-itaDocuments ── one departments (departmentId)
-             ├─ one users  (docCreator:  createdById)
+itaDocuments ── one users  (docCreator:  createdById)
              ├─ one users  (docApprover: approvedById)
              ├─ many itaDocumentVersions
              └─ many auditLogs
 
 itaDocumentVersions ── one itaDocuments · one users (uploadedBy)
 
-auditLogs ── one users · one departments · one itaDocuments
+auditLogs ── one users · one itaDocuments
 
 sysNavigation ── one parent (self) · many children (self)   [relationName: nav_hierarchy]
 

@@ -35,7 +35,6 @@ import {
   posts,
   procurementNotices,
 } from "@/db/schema/content";
-import { departments } from "@/db/schema/governance";
 import { webConfig } from "@/db/schema/settings";
 import { users } from "@/db/schema/auth-schema";
 import { seedApproval } from "./approval";
@@ -43,7 +42,6 @@ import { seedNavigation, seedPages } from "./navigation";
 import { seedTiptapPages } from "./pages";
 import { seedThemeSettings } from "./theme-settings";
 import { seedWebSettings } from "./web-settings";
-import type { LocalizedText } from "@/types/open-ita";
 import {
   mockArchiveReports,
   mockCorporateContent,
@@ -157,40 +155,6 @@ export async function seedContent(): Promise<void> {
 }
 
 /**
- * The organisation's internal divisions (กอง/สำนัก) — the RBAC scoping unit
- * for ITA document ownership (plan §7.3). The four divisions mirror the mock
- * dataset's job postings / procurement notices. Idempotent: inserts skip
- * existing `code`s; documents then get an owning department only when they
- * don't have one yet (production edits are never overwritten).
- */
-const SEED_DEPARTMENTS: {
-  code: string;
-  name: LocalizedText;
-  description: string;
-}[] = [
-  {
-    code: "OFFICE",
-    name: { th: "สำนักงานปลัด", en: "Office of the Permanent Secretary" },
-    description: "Policy, HR administration and general affairs.",
-  },
-  {
-    code: "FINANCE",
-    name: { th: "กองคลัง", en: "Finance Division" },
-    description: "Budget, treasury and procurement (O11–O17).",
-  },
-  {
-    code: "PUBLIC_WORKS",
-    name: { th: "กองช่าง", en: "Public Works Division" },
-    description: "Infrastructure, construction and public utilities.",
-  },
-  {
-    code: "PUBLIC_HEALTH",
-    name: { th: "กองสาธารณสุขและสิ่งแวดล้อม", en: "Public Health & Environment Division" },
-    description: "Public health services and environmental management.",
-  },
-];
-
-/**
  * Demo e-service usage statistics (ITA/OIT §3.4) — monthly counters spread
  * across the current and previous calendar year so the report
  * (`/admin/eservices/statistics`) shows both views. Inserted with
@@ -261,32 +225,6 @@ export async function seedEServiceStats(): Promise<void> {
     });
 }
 
-export async function seedGovernance(): Promise<void> {
-  const db = getDb();
-
-  // Divisions — keep a stable code → id lookup for RBAC scoping.
-  const rows = await db
-    .insert(departments)
-    .values(SEED_DEPARTMENTS)
-    .onConflictDoNothing({ target: departments.code })
-    .returning({ code: departments.code, id: departments.id });
-
-  const idsByCode = new Map<string, string>(
-    rows.map((row) => [row.code, row.id]),
-  );
-
-  // Departments that already existed keep their id; look them up for any code
-  // the insert skipped.
-  const existing = await db
-    .select({ code: departments.code, id: departments.id })
-    .from(departments)
-    .where(
-      sql`${departments.code} IN (${SEED_DEPARTMENTS.map((d) => d.code).join(",")})`,
-    );
-  existing.forEach((row) => idsByCode.set(row.code, row.id));
-  void idsByCode;
-}
-
 /** Creates the admin account (if missing) and promotes it to role `superAdmin`. */
 export async function seedAdmin(): Promise<void> {
   const db = getDb();
@@ -347,8 +285,6 @@ async function main() {
   await seedWebConfig();
   await seedWebSettings();
   await seedAdmin();
-  // Departments first — the document-assignment step below needs their ids.
-  await seedGovernance();
   // ITA documents / indicators / disclosure posts — before general content.
   await seedIta();
   if (!isProduction) {

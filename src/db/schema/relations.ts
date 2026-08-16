@@ -18,15 +18,10 @@ import {
   approvalTemplates,
 } from "./approval";
 import { accounts, sessions, users } from "./auth-schema";
-import { departments } from "./governance";
 import { sysNavigation } from "./navigation";
 import { ita, itaDocuments, itaYear } from "./ita";
 
-export const usersRelations = relations(users, ({ one, many }) => ({
-  department: one(departments, {
-    fields: [users.departmentId],
-    references: [departments.id],
-  }),
+export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   accounts: many(accounts),
 }));
@@ -43,10 +38,6 @@ export const accountsRelations = relations(accounts, ({ one }) => ({
     fields: [accounts.userId],
     references: [users.id],
   }),
-}));
-
-export const departmentsRelations = relations(departments, ({ many }) => ({
-  users: many(users),
 }));
 
 /* ── refactorCode/schema.md §3 — ITA / OIT portal ────────────────────── */
