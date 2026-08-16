@@ -61,7 +61,12 @@ export async function seedIta(): Promise<void> {
           documentType: "upload" as const,
           documentUrl: doc.documentUrl,
           fileKey: doc.documentUrl,
-          internalUrl: `/ita/${doc.itaCode}`,
+          // O1 (โครงสร้างองค์กร) links to the live org-chart page; the rest
+          // link to their own disclosure document page.
+          internalUrl:
+            doc.itaCode === "O1"
+              ? "/org-chart"
+              : `/ita/${doc.itaCode}`,
           externalUrl: "https://example.com/ita",
           group: indicator?.group ?? null,
           status: indicator?.status ?? null,
