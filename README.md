@@ -16,12 +16,12 @@ audit trail, and a no-code **Theme Engine** editor) — fully bilingual
 ## ✨ Key Features
 
 * **ITA/OIT module (O1–O41)** — indicator dashboard with completeness scores,
-  per-indicator disclosure documents with a review/approval **document workflow**
-  (`draft → pending_review → rejected → published → archived`), a Tiptap-rich-text
+  per-indicator disclosure documents (`ita` topics → `ita_year` records →
+  `ita_documents` attachments, per `refactorCode/schema.md` §3), a Tiptap-rich-text
   body editor per indicator, and annual archive reports keyed by Buddhist Era
   fiscal year.
-* **Governance & compliance** — `departments` scoping for RBAC, immutable
-  `audit_logs` trail, and `ita_document_versions` revision history.
+* **Governance & compliance** — `departments` scoping for RBAC, with every
+  mutation trail recorded in the unified `sys_audit_logs` (schema.md §5).
 * **Public portal** — news with photo galleries / video / job postings
   (`posts`), e-GP procurement hub, LAO e-services with ThaID support, open-data
   hub, gallery, and a search-centric homepage.
@@ -125,13 +125,12 @@ PostgreSQL schema defined in **`src/db/schema/`** — see
 data-access mapping and maintenance workflow.
 
 Key tables: `users`/`sessions`/`accounts`/`verifications` (Better Auth),
-`ita_documents`, `ita_indicators`, `posts` (news/jobs/events), `procurement_notices`,
-`archive_reports`, `e_services`, `corporate_content`, `departments`,
-`ita_document_versions`, `audit_logs`, the single-row `web_config`, plus the
-`refactorCode/schema.md` additions: `sys_navigation`, `dynamic_pages` (page
-builder), the e-approval workflow (`approval_templates`, `approval_template_steps`,
-`approval_documents`, `approval_steps`), and the audit tables (`sys_audit_logs`,
-`approval_audit_logs`).
+`ita`, `ita_year`, `ita_documents` (ITA/OIT portal), `posts` (news/jobs/events),
+`procurement_notices`, `archive_reports`, `e_services`, `corporate_content`,
+`departments`, the single-row `web_config`, plus the
+`refactorCode/*.md` additions: `sys_navigation`, `dynamic_pages` (page
+builder), `pages` (Tiptap bodies), `theme_settings`, `web_settings`, the
+`approval_*` e-approval workflow, and the unified `sys_audit_logs` / `approval_audit_logs`.
 
 The data layer (`src/lib/data-service.ts`) is **DB-first with a mock fallback**:
 every accessor queries the database when `DATABASE_URL` is set and rows exist,
@@ -221,11 +220,11 @@ Typecheck: `npx tsc --noEmit`.
 
 ## 🏛 Compliance Notes
 
-* **ITA/OIT indicators O1–O41** — one `ita_documents` row per code (unique
-  `ita_code`), one `ita_indicators` row per code for the dashboard, and optional
-  linked `posts` (Tiptap bodies + องค์ประกอบด้านข้อมูล component checklists).
-* **Audit trail** — every document action is recorded in `audit_logs`; document
-  revisions are preserved in `ita_document_versions`.
+* **ITA/OIT indicators O1–O41** — `ita` topics (one row per code O1–O41),
+  `ita_year` per-year disclosure records, `ita_documents` attachments, and
+  optional linked `posts` (Tiptap bodies + องค์ประกอบด้านข้อมูล component checklists).
+* **Audit trail** — every mutation is recorded in the unified `sys_audit_logs`
+  (module/action/entity taxonomy per `refactorCode/schema.md` §5).
 * **RBAC** — role + department scoping (a Finance officer only edits their own
   division's documents); enforced via `src/lib/auth-permissions.ts` and server
   actions.

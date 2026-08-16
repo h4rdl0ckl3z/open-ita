@@ -28,6 +28,7 @@ import type {
   EServiceCategory,
   ItaCategory,
   ItaDocument,
+  ItaGroup,
   ItaIndicator,
   JobOpening,
   LocalizedText,
@@ -364,48 +365,87 @@ async function queryWebConfigRow(): Promise<WebConfig | undefined> {
    dataset is the fallback (empty DB → mock in demo mode / empty otherwise).
    ========================================================================== */
 
+/** O-code → group band (NACC O1–O41), derived — not stored. */
+function itaGroupFromCode(code: string): ItaGroup {
+  const n = parseInt(code.replace(/\D/g, ""), 10);
+  if (Number.isNaN(n)) return "basic";
+  if (n >= 1 && n <= 9) return "basic";
+  if (n >= 10 && n <= 17) return "procurement";
+  if (n >= 18 && n <= 26) return "hr";
+  return "integrity";
+}
+
+/** O-code → document category (policy/procurement/hr/budget), derived. */
+function itaCategoryFromCode(code: string): ItaCategory {
+  const n = parseInt(code.replace(/\D/g, ""), 10);
+  if (Number.isNaN(n)) return "policy";
+  if (n >= 10 && n <= 17) return "procurement";
+  if (n >= 18 && n <= 26) return "hr";
+  return "policy";
+}
+
 async function queryDocuments(): Promise<ItaDocument[]> {
-  const [{ itaDocuments }, { getDb }, { asc }] = await Promise.all([
-    import("@/db/schema/content"),
+  const [{ itaDocuments, itaYear }, { getDb }, { asc, eq }] = await Promise.all([
+    import("@/db/schema/ita"),
     import("@/db"),
     import("drizzle-orm"),
   ]);
   const db = getDb();
   const rows = await db
-    .select()
+    .select({
+      id: itaDocuments.id,
+      itaYearId: itaDocuments.itaYearId,
+      title: itaDocuments.title,
+      documentUrl: itaDocuments.documentUrl,
+      fileSize: itaDocuments.fileSize,
+      sortOrder: itaDocuments.sortOrder,
+      itaCode: itaYear.itaCode,
+      year: itaYear.year,
+    })
     .from(itaDocuments)
-    .orderBy(asc(itaDocuments.itaCode));
+    .innerJoin(itaYear, eq(itaDocuments.itaYearId, itaYear.id))
+    .orderBy(asc(itaYear.itaCode), asc(itaDocuments.sortOrder));
   return rows.map((row) => ({
-    id: row.id,
+    id: `${row.itaCode}-${row.itaYearId}`,
     itaCode: row.itaCode,
     title: row.title,
-    category: row.category,
-    fileUrl: row.fileUrl,
-    fileSize: row.fileSize,
-    publishDate: row.publishDate,
-    downloadCount: row.downloadCount,
+    category: itaCategoryFromCode(row.itaCode),
+    fileUrl: row.documentUrl,
+    fileSize: row.fileSize ? `${row.fileSize} B` : "",
+    publishDate: `${row.year}-06-30`,
+    downloadCount: 0,
   }));
 }
 
 async function queryIndicators(): Promise<ItaIndicator[]> {
-  const [{ itaIndicators }, { getDb }, { asc }] = await Promise.all([
-    import("@/db/schema/content"),
+  const [{ ita, itaYear }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/ita"),
     import("@/db"),
     import("drizzle-orm"),
   ]);
   const db = getDb();
-  const rows = await db
-    .select()
-    .from(itaIndicators)
-    .orderBy(asc(itaIndicators.code));
-  return rows.map((row) => ({
-    code: row.code,
-    title: row.title,
-    group: row.group,
-    status: row.status,
-    score: row.score,
-    redirectUrl: row.redirectUrl ?? undefined,
-  }));
+  const topics = await db.select().from(ita).orderBy(asc(ita.itaCode));
+  // One row per (topic, year) — disclosure status derives from having any
+  // published record for the current year.
+  const years = await db
+    .select({ itaCode: itaYear.itaCode, year: itaYear.year })
+    .from(itaYear);
+  const yearByCode = new Map<string, number[]>();
+  for (const y of years) {
+    const list = yearByCode.get(y.itaCode) ?? [];
+    list.push(y.year);
+    yearByCode.set(y.itaCode, list);
+  }
+  return topics.map((topic) => {
+    const codes = yearByCode.get(topic.itaCode) ?? [];
+    return {
+      code: topic.itaCode,
+      title: topic.title,
+      group: itaGroupFromCode(topic.itaCode),
+      status: codes.length > 0 ? "published" : "pending",
+      score: codes.length > 0 ? 100 : 0,
+    };
+  });
 }
 
 async function queryNews(): Promise<NewsItem[]> {

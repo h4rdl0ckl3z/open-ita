@@ -31,7 +31,6 @@ import {
   archiveReports,
   corporateContent,
   eServices,
-  itaDocuments,
   posts,
   procurementNotices,
 } from "@/db/schema/content";
@@ -43,7 +42,7 @@ import { seedNavigation, seedPages } from "./navigation";
 import { seedTiptapPages } from "./pages";
 import { seedThemeSettings } from "./theme-settings";
 import { seedWebSettings } from "./web-settings";
-import type { ItaCategory, LocalizedText } from "@/types/open-ita";
+import type { LocalizedText } from "@/types/open-ita";
 import {
   mockArchiveReports,
   mockCorporateContent,
@@ -189,18 +188,10 @@ const SEED_DEPARTMENTS: {
   },
 ];
 
-/** Owning division per ITA document category (only used for the seed default). */
-const DEPARTMENT_BY_CATEGORY: Record<ItaCategory, string> = {
-  policy: "OFFICE",
-  procurement: "FINANCE",
-  hr: "OFFICE",
-  budget: "FINANCE",
-};
-
 export async function seedGovernance(): Promise<void> {
   const db = getDb();
 
-  // Divisions — keep a stable code → id lookup for the document assignment.
+  // Divisions — keep a stable code → id lookup for RBAC scoping.
   const rows = await db
     .insert(departments)
     .values(SEED_DEPARTMENTS)
@@ -220,18 +211,7 @@ export async function seedGovernance(): Promise<void> {
       sql`${departments.code} IN (${SEED_DEPARTMENTS.map((d) => d.code).join(",")})`,
     );
   existing.forEach((row) => idsByCode.set(row.code, row.id));
-
-  // Give unassigned documents their default owning division (per category).
-  for (const [category, code] of Object.entries(DEPARTMENT_BY_CATEGORY)) {
-    const departmentId = idsByCode.get(code);
-    if (!departmentId) continue;
-    await db
-      .update(itaDocuments)
-      .set({ departmentId })
-      .where(
-        sql`${itaDocuments.category} = ${category} AND ${itaDocuments.departmentId} IS NULL`,
-      );
-  }
+  void idsByCode;
 }
 
 /** Creates the admin account (if missing) and promotes it to role `superAdmin`. */

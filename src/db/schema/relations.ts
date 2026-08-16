@@ -18,13 +18,9 @@ import {
   approvalTemplates,
 } from "./approval";
 import { accounts, sessions, users } from "./auth-schema";
-import { itaDocuments } from "./content";
-import {
-  auditLogs,
-  departments,
-  itaDocumentVersions,
-} from "./governance";
+import { departments } from "./governance";
 import { sysNavigation } from "./navigation";
+import { ita, itaDocuments, itaYear } from "./ita";
 
 export const usersRelations = relations(users, ({ one, many }) => ({
   department: one(departments, {
@@ -33,10 +29,6 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   }),
   sessions: many(sessions),
   accounts: many(accounts),
-  createdDocuments: many(itaDocuments, { relationName: "docCreator" }),
-  approvedDocuments: many(itaDocuments, { relationName: "docApprover" }),
-  uploadedVersions: many(itaDocumentVersions),
-  auditLogs: many(auditLogs),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
@@ -55,58 +47,26 @@ export const accountsRelations = relations(accounts, ({ one }) => ({
 
 export const departmentsRelations = relations(departments, ({ many }) => ({
   users: many(users),
-  documents: many(itaDocuments),
-  auditLogs: many(auditLogs),
 }));
 
-export const itaDocumentsRelations = relations(
-  itaDocuments,
-  ({ one, many }) => ({
-    department: one(departments, {
-      fields: [itaDocuments.departmentId],
-      references: [departments.id],
-    }),
-    createdBy: one(users, {
-      fields: [itaDocuments.createdById],
-      references: [users.id],
-      relationName: "docCreator",
-    }),
-    approvedBy: one(users, {
-      fields: [itaDocuments.approvedById],
-      references: [users.id],
-      relationName: "docApprover",
-    }),
-    versions: many(itaDocumentVersions),
-    auditLogs: many(auditLogs),
-  }),
-);
+/* ── refactorCode/schema.md §3 — ITA / OIT portal ────────────────────── */
 
-export const itaDocumentVersionsRelations = relations(
-  itaDocumentVersions,
-  ({ one }) => ({
-    document: one(itaDocuments, {
-      fields: [itaDocumentVersions.documentId],
-      references: [itaDocuments.id],
-    }),
-    uploadedBy: one(users, {
-      fields: [itaDocumentVersions.uploadedById],
-      references: [users.id],
-    }),
-  }),
-);
+export const itaRelations = relations(ita, ({ many }) => ({
+  years: many(itaYear),
+}));
 
-export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
-  user: one(users, {
-    fields: [auditLogs.userId],
-    references: [users.id],
+export const itaYearRelations = relations(itaYear, ({ one, many }) => ({
+  ita: one(ita, {
+    fields: [itaYear.itaCode],
+    references: [ita.itaCode],
   }),
-  department: one(departments, {
-    fields: [auditLogs.departmentId],
-    references: [departments.id],
-  }),
-  document: one(itaDocuments, {
-    fields: [auditLogs.documentId],
-    references: [itaDocuments.id],
+  documents: many(itaDocuments),
+}));
+
+export const itaDocumentsRelations = relations(itaDocuments, ({ one }) => ({
+  itaYear: one(itaYear, {
+    fields: [itaDocuments.itaYearId],
+    references: [itaYear.id],
   }),
 }));
 

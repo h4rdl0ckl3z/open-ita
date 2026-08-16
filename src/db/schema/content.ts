@@ -43,138 +43,17 @@ import {
   text,
   timestamp,
   uniqueIndex,
-  uuid,
 } from "drizzle-orm/pg-core";
-
-import { departments } from "./governance";
-import { users } from "./auth-schema";
 
 import type {
   CorporateContent,
   EServiceCategory,
   EServiceStatus,
   EServiceStep,
-  ItaCategory,
-  ItaDocumentStatus,
-  ItaGroup,
   ItaPostContent,
-  ItaStatus,
   LocalizedText,
   NewsItem,
 } from "@/types/open-ita";
-
-/** `ita_documents.status` lifecycle states (see `ItaDocumentStatus`). */
-export const ITA_DOCUMENT_STATUSES = [
-  "draft",
-  "pending_review",
-  "rejected",
-  "published",
-  "archived",
-] as const;
-
-/**
- * ITA documents — one row per disclosed O-code (O1–O41). `ita_code` is
- * unique, mirroring the invariant that `mockDocuments` covers every code
- * exactly once.
- */
-export const itaDocuments = pgTable(
-  "ita_documents",
-  {
-    /** Stable record id, e.g. "doc-01". */
-    id: text("id").primaryKey(),
-    /** NACC indicator code, e.g. "O1", "O14", "O36" — one row per code. */
-    itaCode: text("ita_code").notNull().unique(),
-    title: jsonb("title").$type<LocalizedText>().notNull(),
-    category: text("category", {
-      enum: ["policy", "procurement", "hr", "budget"],
-    })
-      .$type<ItaCategory>()
-      .notNull(),
-    /** Path to the disclosed PDF under public/downloads/ in demo mode. */
-    fileUrl: text("file_url").notNull(),
-    /** Human-readable size, e.g. "1.2 MB". */
-    fileSize: text("file_size").notNull(),
-    /** ISO date, YYYY-MM-DD. */
-    publishDate: date("publish_date").notNull(),
-    downloadCount: integer("download_count").notNull().default(0),
-
-    /* ── ITA document workflow (plan §8) ─────────────────────────────── */
-    /** Review/approval lifecycle state — see `ItaDocumentStatus`. */
-    status: text("status", { enum: ITA_DOCUMENT_STATUSES })
-      .$type<ItaDocumentStatus>()
-      .default("draft")
-      .notNull(),
-    /** Buddhist Era fiscal year the disclosure belongs to, e.g. 2569. */
-    fiscalYear: integer("fiscal_year").default(2569).notNull(),
-    /** Optional bilingual description shown above the file list. */
-    description: jsonb("description").$type<LocalizedText>(),
-    /** Why the document was sent back for revision (when `status` = rejected). */
-    rejectionReason: text("rejection_reason"),
-    /** Owning division — the RBAC scoping unit (null = not yet assigned). */
-    departmentId: uuid("department_id").references(() => departments.id, {
-      onDelete: "set null",
-    }),
-    /** User who created/drafted the disclosure. */
-    createdById: uuid("created_by_id").references(() => users.id, {
-      onDelete: "set null",
-    }),
-    /** User who approved the publication. */
-    approvedById: uuid("approved_by_id").references(() => users.id, {
-      onDelete: "set null",
-    }),
-    /** When the document was approved/published (null = not yet approved). */
-    approvedAt: timestamp("approved_at", { withTimezone: true }),
-
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .$onUpdate(() => new Date())
-      .notNull(),
-  },
-  (table) => [
-    index("ita_documents_category_idx").on(table.category),
-    index("ita_documents_status_idx").on(table.status),
-    index("ita_documents_department_idx").on(table.departmentId),
-    index("ita_documents_code_year_idx").on(table.itaCode, table.fiscalYear),
-  ],
-);
-
-/**
- * ITA dashboard indicators — one row per code (O1–O41), same O-coverage as
- * `ita_documents`; `code` is the shared join key between the two arrays.
- */
-export const itaIndicators = pgTable(
-  "ita_indicators",
-  {
-    /** NACC indicator code, e.g. "O1" … "O41". */
-    code: text("code").primaryKey(),
-    title: jsonb("title").$type<LocalizedText>().notNull(),
-    group: text("group", {
-      enum: ["basic", "procurement", "hr", "integrity"],
-    })
-      .$type<ItaGroup>()
-      .notNull(),
-    status: text("status", {
-      enum: ["published", "preparing", "pending"],
-    })
-      .$type<ItaStatus>()
-      .notNull(),
-    /** 0–100 disclosure-completeness score. */
-    score: integer("score").notNull(),
-    /** Optional custom link target — overrides the indicator's post page
-     * (`/ita/[code]`, which renders the Tiptap-authored body) with a custom
-     * "Sidebar redirect URL" for disclosures hosted elsewhere. */
-    redirectUrl: text("redirect_url"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .$onUpdate(() => new Date())
-      .notNull(),
-  },
-  (table) => [
-    index("ita_indicators_group_idx").on(table.group),
-  ],
-);
 
 /**
  * Posts — news / announcements / job postings / events. Structured fields
@@ -365,10 +244,6 @@ export const corporateContent = pgTable("corporate_content", {
 });
 
 /** Full rows as returned by a SELECT (includes audit timestamps). */
-export type ItaDocumentRow = typeof itaDocuments.$inferSelect;
-export type NewItaDocumentRow = typeof itaDocuments.$inferInsert;
-export type ItaIndicatorRow = typeof itaIndicators.$inferSelect;
-export type NewItaIndicatorRow = typeof itaIndicators.$inferInsert;
 export type PostRow = typeof posts.$inferSelect;
 export type NewPostRow = typeof posts.$inferInsert;
 export type ProcurementNoticeRow = typeof procurementNotices.$inferSelect;

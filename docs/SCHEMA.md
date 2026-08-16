@@ -17,8 +17,9 @@ The schema is split into seven modules under `src/db/schema/`, each covering one
 | Module | Tables | Purpose |
 | --- | --- | --- |
 | `auth-schema.ts` | `users`, `sessions`, `accounts`, `verifications` | Better Auth engine tables (Drizzle adapter, `usePlural: true`) |
-| `content.ts` | `ita_documents`, `ita_indicators`, `posts`, `procurement_notices`, `archive_reports`, `e_services`, `corporate_content` | Domain content entities (ITA, news, e-GP, e-services, corporate homepage) |
-| `governance.ts` | `departments`, `ita_document_versions`, `audit_logs` | ITA document workflow, revision history, immutable audit trail |
+| `content.ts` | `posts`, `procurement_notices`, `archive_reports`, `e_services`, `corporate_content` | Domain content entities (news, e-GP, e-services, corporate homepage) |
+| `ita.ts` | `ita`, `ita_year`, `ita_documents` | ITA/OIT portal (O1–O41) topics, per-year disclosures, attachments (`refactorCode/schema.md` §3) |
+| `governance.ts` | `departments` | Internal divisions (RBAC scoping unit for users) |
 | `settings.ts` | `web_config` | Single-row org configuration (theme + site config) |
 | `navigation.ts` | `sys_navigation`, `dynamic_pages` | Dynamic nav tree + Craft.js layout pages (`refactorCode/schema.md` §1–§2) |
 | `pages.ts` | `pages` | Tiptap rich-text pages — bilingual `editor.getJSON()` JSONB (`refactorCode/tiptap.md`) |
@@ -127,32 +128,50 @@ Indexes: `verifications_identifier_idx` (`identifier`).
 
 ---
 
-### 2.5 `ita_documents` — content.ts
+### 2.5 `ita` — ita.ts
 
-One row per disclosed NACC indicator code (O1–O41); `ita_code` is unique.
+Main ITA topics table (e.g. O1, O2, …, O41) — `refactorCode/schema.md` §3.
 
 | Column | Type | Constraints / Notes |
 | --- | --- | --- |
-| `id` | `text` | PK, e.g. `"doc-01"` |
-| `itaCode` | `text` | not null, **unique** — e.g. `"O1"`, `"O14"`, `"O36"` |
+| `itaCode` | `varchar(20)` | PK, e.g. `"O1"` … `"O41"` |
 | `title` | `jsonb` | `$type<LocalizedText>()`, not null |
-| `category` | `text` | CHECK `policy` \| `procurement` \| `hr` \| `budget` (`ItaCategory`), not null |
-| `fileUrl` | `text` | not null — disclosed PDF path |
-| `fileSize` | `text` | not null, human-readable (e.g. `"1.2 MB"`) |
-| `publishDate` | `date` | not null, `YYYY-MM-DD` |
-| `downloadCount` | `integer` | not null, default `0` |
-| `status` | `text` | CHECK `draft` \| `pending_review` \| `rejected` \| `published` \| `archived` (`ItaDocumentStatus`), default `draft`, not null |
-| `fiscalYear` | `integer` | default `2569`, not null (Buddhist Era) |
-| `description` | `jsonb` | `$type<LocalizedText>()` |
-| `rejectionReason` | `text` | populated when `status = rejected` |
-| `departmentId` | `uuid` | FK → `departments.id`, `onDelete: set null` |
-| `createdById` | `uuid` | FK → `users.id`, `onDelete: set null` |
-| `approvedById` | `uuid` | FK → `users.id`, `onDelete: set null` |
-| `approvedAt` | `timestamp` | `withTimezone` |
+
+### 2.6 `ita_year` — ita.ts
+
+Fiscal-year disclosure records — one per (topic, year); `(ita_code, year)` unique.
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `itaCode` | `varchar(20)` | FK → `ita.ita_code`, `onDelete: cascade`, not null |
+| `year` | `integer` | e.g. 2026 / 2569, not null |
+| `title` | `jsonb` | `$type<LocalizedText>()`, not null |
+| `documentType` | `text` | CHECK `upload` \| `external_url`, not null |
+| `documentUrl` | `text` | not null |
+| `fileKey` | `text` | |
 | `createdAt` / `updatedAt` | `timestamp` | audit columns |
 
-Indexes: `ita_documents_category_idx`, `ita_documents_status_idx`,
-`ita_documents_department_idx`, `ita_documents_code_year_idx` (`ita_code`, `fiscal_year`).
+Indexes: `ita_year_code_year_idx` (unique, `ita_code` + `year`), `ita_year_year_idx`.
+
+### 2.7 `ita_documents` — ita.ts
+
+Attachment / sub-document rows under an `ita_year` record.
+
+| Column | Type | Constraints / Notes |
+| --- | --- | --- |
+| `id` | `serial` | PK |
+| `itaYearId` | `integer` | FK → `ita_year.id`, `onDelete: cascade`, not null |
+| `title` | `jsonb` | `$type<LocalizedText>()`, not null |
+| `documentType` | `text` | CHECK `upload` \| `external_url`, not null |
+| `documentUrl` | `text` | not null |
+| `fileKey` | `text` | |
+| `fileSize` | `integer` | |
+| `fileType` | `text` | |
+| `sortOrder` | `integer` | default `0`, not null |
+| `createdAt` / `updatedAt` | `timestamp` | audit columns |
+
+Indexes: `ita_docs_year_id_idx`, `ita_docs_sort_order_idx`.
 
 ### 2.16 `sys_navigation` — navigation.ts
 
@@ -296,24 +315,7 @@ Specialized event log per approval document.
 
 Index: `approval_audit_doc_id_idx` (`document_id`).
 
-### 2.6 `ita_indicators` — content.ts
-
-ITA dashboard indicators — one row per O-code, `code` is the shared join key with
-`ita_documents.ita_code`.
-
-| Column | Type | Constraints / Notes |
-| --- | --- | --- |
-| `code` | `text` | PK, e.g. `"O1"` … `"O41"` |
-| `title` | `jsonb` | `$type<LocalizedText>()`, not null |
-| `group` | `text` | CHECK `basic` \| `procurement` \| `hr` \| `integrity` (`ItaGroup`), not null |
-| `status` | `text` | CHECK `published` \| `preparing` \| `pending` (`ItaStatus`), not null |
-| `score` | `integer` | not null, 0–100 disclosure-completeness |
-| `redirectUrl` | `text` | optional — overrides `/ita/[code]` with a custom link target |
-| `createdAt` / `updatedAt` | `timestamp` | audit columns |
-
-Indexes: `ita_indicators_group_idx`.
-
-### 2.7 `posts` — content.ts
+### 2.8 `posts` — content.ts
 
 News / announcements / job postings / events (maps to `NewsItem`).
 
@@ -452,47 +454,6 @@ Internal divisions (กอง/สำนัก/กลุ่มงาน) — the 
 
 Indexes: `departments_code_idx` (unique).
 
-### 2.13 `ita_document_versions` — governance.ts
-
-Revision history of `ita_documents` rows — one row per uploaded revision, newest first.
-
-| Column | Type | Constraints / Notes |
-| --- | --- | --- |
-| `id` | `uuid` | PK, default `gen_random_uuid()` |
-| `documentId` | `text` | not null, FK → `ita_documents.id`, `onDelete: cascade` |
-| `versionNumber` | `integer` | not null — 1-based revision ordinal |
-| `fileUrl` / `fileName` | `text` | not null |
-| `fileSize` | `integer` | not null — bytes |
-| `uploadedById` | `uuid` | not null, FK → `users.id`, `onDelete: restrict` |
-| `changeNote` | `text` | what changed in this revision |
-| `uploadedAt` | `timestamp` | default now, not null |
-| `createdAt` / `updatedAt` | `timestamp` | audit columns |
-
-Indexes: `ita_document_versions_document_idx`, `ita_document_versions_uploaded_by_idx`.
-
-### 2.14 `audit_logs` — governance.ts
-
-Immutable audit trail (government compliance): every CREATE / UPDATE / APPROVE /
-DELETE with actor, department, document and request metadata. History is kept when
-referenced rows are removed (`onDelete: set null`).
-
-| Column | Type | Constraints / Notes |
-| --- | --- | --- |
-| `id` | `uuid` | PK, default `gen_random_uuid()` |
-| `action` | `text` | not null — e.g. `"CREATE_DOCUMENT"`, `"APPROVE_DOCUMENT"` |
-| `details` | `text` | |
-| `ipAddress` | `text` | |
-| `userAgent` | `text` | |
-| `userId` | `uuid` | FK → `users.id`, `onDelete: set null` |
-| `departmentId` | `uuid` | FK → `departments.id`, `onDelete: set null` |
-| `documentId` | `text` | FK → `ita_documents.id`, `onDelete: set null` |
-| `createdAt` | `timestamp` | default now, not null |
-
-Indexes: `audit_logs_user_idx`, `audit_logs_action_idx`, `audit_logs_document_idx`,
-`audit_logs_created_at_idx`.
-
----
-
 ### 2.15 `web_config` — settings.ts
 
 Single fixed org-configuration row (`id = "default"`, matches `WEB_CONFIG_ID` in
@@ -578,8 +539,8 @@ never import the mock dataset directly.
 
 | Accessor(s) | Table | Notes |
 | --- | --- | --- |
-| `getDocuments`, `getDocumentByCode`, `getRelatedDocuments`, `getRecentDocuments` | `ita_documents` | ordered by `ita_code` |
-| `getIndicators` | `ita_indicators` | ordered by `code` |
+| `getDocuments`, `getDocumentByCode`, `getRelatedDocuments`, `getRecentDocuments` | `ita_documents` ⋈ `ita_year` | disclosure attachments joined to their year records |
+| `getIndicators` | `ita` ⋈ `ita_year` | topics with disclosure status derived from year records |
 | `getNews`, `getNewsById`, `getRelatedNews` | `posts` | ordered by `publish_date desc` |
 | `getGalleryAlbums` | `posts` | rows with `media.coverImage` |
 | `getJobOpenings` | `posts` | rows with `jobMeta` |
