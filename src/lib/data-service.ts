@@ -664,23 +664,33 @@ async function queryEServices(): Promise<EService[]> {
   const rows = await db
     .select()
     .from(eServices)
-    .orderBy(asc(eServices.id));
-  return rows.map((row) => ({
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    shortDesc: row.shortDesc,
-    description: row.description,
-    category: row.category,
-    status: row.status,
-    audience: row.audience,
-    fees: row.fees,
-    processingTime: row.processingTime,
-    prerequisites: row.prerequisites,
-    steps: row.steps,
-    documents: row.documents,
-    thaId: row.thaId,
-  }));
+    .orderBy(asc(eServices.sortOrder), asc(eServices.id));
+  return rows
+    // `is_active` hides a service from the public listing without deleting
+    // the row (e-services.md §2).
+    .filter((row) => row.isActive)
+    .map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      code: row.code ?? undefined,
+      icon: row.icon ?? undefined,
+      serviceUrl: row.serviceUrl ?? undefined,
+      manualUrl: row.manualUrl ?? undefined,
+      isActive: row.isActive,
+      sortOrder: row.sortOrder,
+      title: row.title,
+      shortDesc: row.shortDesc,
+      description: row.description,
+      category: row.category,
+      status: row.status,
+      audience: row.audience,
+      fees: row.fees,
+      processingTime: row.processingTime,
+      prerequisites: row.prerequisites,
+      steps: row.steps,
+      documents: row.documents,
+      thaId: row.thaId,
+    }));
 }
 
 async function queryCorporateContent(): Promise<CorporateContent | undefined> {

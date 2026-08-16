@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   BadgeCheck,
-  ClipboardList,
+  BookOpen,
   Clock,
+  ExternalLink,
   FileText,
   ListChecks,
   Phone,
@@ -28,7 +29,7 @@ import {
   getEServices,
   getRelatedEServices,
 } from "@/lib/data-service";
-import { eserviceCategoryLabel } from "@/lib/eservices";
+import { eserviceCategoryLabel, EServiceIcon } from "@/lib/eservices";
 import { cn } from "@/lib/utils";
 import type { EServiceStatus } from "@/types/open-ita";
 
@@ -76,6 +77,8 @@ export default async function EServiceDetailPage({
   if (!service) notFound();
   const related = await getRelatedEServices(service);
 
+  const itaCode = /^O\d+$/i.test(service.code ?? "");
+
   const meta = [
     {
       icon: Users,
@@ -116,18 +119,38 @@ export default async function EServiceDetailPage({
             <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_20rem]">
               {/* Main guidance */}
               <div className="min-w-0 space-y-10">
-                {/* About */}
+                {/* About — icon tile + service code anchor */}
                 <section>
-                  <h2 className="flex items-center gap-2 font-heading text-xl font-bold text-foreground">
+                  <div className="flex flex-wrap items-center gap-3">
                     <span
                       aria-hidden
-                      className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                      className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
                     >
-                      <ClipboardList className="size-4" />
+                      <EServiceIcon
+                        icon={service.icon}
+                        slug={service.slug}
+                        className="size-7"
+                      />
                     </span>
-                    {dict.eservices.about}
-                  </h2>
-                  <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+                    <div className="flex flex-col items-start gap-1.5">
+                      <h2 className="flex items-center gap-2 font-heading text-xl font-bold text-foreground">
+                        {dict.eservices.about}
+                      </h2>
+                      {service.code && (
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            "rounded-md font-mono text-[11px]",
+                            itaCode &&
+                              "border-gold/50 bg-gold/10 text-gold-foreground dark:text-gold",
+                          )}
+                        >
+                          {itaCode ? `ITA ${service.code}` : service.code}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                  <p className="mt-4 text-base leading-relaxed text-muted-foreground">
                     {getLocalizedText(service.description, lang)}
                   </p>
                 </section>
@@ -258,6 +281,30 @@ export default async function EServiceDetailPage({
                       );
                     })}
                   </dl>
+
+                  {/* Direct access to the real e-service + the usage manual
+                      (the manual link answers the ITA O28 requirement) */}
+                  <div className="mt-6 flex flex-col gap-2.5 border-t border-border pt-5">
+                    <Button asChild size="lg" className="h-11 w-full rounded-full">
+                      <a href={service.serviceUrl} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink data-icon="inline-start" aria-hidden />
+                        {dict.eservices.access}
+                      </a>
+                    </Button>
+                    {service.manualUrl && (
+                      <Button
+                        asChild
+                        size="lg"
+                        variant="outline"
+                        className="h-11 w-full rounded-full"
+                      >
+                        <a href={service.manualUrl} target="_blank" rel="noopener noreferrer">
+                          <BookOpen data-icon="inline-start" aria-hidden />
+                          {dict.eservices.manual}
+                        </a>
+                      </Button>
+                    )}
+                  </div>
 
                   <div className="mt-6 border-t border-border pt-5">
                     {service.thaId ? (

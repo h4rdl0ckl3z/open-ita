@@ -26,7 +26,7 @@ const TILE_GRADIENTS: Record<EServiceCategory, string> = {
  * visibility). Rendered as a bold icon-tile grid (launcher style) with a
  * gradient color block per service group; each tile links to its canonical
  * service page. Which services qualify as popular is defined in
- * `POPULAR_ESERVICE_SLUGS` (src/lib/eservices.ts).
+ * `POPULAR_ESERVICE_SLUGS` (src/lib/eservices.tsx).
  */
 export function EServicesPreview({
   dict,
@@ -67,7 +67,7 @@ export function EServicesPreview({
 
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {popular.map((service) => {
-            const Icon = getEServiceIcon(service.slug);
+            const Icon = getEServiceIcon(service.icon, service.slug);
             return (
               <Link
                 key={service.id}

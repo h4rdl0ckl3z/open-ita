@@ -100,6 +100,8 @@ export interface Dictionary {
     title: string;
     subtitle: string;
     details: string;
+    access: string;
+    manual: string;
     viewAll: string;
     back: string;
     related: string;
