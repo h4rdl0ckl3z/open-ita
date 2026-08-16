@@ -18,9 +18,12 @@ import type { Locale } from "@/i18n/config";
 export function AdminBreadcrumb({
   dict,
   lang,
+  showRoot = true,
 }: {
   dict: Dictionary;
   lang: Locale;
+  /** Hide the leading Dashboard crumb — used in the narrow mobile top bar. */
+  showRoot?: boolean;
 }) {
   const pathname = usePathname();
   const t = dict.admin.dashboard;
@@ -63,8 +66,8 @@ export function AdminBreadcrumb({
     // The last crumb is the current page (not a link).
     const last = items[items.length - 1]!;
     items[items.length - 1] = { label: last.label };
-    return items;
-  }, [pathname, lang, t]);
+    return showRoot ? items : items.slice(1);
+  }, [pathname, lang, t, showRoot]);
 
   if (crumbs.length === 0) return null;
 

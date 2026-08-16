@@ -17,11 +17,12 @@ import {
   Settings2,
 } from "lucide-react";
 
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { AdminBreadcrumb } from "@/components/admin/AdminBreadcrumb";
 import {
   SIDEBAR_RESET_EVENT,
   SIDEBAR_TOGGLE_EVENT,
 } from "@/components/admin/AdminKeyboardShortcuts";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -331,6 +332,12 @@ export function AdminSidebar({
             </span>
             <span className="truncate">{t.title}</span>
           </Link>
+          <span className="ml-auto" />
+          <AdminBreadcrumb
+            dict={dict}
+            lang={lang}
+            showRoot={false}
+          />
         </div>
       </header>
 
