@@ -59,6 +59,10 @@ export const itaYear = pgTable(
     }).notNull(),
     documentUrl: text("document_url").notNull(),
     fileKey: text("file_key"),
+    /** Link to the org's internal page/system for this disclosure (optional). */
+    internalUrl: text("internal_url"),
+    /** Link to an external system/source for this disclosure (optional). */
+    externalUrl: text("external_url"),
     /** Progress band (O1–O41 group) — stored so the dashboard reads real progress. */
     group: text("group", {
       enum: ["basic", "procurement", "hr", "integrity"],

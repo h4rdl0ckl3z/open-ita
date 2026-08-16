@@ -44,6 +44,10 @@ export async function saveItaYearDocument(params: {
   documentType: "upload" | "external_url";
   documentUrl: string;
   fileKey?: string;
+  /** Internal link (org page/system) shown on the evaluation page. */
+  internalUrl?: string | null;
+  /** External link (outside system/source) shown on the evaluation page. */
+  externalUrl?: string | null;
   /** Progress band (O1–O41 group) — stored so the dashboard reads real progress. */
   group?: "basic" | "procurement" | "hr" | "integrity";
   /** Disclosure readiness (published / preparing / pending) — stored. */
@@ -73,6 +77,8 @@ export async function saveItaYearDocument(params: {
       documentType,
       documentUrl,
       fileKey,
+      internalUrl,
+      externalUrl,
       group,
       status,
       score,
@@ -87,13 +93,17 @@ export async function saveItaYearDocument(params: {
       .limit(1);
 
     const progress = { group: group ?? null, status: status ?? null, score: score ?? null };
+    const links = {
+      internalUrl: internalUrl?.trim() || null,
+      externalUrl: externalUrl?.trim() || null,
+    };
 
     let yearId: number;
     if (existing.length > 0) {
       yearId = existing[0].id;
       await db
         .update(itaYear)
-        .set({ title, documentType, documentUrl, fileKey, ...progress })
+        .set({ title, documentType, documentUrl, fileKey, ...links, ...progress })
         .where(eq(itaYear.id, yearId));
     } else {
       const [created] = await db
@@ -105,6 +115,7 @@ export async function saveItaYearDocument(params: {
           documentType,
           documentUrl,
           fileKey,
+          ...links,
           ...progress,
         })
         .returning({ id: itaYear.id });

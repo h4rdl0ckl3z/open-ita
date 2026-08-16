@@ -743,6 +743,12 @@
       "documentTypeExternalUrl": "ลิงก์ภายนอก",
       "documentUrlLabel": "URL เอกสารหลัก",
       "documentUrlPlaceholder": "/downloads/… หรือ https://…",
+      "internalUrlLabel": "ลิงก์ภายใน",
+      "internalUrlPlaceholder": "เช่น /news (เริ่มด้วย /)",
+      "internalUrlHint": "ลิงก์ไปยังหน้าภายในเว็บไซต์องค์กรที่เปิดเผยข้อมูลนี้ — แสดงบนหน้าประเมินรายปี",
+      "externalUrlLabel": "ลิงก์ภายนอก",
+      "externalUrlPlaceholder": "เช่น https://example.com",
+      "externalUrlHint": "ลิงก์ไปยังระบบ/แหล่งข้อมูลภายนอก (เปิดแท็บใหม่) — แสดงบนหน้าประเมินรายปี",
       "fileKeyLabel": "File key (ไม่บังคับ)",
       "attachmentsLabel": "เอกสารแนบ (ita_documents)",
       "attachmentsHint": "แนบไฟล์เพิ่มเติมใต้ข้อมูลเปิดเผยรายปีนี้ — เรียงลำดับตามช่องลำดับ (sortOrder)",
@@ -1105,7 +1111,9 @@
     "withDocsOf": "{n}/{total} มีเอกสาร",
     "noDocs": "ยังไม่มีการเปิดเผยเอกสารสำหรับตัวชี้วัดนี้",
     "typeUpload": "ไฟล์",
-    "typeExternal": "ลิงก์"
+    "typeExternal": "ลิงก์",
+    "internalLink": "ลิงก์ภายใน",
+    "externalLink": "ลิงก์ภายนอก"
   },
   "itaReports": {
     "title": "รายงานผลการประเมิน ITA",

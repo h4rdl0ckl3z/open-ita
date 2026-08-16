@@ -96,6 +96,12 @@ export function ItaYearEditor({
     initialRecord?.documentUrl ?? "",
   );
   const [fileKey, setFileKey] = useState(initialRecord?.fileKey ?? "");
+  const [internalUrl, setInternalUrl] = useState(
+    initialRecord?.internalUrl ?? "",
+  );
+  const [externalUrl, setExternalUrl] = useState(
+    initialRecord?.externalUrl ?? "",
+  );
   // Progress fields — stored on `ita_year` so the dashboard reads real
   // progress from the DB (falls back to derived values when unset).
   const [group, setGroup] = useState<ItaGroup | "">(
@@ -176,6 +182,8 @@ export function ItaYearEditor({
         documentType,
         documentUrl: documentUrl.trim(),
         fileKey: fileKey.trim() || undefined,
+        internalUrl: internalUrl.trim() || null,
+        externalUrl: externalUrl.trim() || null,
         group: group === "" ? undefined : group,
         status: status === "" ? undefined : status,
         score: toOptionalNumber(score),
@@ -321,6 +329,36 @@ export function ItaYearEditor({
             className="font-mono"
           />
         </label>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">
+              {t.internalUrlLabel}
+            </span>
+            <Input
+              value={internalUrl}
+              onChange={(event) => setInternalUrl(event.target.value)}
+              placeholder={t.internalUrlPlaceholder}
+              className="font-mono"
+            />
+            <span className="mt-1 block text-xs text-muted-foreground">
+              {t.internalUrlHint}
+            </span>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">
+              {t.externalUrlLabel}
+            </span>
+            <Input
+              value={externalUrl}
+              onChange={(event) => setExternalUrl(event.target.value)}
+              placeholder={t.externalUrlPlaceholder}
+              className="font-mono"
+            />
+            <span className="mt-1 block text-xs text-muted-foreground">
+              {t.externalUrlHint}
+            </span>
+          </label>
+        </div>
       </div>
 
       {/* Progress — group / status / score stored on ita_year */}

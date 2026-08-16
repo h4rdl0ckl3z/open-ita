@@ -15,6 +15,13 @@
       "when": 1786901284627,
       "tag": "0001_graceful_valkyrie",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1786908621223,
+      "tag": "0002_superb_madame_web",
+      "breakpoints": true
     }
   ]
 }

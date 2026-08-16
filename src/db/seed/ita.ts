@@ -44,7 +44,9 @@ export async function seedIta(): Promise<void> {
   // 2. `ita_year` — one disclosure per (code, year), using the mock document
   //    URL as the disclosure for the current fiscal year, and the mock
   //    indicator's progress fields (group / status / score) as real columns
-  //    so the ITA dashboard reads actual progress from the DB.
+  //    so the ITA dashboard reads actual progress from the DB. Internal and
+  //    external URLs are seeded so the per-year evaluation page has related
+  //    links to demonstrate the feature.
   await db
     .insert(itaYear)
     .values(
@@ -59,6 +61,8 @@ export async function seedIta(): Promise<void> {
           documentType: "upload" as const,
           documentUrl: doc.documentUrl,
           fileKey: doc.documentUrl,
+          internalUrl: `/ita/${doc.itaCode}`,
+          externalUrl: "https://example.com/ita",
           group: indicator?.group ?? null,
           status: indicator?.status ?? null,
           score: indicator?.score ?? null,
@@ -67,10 +71,12 @@ export async function seedIta(): Promise<void> {
     )
     .onConflictDoUpdate({
       target: [itaYear.itaCode, itaYear.year],
-      // Progress fields are seeded from the mock dataset on every run (they
-      // are dashboard data, not user-edited content — same contract as the
-      // ITA-linked posts refresh below).
+      // Progress fields + related links are seeded from the mock dataset on
+      // every run (they are dashboard/evaluation data, not user-edited
+      // content — same contract as the ITA-linked posts refresh below).
       set: {
+        internalUrl: sql`excluded.internal_url`,
+        externalUrl: sql`excluded.external_url`,
         group: sql`excluded.group`,
         status: sql`excluded.status`,
         score: sql`excluded.score`,

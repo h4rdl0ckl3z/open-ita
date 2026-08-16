@@ -743,6 +743,12 @@
       "documentTypeExternalUrl": "External link",
       "documentUrlLabel": "Primary document URL",
       "documentUrlPlaceholder": "/downloads/… or https://…",
+      "internalUrlLabel": "Internal URL",
+      "internalUrlPlaceholder": "e.g. /news (must start with /)",
+      "internalUrlHint": "Link to an internal org page/system disclosing this data — shown on the per-year evaluation page.",
+      "externalUrlLabel": "External URL",
+      "externalUrlPlaceholder": "e.g. https://example.com",
+      "externalUrlHint": "Link to an external system/source (opens in a new tab) — shown on the per-year evaluation page.",
       "fileKeyLabel": "File key (optional)",
       "attachmentsLabel": "Attachments (ita_documents)",
       "attachmentsHint": "Attach additional files under this year disclosure — ordered by the sort order field.",
@@ -1105,7 +1111,9 @@
     "withDocsOf": "{n}/{total} with documents",
     "noDocs": "No disclosure documents for this indicator yet",
     "typeUpload": "File",
-    "typeExternal": "Link"
+    "typeExternal": "Link",
+    "internalLink": "Internal link",
+    "externalLink": "External link"
   },
   "itaReports": {
     "title": "ITA Assessment Reports",

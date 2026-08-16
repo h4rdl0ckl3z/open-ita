@@ -638,6 +638,12 @@ export interface Dictionary {
       documentTypeExternalUrl: string;
       documentUrlLabel: string;
       documentUrlPlaceholder: string;
+      internalUrlLabel: string;
+      internalUrlPlaceholder: string;
+      internalUrlHint: string;
+      externalUrlLabel: string;
+      externalUrlPlaceholder: string;
+      externalUrlHint: string;
       fileKeyLabel: string;
       attachmentsLabel: string;
       attachmentsHint: string;
@@ -1001,6 +1007,8 @@ export interface Dictionary {
     noDocs: string;
     typeUpload: string;
     typeExternal: string;
+    internalLink: string;
+    externalLink: string;
   };
   itaReports: {
     title: string;

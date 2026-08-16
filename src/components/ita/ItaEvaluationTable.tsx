@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   CheckCircle2,
+  ExternalLink,
   FileText,
   Gauge,
   Link2,
@@ -128,7 +129,55 @@ function EvidenceLine({
   );
 }
 
-/** One indicator dossier card — header row + evidence chain or gap line. */
+/**
+ * Related links row — the internal (org page/system) and external (source)
+ * URLs attached to an indicator's year record, rendered as quiet chips so
+ * the assessor can jump straight to the live source without hunting.
+ */
+function IndicatorLinks({
+  dict,
+  item,
+}: {
+  dict: Dictionary;
+  item: ItaYearEvaluationIndicator;
+}) {
+  const t = dict.itaEvaluation;
+  if (!item.internalUrl && !item.externalUrl) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 px-4 pt-2 sm:px-5">
+      {item.internalUrl && (
+        <a
+          href={item.internalUrl}
+          className="group/link inline-flex max-w-full items-center gap-1.5 rounded-full bg-primary/5 px-2.5 py-1 text-xs font-medium text-foreground ring-1 ring-primary/15 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        >
+          <Link2 className="size-3.5 shrink-0 text-primary" aria-hidden />
+          <span className="truncate">{t.internalLink}</span>
+          <ArrowUpRight
+            className="size-3 shrink-0 text-muted-foreground/60 transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5"
+            aria-hidden
+          />
+        </a>
+      )}
+      {item.externalUrl && (
+        <a
+          href={item.externalUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group/link inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground ring-1 ring-border transition-colors hover:bg-muted/70 hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        >
+          <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="truncate">{t.externalLink}</span>
+          <ArrowUpRight
+            className="size-3 shrink-0 text-muted-foreground/60 transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5"
+            aria-hidden
+          />
+        </a>
+      )}
+    </div>
+  );
+}
+
+/** One indicator dossier card — header row + related links + evidence chain or gap line. */
 function IndicatorCard({
   dict,
   lang,
@@ -172,9 +221,12 @@ function IndicatorCard({
         <ScorePill score={item.score} />
       </Link>
 
+      {/* Related links (internal / external URLs) */}
+      <IndicatorLinks dict={dict} item={item} />
+
       {/* Evidence chain / gap line */}
       {item.documents.length > 0 ? (
-        <ul className="space-y-2 border-l border-border/70 bg-muted/15 px-4 py-3 pl-6 sm:px-5 sm:pl-9">
+        <ul className="mt-1 space-y-2 border-l border-border/70 bg-muted/15 px-4 py-3 pl-6 sm:px-5 sm:pl-9">
           {item.documents.map((doc, index) => (
             <EvidenceLine
               key={`${item.itaCode}-${doc.sortOrder}-${index}`}
@@ -186,7 +238,7 @@ function IndicatorCard({
           ))}
         </ul>
       ) : (
-        <div className="border-l-2 border-dashed border-border/70 px-4 py-2.5 sm:px-5 sm:pl-9">
+        <div className="mt-1 border-l-2 border-dashed border-border/70 px-4 py-2.5 sm:px-5 sm:pl-9">
           <p className="text-xs text-muted-foreground/80 italic">
             {t.noDocs}
           </p>

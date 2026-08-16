@@ -1283,6 +1283,10 @@ export interface ItaYearEvaluationIndicator {
   group: ItaGroup;
   score: number | null;
   status: ItaStatus | null;
+  /** Link to the org's internal page/system for this disclosure (optional). */
+  internalUrl: string | null;
+  /** Link to an external system/source for this disclosure (optional). */
+  externalUrl: string | null;
   /** Attached disclosure documents for this (indicator, year) pair. */
   documents: ItaYearEvaluationDocument[];
 }
@@ -1368,6 +1372,8 @@ export async function getItaYearEvaluation(
       group: row?.group ?? itaGroupFromCode(topic.itaCode),
       score: row?.score ?? null,
       status: row?.status ?? null,
+      internalUrl: row?.internalUrl ?? null,
+      externalUrl: row?.externalUrl ?? null,
       documents: row ? (docsByYearId.get(row.id) ?? []) : [],
     };
   });
