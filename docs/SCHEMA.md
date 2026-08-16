@@ -431,6 +431,16 @@ Named switchable theme configurations (`refactorCode/theme-settings.md`) — one
 | `isActive` | `boolean` | default `true`, not null |
 | `createdAt` / `updatedAt` | `timestamp` | audit columns |
 
+The row with `is_active = true` is the site's live theme: the root layout
+reads it via `getActiveThemeSettings()` (`src/lib/data-service.ts`) and
+renders its `config` as CSS custom properties through
+`themeSettingsToCss()` (`src/lib/theme-engine.ts`) — colors, radius, font
+families, base font size, component-variant variables and `customCss`.
+Tokens the spec palette does not define (`--muted-foreground`, `--gold`,
+`--navy`, …) keep the `globals.css` defaults. Switch themes with
+`setActiveTheme(themeKey)` (`src/app/actions/theme-actions.ts`, admin-only,
+audit-logged) or by flipping `is_active` directly.
+
 ### 2.11 `corporate_content` — content.ts
 
 Corporate homepage bundle (Theme Engine Phase 4) — single fixed row.
@@ -451,7 +461,7 @@ Internal divisions (กอง/สำนัก/กลุ่มงาน) — the 
 | --- | --- | --- |
 | `id` | `uuid` | PK, default `gen_random_uuid()` |
 | `code` | `text` | not null, **unique** — e.g. `"FINANCE"`, `"HR"`, `"PROCUREMENT"` |
-| `name` | `jsonb` | `$type<Department["name"]>()`, not null |
+| `name` | `jsonb` | `$type<LocalizedText>()`, not null |
 | `description` | `text` | |
 | `createdAt` / `updatedAt` | `timestamp` | audit columns |
 

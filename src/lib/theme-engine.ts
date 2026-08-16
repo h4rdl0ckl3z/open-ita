@@ -14,7 +14,18 @@
  * so it can run in Node for checks and on the client for live preview.
  */
 
-import type { BodyFontId, HeadingFontId, ShapePreset, ThemeConfig, ThemePalette } from "@/types/open-ita";
+import type {
+  BodyFontId,
+  HeadingFontId,
+  ShapePreset,
+  ThemeConfig,
+  ThemePalette,
+} from "@/types/open-ita";
+import type {
+  ColorPalette,
+  ComponentThemeConfig,
+  ThemeSettingsConfig,
+} from "@/db/schema/theme-settings";
 
 /**
  * `--font-*` CSS var references for each selectable family. Keep in sync with
@@ -76,6 +87,81 @@ export function tokensToCss(theme: ThemeConfig): string {
     "html:root.dark{",
     paletteToCss(palette.dark),
     "}",
+  ].join("");
+}
+
+/* ==========================================================================
+   theme_settings (refactorCode/theme-settings.md) → CSS variables
+   --------------------------------------------------------------------------
+   The DB-switchable theme layer. `theme_settings.config` carries its own
+   palette / typography / component-variant payload (a different shape from
+   `ThemeConfig`), so it gets a dedicated renderer that maps 1:1 onto the
+   same CSS custom properties consumed by the rest of the engine.
+
+   Tokens the spec palette does not define (--muted-foreground, --gold,
+   --gold-foreground, --navy, --muted, …) keep the globals.css defaults, so
+   a theme_settings theme can never blank out the brand anchors. The dark
+   block is emitted only when `darkColors` is present; otherwise the
+   globals.css dark palette stays in effect.
+   ========================================================================== */
+
+/** theme_settings `ColorPalette` key → CSS custom property. */
+const THEME_SETTINGS_TOKEN_PROPS: ReadonlyArray<
+  readonly [keyof ColorPalette, string]
+> = [
+  ["primary", "--primary"],
+  ["primaryForeground", "--primary-foreground"],
+  ["secondary", "--secondary"],
+  ["secondaryForeground", "--secondary-foreground"],
+  ["accent", "--accent"],
+  ["accentForeground", "--accent-foreground"],
+  ["background", "--background"],
+  ["foreground", "--foreground"],
+  ["card", "--card"],
+  ["cardForeground", "--card-foreground"],
+  ["border", "--border"],
+  ["ring", "--ring"],
+];
+
+/** Component variant → CSS variable emitted for future component consumption. */
+const COMPONENT_VARIANT_PROPS: ReadonlyArray<
+  readonly [keyof ComponentThemeConfig, string]
+> = [
+  ["headerStyle", "--header-style"],
+  ["footerStyle", "--footer-style"],
+  ["buttonStyle", "--button-style"],
+  ["cardVariant", "--card-variant"],
+];
+
+function themeSettingsPaletteToCss(palette: ColorPalette): string {
+  return THEME_SETTINGS_TOKEN_PROPS.map(
+    ([key, prop]) => `${prop}:${palette[key]};`,
+  ).join("");
+}
+
+/**
+ * Renders a `theme_settings` config as CSS custom properties for the root
+ * layout's `<style id="theme-tokens">` (same `html:root` specificity trick
+ * as `tokensToCss`, so there is no flash of the default theme). Emits the
+ * palette (light + optional dark), radius, font families, base font size,
+ * component-variant variables and the raw `customCss`.
+ */
+export function themeSettingsToCss(config: ThemeSettingsConfig): string {
+  const { typography, components } = config;
+  const darkPalette = config.darkColors ? themeSettingsPaletteToCss(config.darkColors) : "";
+  return [
+    "html:root{",
+    `--radius:${typography.borderRadius};`,
+    `--font-sans:${typography.fontFamily.body};`,
+    `--font-heading:${typography.fontFamily.heading};`,
+    `font-size:${typography.baseFontSize};`,
+    themeSettingsPaletteToCss(config.lightColors),
+    COMPONENT_VARIANT_PROPS.map(
+      ([key, prop]) => `${prop}:${components[key]};`,
+    ).join(""),
+    "}",
+    darkPalette ? `html:root.dark{${darkPalette}}` : "",
+    config.customCss ?? "",
   ].join("");
 }
 

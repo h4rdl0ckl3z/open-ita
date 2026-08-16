@@ -42,6 +42,7 @@ import type {
   ItaGroup,
   ItaIndicator,
 } from "@/types/ita";
+import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
 import type { DynamicBlock } from "@/db/schema/navigation";
 
 const IS_DEMO_MODE = SITE_CONFIG.isDemoMode;
@@ -811,6 +812,34 @@ export async function getOrgTheme(): Promise<ThemeConfig | undefined> {
   }
   if (IS_DEMO_MODE) return readThemeOverride() ?? mockTheme;
   return undefined;
+}
+
+/**
+ * The active `theme_settings` row's config (refactorCode/theme-settings.md) —
+ * the DB-switchable theme layer. Reads the row with `is_active = true`;
+ * `undefined` means no theme is activated there and the `web_config` theme
+ * (or demo override) applies. The root layout renders this config's CSS
+ * variables via `themeSettingsToCss` (see `src/lib/theme-engine.ts`), so
+ * switching `is_active` in the DB re-themes the whole site.
+ */
+export async function getActiveThemeSettings(): Promise<
+  ThemeSettingsConfig | undefined
+> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ themeSettings }, { getDb }, { desc, eq }] = await Promise.all([
+    import("@/db/schema/theme-settings"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(themeSettings)
+    .where(eq(themeSettings.isActive, true))
+    .orderBy(desc(themeSettings.id))
+    .limit(1);
+  return rows[0]?.config;
 }
 
 /**

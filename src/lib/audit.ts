@@ -14,7 +14,12 @@
 import { sysAuditLogs } from "@/db/schema";
 import { getDb } from "@/db";
 
-export type AuditModule = "E_APPROVAL" | "ITA" | "DYNAMIC_PAGE" | "NAVIGATION";
+export type AuditModule =
+  | "E_APPROVAL"
+  | "ITA"
+  | "DYNAMIC_PAGE"
+  | "NAVIGATION"
+  | "THEME";
 
 export type AuditAction =
   | "CREATE"
