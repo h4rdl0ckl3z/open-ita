@@ -11,6 +11,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { SITE_CONFIG } from "@/lib/config";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { navUrl } from "@/lib/nav-url";
+import type { NavLink } from "@/lib/nav-link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -24,11 +25,14 @@ export function Header({
   dict,
   lang,
   indicatorCount,
+  navLinks,
 }: {
   dict: Dictionary;
   lang: Locale;
   /** Total ITA indicators (41) — shown as a count badge on the ITA nav item. */
   indicatorCount: number;
+  /** Main menu — resolved by the layout from `sys_navigation`. */
+  navLinks: NavLink[];
 }) {
   return (
     // <header className="fixed w-full top-0 z-40 border-b border-border/70 bg-background/85 shadow-sm backdrop-blur-md">
@@ -69,6 +73,7 @@ export function Header({
             dict={dict}
             lang={lang}
             indicatorCount={indicatorCount}
+            links={navLinks}
           />
 
           {/* Desktop search — wider than before so the placeholder never clips.
@@ -86,6 +91,7 @@ export function Header({
               dict={dict}
               lang={lang}
               indicatorCount={indicatorCount}
+              links={navLinks}
             />
           </div>
         </div>

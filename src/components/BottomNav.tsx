@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 import { IndicatorCountBadge } from "./ita/IndicatorCountBadge";
-import { getNavLinks, isNavLinkActive } from "@/lib/nav-link";
+import { isNavLinkActive, type NavLink } from "@/lib/nav-link";
 import { navUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/config";
@@ -38,14 +38,17 @@ export function BottomNav({
   dict,
   lang,
   indicatorCount,
+  navLinks,
 }: {
   dict: Dictionary;
   lang: Locale;
   /** Total ITA indicators (41) — shown as a count badge on the ITA item. */
   indicatorCount: number;
+  /** Main menu — resolved by the layout from `sys_navigation`. */
+  navLinks: NavLink[];
 }) {
   const pathname = usePathname();
-  const links = getNavLinks(lang, dict);
+  const links = navLinks;
 
   return (
     <nav

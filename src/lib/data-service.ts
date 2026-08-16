@@ -48,7 +48,11 @@ import type { SysAuditLogRow } from "@/db/schema/approval";
 import type { EServiceRow } from "@/db/schema/content";
 import type { PagesRow } from "@/db/schema/pages";
 import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
-import type { DynamicBlock } from "@/db/schema/navigation";
+import type { DynamicBlock, SysNavigationRow } from "@/db/schema/navigation";
+import { getLocalizedText } from "./i18n-utils";
+import { getNavLinks, type NavLink } from "./nav-link";
+import type { Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/request";
 import type { AnyPgTable } from "drizzle-orm/pg-core";
 
 const IS_DEMO_MODE = SITE_CONFIG.isDemoMode;
@@ -1862,4 +1866,68 @@ async function queryDynamicPageBySlug(
     contentBlocks: row.contentBlocks,
     isPublished: row.isPublished,
   };
+}
+
+/**
+ * Main navigation for the public chrome — reads the DB-backed menu tree from
+ * `sys_navigation` (refactorCode/schema.md §1) instead of the hard-coded
+ * `getNavLinks()`. Falls back to the static links when the table has no
+ * active rows (fresh DB before seeding, or DB nav disabled). Only
+ * `is_active` rows are rendered, ordered by `sort_order`, with `parent_id`
+ * nesting into children.
+ */
+export async function getSiteNavLinks(
+  lang: Locale,
+  dict: Dictionary,
+): Promise<NavLink[]> {
+  const rows = await querySysNavigation();
+  if (rows.length === 0) return getNavLinks(lang, dict);
+
+  const build = (row: SysNavigationRow): NavLink => ({
+    href: (row.internalUrl ?? row.externalUrl ?? "#") as string,
+    label: getLocalizedText(row.navTitle, lang),
+    children: rows
+      .filter((child) => child.parentId === row.id)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(build),
+  });
+
+  return rows
+    .filter((row) => row.parentId === null)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map(build);
+}
+
+async function querySysNavigation(): Promise<SysNavigationRow[]> {
+  if (!process.env.DATABASE_URL) return [];
+  const [{ sysNavigation }, { getDb }, { asc, eq }] = await Promise.all([
+    import("@/db/schema/navigation"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  return db
+    .select()
+    .from(sysNavigation)
+    .where(eq(sysNavigation.isActive, true))
+    .orderBy(asc(sysNavigation.sortOrder));
+}
+
+/**
+ * Every `sys_navigation` row for the admin editor — including inactive and
+ * nested ones, since the manager must show the full tree, ordered by
+ * `sort_order` (children follow their parents' sort groups).
+ */
+export async function getNavItemsForAdmin(): Promise<SysNavigationRow[]> {
+  if (!process.env.DATABASE_URL) return [];
+  const [{ sysNavigation }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/navigation"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  return db
+    .select()
+    .from(sysNavigation)
+    .orderBy(asc(sysNavigation.sortOrder));
 }
