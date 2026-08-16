@@ -469,7 +469,8 @@
       "trendExportPng": "Export PNG",
       "trendExportCsv": "Export CSV",
       "trendAverage": "Average",
-      "trendTarget": "Target"
+      "trendTarget": "Target",
+      "toolScoreHistory": "ITA score history"
     },
     "themeEditor": {
       "title": "Theme editor",
@@ -689,6 +690,19 @@
       "noGroup": "(unset — derived from code)",
       "noStatus": "(unset — derived from data)",
       "noScore": "(unset — 100 when data exists)"
+    },
+    "itaScoreHistory": {
+      "title": "ITA score history by year",
+      "subtitle": "Per-indicator disclosure scores (O1–O41) across fiscal years, read from the ita_year table — click a score to open that year's editor",
+      "listEmpty": "No score data yet — add a fiscal year in the ITA years editor first",
+      "indicatorCol": "Indicator",
+      "indicatorsCol": "indicators",
+      "yearsLabel": "fiscal years",
+      "noScore": "No data",
+      "avgLabel": "Average",
+      "publishedLabel": "published",
+      "groupAvg": "Group average",
+      "viewYear": "Open this fiscal year"
     },
     "eserviceEditor": {
       "title": "Manage e-Services",

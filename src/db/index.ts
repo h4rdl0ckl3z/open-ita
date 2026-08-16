@@ -27,7 +27,15 @@ function createDb() {
     );
   }
   // Drizzle 0.45 object config: `drizzle({ client, schema })`.
-  return drizzle({ client: postgres(url), schema });
+  // Cap the pool (postgres.js default is 10 per process) and release idle
+  // connections quickly — the site is low-traffic, and a small pool keeps
+  // `next build`'s parallel prerender workers + a running dev server from
+  // exhausting the server's `max_connections` (error 53300 "too many
+  // clients already").
+  return drizzle({
+    client: postgres(url, { max: 4, idle_timeout: 20 }),
+    schema,
+  });
 }
 
 /** Returns the shared schema-aware drizzle instance, connecting on first use. */

@@ -365,6 +365,7 @@ export interface Dictionary {
       trendExportCsv: string;
       trendAverage: string;
       trendTarget: string;
+      toolScoreHistory: string;
     };
     themeEditor: {
       title: string;
@@ -584,6 +585,19 @@ export interface Dictionary {
       noGroup: string;
       noStatus: string;
       noScore: string;
+    };
+    itaScoreHistory: {
+      title: string;
+      subtitle: string;
+      listEmpty: string;
+      indicatorCol: string;
+      indicatorsCol: string;
+      yearsLabel: string;
+      noScore: string;
+      avgLabel: string;
+      publishedLabel: string;
+      groupAvg: string;
+      viewYear: string;
     };
     eserviceEditor: {
       title: string;

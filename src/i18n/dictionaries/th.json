@@ -469,7 +469,8 @@
       "trendExportPng": "ส่งออก PNG",
       "trendExportCsv": "ส่งออก CSV",
       "trendAverage": "เฉลี่ย",
-      "trendTarget": "เป้าหมาย"
+      "trendTarget": "เป้าหมาย",
+      "toolScoreHistory": "ประวัติคะแนน ITA"
     },
     "themeEditor": {
       "title": "เครื่องมือปรับแต่งธีม",
@@ -689,6 +690,19 @@
       "noGroup": "(ไม่ระบุ — derive จากรหัส)",
       "noStatus": "(ไม่ระบุ — derive จากข้อมูล)",
       "noScore": "(ไม่ระบุ — 100 หากมีข้อมูล)"
+    },
+    "itaScoreHistory": {
+      "title": "ประวัติคะแนน ITA รายปี",
+      "subtitle": "ตารางคะแนนการเปิดเผยข้อมูลรายตัวชี้วัด (O1–O41) เทียบรายปีงบประมาณ อ่านจากตาราง ita_year — คลิกที่คะแนนเพื่อเปิดหน้ารายละเอียดปีนั้น",
+      "listEmpty": "ยังไม่มีข้อมูลคะแนน — เพิ่มปีงบประมาณในหน้าข้อมูลเปิดเผยรายปีก่อน",
+      "indicatorCol": "ตัวชี้วัด",
+      "indicatorsCol": "ตัวชี้วัด",
+      "yearsLabel": "ปีงบประมาณ",
+      "noScore": "ไม่มีข้อมูล",
+      "avgLabel": "ค่าเฉลี่ย",
+      "publishedLabel": "เผยแพร่แล้ว",
+      "groupAvg": "ค่าเฉลี่ยกลุ่ม",
+      "viewYear": "เปิดปีงบประมาณนี้"
     },
     "eserviceEditor": {
       "title": "จัดการ e-Services",

@@ -41,6 +41,8 @@ export function AdminBreadcrumb({
           return t.toolPages;
         case "ita-years":
           return t.toolItaYears;
+        case "ita-score-history":
+          return t.toolScoreHistory;
         case "eservices":
           return t.toolEServices;
         case "theme":

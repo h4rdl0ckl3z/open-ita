@@ -1089,6 +1089,76 @@ export async function getItaYearAdminRecord(
   return { ...yearRow, documents };
 }
 
+/** One indicator's score cell for one fiscal year (admin score history). */
+export interface ItaScoreHistoryCell {
+  score: number | null;
+  status: ItaStatus | null;
+}
+
+/** One indicator row of the admin score history — cells keyed by year. */
+export interface ItaScoreHistoryRow {
+  itaCode: string;
+  title: LocalizedText;
+  /** Stored group when present, otherwise derived from the O-code. */
+  group: ItaGroup;
+  years: Record<number, ItaScoreHistoryCell>;
+}
+
+/** Admin `/admin/ita-score-history` — indicators × fiscal years, from `ita_year`. */
+export interface ItaScoreHistory {
+  rows: ItaScoreHistoryRow[];
+  /** Distinct fiscal years present in `ita_year`, newest first. */
+  years: number[];
+}
+
+/**
+ * Per-indicator, per-year disclosure scores for the admin score-history page
+ * (`/admin/ita-score-history`). Reads `ita` (all O1–O41 topics) + `ita_year`
+ * (one disclosure record per code per year) and pivots them into a
+ * indicators × years matrix. DB-only — the admin panel manages the real
+ * tables, so there is no demo fallback.
+ */
+export async function getItaScoreHistory(): Promise<ItaScoreHistory> {
+  if (!process.env.DATABASE_URL) return { rows: [], years: [] };
+
+  const [{ ita, itaYear }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/ita"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const [topics, yearRows] = await Promise.all([
+    db.select().from(ita).orderBy(asc(ita.itaCode)),
+    db.select().from(itaYear),
+  ]);
+
+  const years = [...new Set(yearRows.map((row) => row.year))].sort(
+    (a, b) => b - a,
+  );
+  const rows: ItaScoreHistoryRow[] = topics.map((topic) => {
+    const cells: Record<number, ItaScoreHistoryCell> = {};
+    let storedGroup: ItaGroup | undefined;
+    for (const year of years) {
+      cells[year] = { score: null, status: null };
+    }
+    for (const yearRow of yearRows) {
+      if (yearRow.itaCode !== topic.itaCode) continue;
+      cells[yearRow.year] = {
+        score: yearRow.score ?? null,
+        status: yearRow.status ?? null,
+      };
+      if (!storedGroup && yearRow.group) storedGroup = yearRow.group;
+    }
+    return {
+      itaCode: topic.itaCode,
+      title: topic.title,
+      group: storedGroup ?? itaGroupFromCode(topic.itaCode),
+      years: cells,
+    };
+  });
+  return { rows, years };
+}
+
 /* ==========================================================================
    Admin dashboard (stats for /admin — DB-only)
    ========================================================================== */

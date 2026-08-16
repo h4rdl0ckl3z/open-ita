@@ -7,6 +7,7 @@ import {
   BookOpenText,
   ChevronRight,
   FolderOpen,
+  History,
   LayoutDashboard,
   LayoutTemplate,
   LogOut,
@@ -103,6 +104,12 @@ export function AdminSidebar({
         href: `${base}/ita-years`,
         label: t.toolItaYears,
         icon: FolderOpen,
+      },
+      {
+        key: "score-history",
+        href: `${base}/ita-score-history`,
+        label: t.toolScoreHistory,
+        icon: History,
       },
       {
         key: "eservices",
