@@ -464,6 +464,8 @@
       "trendNeedMore": "Only {count} year(s) of data — the chart needs at least 2 years to show a trend",
       "trendNote": "Average {avg} · Target {target}",
       "trendExportLabel": "Export trend chart data",
+      "trendPassZone": "Passing (≥{threshold})",
+      "trendBelowZone": "Below standard (<{threshold})",
       "trendExportPng": "Export PNG",
       "trendExportCsv": "Export CSV",
       "trendAverage": "Average",

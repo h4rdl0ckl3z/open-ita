@@ -360,6 +360,8 @@ export interface Dictionary {
       trendNote: string;
       trendExportLabel: string;
       trendExportPng: string;
+      trendPassZone: string;
+      trendBelowZone: string;
       trendExportCsv: string;
       trendAverage: string;
       trendTarget: string;

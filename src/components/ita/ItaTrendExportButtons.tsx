@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 import type { ItaScoreTrendPoint } from "@/lib/data-service";
+import { ITA_PASS_THRESHOLD, ITA_TARGET_SCORE } from "@/lib/ita-constants";
 import {
   buildTrendSvg,
   downloadBlob,
@@ -51,8 +52,17 @@ export function ItaTrendExportButtons({
         subtitle: t.trendSubtitle,
         note: t.trendNote
           .replace("{avg}", nf.format(avg))
-          .replace("{target}", "100"),
+          .replace("{target}", String(ITA_TARGET_SCORE)),
         averageLabel: t.trendAverage,
+        passZone: t.trendPassZone.replace(
+          "{threshold}",
+          String(ITA_PASS_THRESHOLD),
+        ),
+        belowZone: t.trendBelowZone.replace(
+          "{threshold}",
+          String(ITA_PASS_THRESHOLD),
+        ),
+        targetLabel: `${t.trendTarget} ${ITA_TARGET_SCORE}`,
       });
       const blob = await svgToPngBlob(svg);
       downloadBlob(blob, `ita-score-trend-${date}.png`);
