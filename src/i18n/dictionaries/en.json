@@ -545,6 +545,31 @@
         "undo": "Undo",
         "redo": "Redo"
       }
+    },
+    "pageEditor": {
+      "title": "Content pages (Tiptap)",
+      "subtitle": "Edit long-form pages in a bilingual WYSIWYG editor — saved to the pages table and previewed through the Tiptap renderer.",
+      "listTitle": "Content pages",
+      "listEmpty": "No content pages yet",
+      "newPage": "New page",
+      "editPage": "Edit page",
+      "back": "Back to pages",
+      "slugLabel": "Slug (URL)",
+      "slugHint": "Page identifier, e.g. about",
+      "titleLabel": "Page title",
+      "thLabel": "Title (Thai)",
+      "enLabel": "Title (English)",
+      "contentLabel": "Content",
+      "thTab": "Thai",
+      "enTab": "English",
+      "previewLabel": "Preview (Tiptap renderer)",
+      "previewEmpty": "No content yet — type in a content tab to see the preview",
+      "saveLabel": "Save page",
+      "savingLabel": "Saving…",
+      "savedLabel": "Saved",
+      "saveErrorLabel": "Could not save the page",
+      "notFoundTitle": "Page not found",
+      "updatedAt": "Last updated"
     }
   },
   "auth": {

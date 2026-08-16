@@ -545,6 +545,31 @@
         "undo": "เลิกทำ",
         "redo": "ทำซ้ำ"
       }
+    },
+    "pageEditor": {
+      "title": "หน้าเนื้อหา (Tiptap)",
+      "subtitle": "แก้ไขหน้าเนื้อหายาวแบบ WYSIWYG ภาษาไทย/อังกฤษ บันทึกลงตาราง pages และแสดงตัวอย่างผ่าน Tiptap renderer",
+      "listTitle": "รายการหน้าเนื้อหา",
+      "listEmpty": "ยังไม่มีหน้าเนื้อหา",
+      "newPage": "สร้างหน้าใหม่",
+      "editPage": "แก้ไขหน้า",
+      "back": "กลับไปยังรายการหน้า",
+      "slugLabel": "Slug (URL)",
+      "slugHint": "ตัวระบุหน้า เช่น about",
+      "titleLabel": "ชื่อหน้า",
+      "thLabel": "ชื่อ (ไทย)",
+      "enLabel": "Title (English)",
+      "contentLabel": "เนื้อหา",
+      "thTab": "ภาษาไทย",
+      "enTab": "English",
+      "previewLabel": "ตัวอย่าง (Tiptap renderer)",
+      "previewEmpty": "ยังไม่มีเนื้อหา — พิมพ์ในแท็บเนื้อหาเพื่อดูตัวอย่าง",
+      "saveLabel": "บันทึกหน้า",
+      "savingLabel": "กำลังบันทึก…",
+      "savedLabel": "บันทึกเรียบร้อย",
+      "saveErrorLabel": "บันทึกไม่สำเร็จ",
+      "notFoundTitle": "ไม่พบหน้าเนื้อหา",
+      "updatedAt": "อัปเดตล่าสุด"
     }
   },
   "auth": {

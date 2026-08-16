@@ -69,7 +69,7 @@ audit trail, and a no-code **Theme Engine** editor) — fully bilingual
 │   │   ├── [lang]/                  # Locale route segment (th / en)
 │   │   │   ├── (site)/              # Public site + authenticated back office
 │   │   │   │   ├── (ita)/           #   ita · ita/[code] · ita-portal · ita-reports
-│   │   │   │   ├── admin/           #   admin/theme · admin/settings (editors)
+│   │   │   │   ├── admin/           #   admin/theme · admin/settings · admin/pages (editors)
 │   │   │   │   ├── auth/            #   sign-in / sign-up / forgot-password…
 │   │   │   │   ├── dashboard/ news/ gallery/ e-gp/ eservices/ notifications/
 │   │   │   │   ├── settings/ sitemap/ cookies/ privacy/ terms/

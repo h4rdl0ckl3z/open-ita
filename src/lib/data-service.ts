@@ -42,6 +42,7 @@ import type {
   ItaGroup,
   ItaIndicator,
 } from "@/types/ita";
+import type { PagesRow } from "@/db/schema/pages";
 import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
 import type { DynamicBlock } from "@/db/schema/navigation";
 
@@ -908,6 +909,43 @@ export async function getCorporateContent(): Promise<CorporateContent> {
   }
   if (IS_DEMO_MODE) return mockCorporateContent;
   return { features: [], testimonials: [], pricing: [] };
+}
+
+/* ==========================================================================
+   Tiptap pages (refactorCode/tiptap.md — `pages` table)
+   ========================================================================== */
+
+/** All Tiptap pages (`pages` table) for the admin page editor listing, by slug. */
+export async function getPages(): Promise<PagesRow[]> {
+  if (!process.env.DATABASE_URL) return [];
+
+  const [{ pages }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/pages"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  return db.select().from(pages).orderBy(asc(pages.slug));
+}
+
+/** One Tiptap page by slug (admin editor load). */
+export async function getPageBySlug(
+  slug: string,
+): Promise<PagesRow | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ pages }, { getDb }, { eq }] = await Promise.all([
+    import("@/db/schema/pages"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(pages)
+    .where(eq(pages.slug, slug))
+    .limit(1);
+  return rows[0];
 }
 
 /* ==========================================================================

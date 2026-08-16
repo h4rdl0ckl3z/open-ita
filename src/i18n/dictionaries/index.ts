@@ -441,6 +441,31 @@ export interface Dictionary {
         redo: string;
       };
     };
+    pageEditor: {
+      title: string;
+      subtitle: string;
+      listTitle: string;
+      listEmpty: string;
+      newPage: string;
+      editPage: string;
+      back: string;
+      slugLabel: string;
+      slugHint: string;
+      titleLabel: string;
+      thLabel: string;
+      enLabel: string;
+      contentLabel: string;
+      thTab: string;
+      enTab: string;
+      previewLabel: string;
+      previewEmpty: string;
+      saveLabel: string;
+      savingLabel: string;
+      savedLabel: string;
+      saveErrorLabel: string;
+      notFoundTitle: string;
+      updatedAt: string;
+    };
   };
   auth: {
     eyebrow: string;
