@@ -401,6 +401,9 @@ export interface Dictionary {
       savedLabel: string;
       saveErrorLabel: string;
       resetLabel: string;
+      saveBlockedTitle: string;
+      saveBlockedHint: string;
+      contrastFixHint: string;
       sectionLabels: {
         stats: string;
         "e-service-grid": string;
@@ -418,6 +421,27 @@ export interface Dictionary {
         "search-centric": string;
         "executive-split": string;
       };
+    };
+    themeSettings: {
+      title: string;
+      description: string;
+      checkAllLabel: string;
+      showAllLabel: string;
+      showFailuresLabel: string;
+      allPassLabel: string;
+      failCountLabel: string;
+      emptyLabel: string;
+      nameCol: string;
+      keyCol: string;
+      statusCol: string;
+      contrastCol: string;
+      actionCol: string;
+      activeLabel: string;
+      inactiveLabel: string;
+      passLabel: string;
+      failLabel: string;
+      activateLabel: string;
+      activatingLabel: string;
     };
     siteSettings: {
       title: string;

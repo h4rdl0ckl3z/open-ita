@@ -988,6 +988,40 @@ export async function getActiveThemeSettings(): Promise<
   return rows[0]?.config;
 }
 
+/** A `theme_settings` row with its config parsed for admin UI use. */
+export type ThemeSettingsListItem = {
+  id: number;
+  themeKey: string;
+  isActive: boolean;
+  config: ThemeSettingsConfig;
+};
+
+/**
+ * All `theme_settings` rows (theme key, active flag and full config) for the
+ * admin theme table — used to run the WCAG contrast check across every theme
+ * without opening each one individually.
+ */
+export async function getThemeSettingsList(): Promise<ThemeSettingsListItem[]> {
+  if (!process.env.DATABASE_URL) return [];
+
+  const [{ themeSettings }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/theme-settings"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select({
+      id: themeSettings.id,
+      themeKey: themeSettings.themeKey,
+      isActive: themeSettings.isActive,
+      config: themeSettings.config,
+    })
+    .from(themeSettings)
+    .orderBy(asc(themeSettings.id));
+  return rows;
+}
+
 /**
  * Publish a Theme Engine configuration — the editor's write path (admin).
  *

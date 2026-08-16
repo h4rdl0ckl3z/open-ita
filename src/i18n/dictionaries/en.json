@@ -503,6 +503,9 @@
       "saveLabel": "Save theme",
       "saveAnywayLabel": "Save anyway",
       "savingLabel": "Saving…",
+      "saveBlockedTitle": "Cannot save yet — fix the color pairs that fail AA first",
+      "saveBlockedHint": "Saving is blocked automatically while any color pair fails the check — click an item to jump to the color that needs fixing",
+      "contrastFixHint": "Click to go to the color to fix",
       "savedLabel": "Saved (version {version}) — rebuild the site to publish",
       "saveErrorLabel": "Could not save",
       "resetLabel": "Reset to defaults",
@@ -523,6 +526,27 @@
         "search-centric": "Citizen service search",
         "executive-split": "Executive split"
       }
+    },
+    "themeSettings": {
+      "title": "System themes (theme_settings)",
+      "description": "Run the WCAG 2.1 AA contrast check across every theme at once — the button filters the table to the failing themes with the color pairs to fix, instead of opening each theme individually",
+      "checkAllLabel": "Check contrast of all themes",
+      "showAllLabel": "Show all",
+      "showFailuresLabel": "Show only failing",
+      "allPassLabel": "All themes pass AA",
+      "failCountLabel": "{count} themes fail AA — fix their palettes before activating",
+      "emptyLabel": "No themes in the system yet",
+      "nameCol": "Theme name",
+      "keyCol": "Key",
+      "statusCol": "Status",
+      "contrastCol": "Contrast (AA)",
+      "actionCol": "Action",
+      "activeLabel": "Active",
+      "inactiveLabel": "Inactive",
+      "passLabel": "Passes AA",
+      "failLabel": "Fails ({count}) — fix",
+      "activateLabel": "Activate",
+      "activatingLabel": "Activating…"
     },
     "siteSettings": {
       "title": "Site settings",

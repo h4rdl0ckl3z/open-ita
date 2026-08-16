@@ -503,6 +503,9 @@
       "saveLabel": "บันทึกธีม",
       "saveAnywayLabel": "บันทึกแม้ไม่ผ่านคอนทราสต์",
       "savingLabel": "กำลังบันทึก…",
+      "saveBlockedTitle": "ยังบันทึกไม่ได้ — แก้คู่สีที่ไม่ผ่านเกณฑ์ AA ก่อน",
+      "saveBlockedHint": "บันทึกถูกบล็อกอัตโนมัติเมื่อคู่สีใดคู่หนึ่งไม่ผ่านเกณฑ์ — คลิกแต่ละรายการเพื่อไปแก้สีนั้น",
+      "contrastFixHint": "คลิกเพื่อไปยังสีที่ต้องแก้",
       "savedLabel": "บันทึกแล้ว (เวอร์ชัน {version}) — สร้างเว็บไซต์ใหม่เพื่อเผยแพร่",
       "saveErrorLabel": "บันทึกไม่สำเร็จ",
       "resetLabel": "คืนค่าเริ่มต้น",
@@ -523,6 +526,27 @@
         "search-centric": "ค้นหาแบบศูนย์บริการประชาชน",
         "executive-split": "สารจากผู้บริหาร (แบ่งครึ่ง)"
       }
+    },
+    "themeSettings": {
+      "title": "ธีมในระบบ (theme_settings)",
+      "description": "ตรวจสอบคอนทราสต์ WCAG 2.1 AA ของทุกธีมพร้อมกัน — ปุ่มจะแสดงเฉพาะธีมที่ไม่ผ่านเกณฑ์ พร้อมรายการคู่สีที่ต้องแก้ แทนการเปิดทีละธีม",
+      "checkAllLabel": "ตรวจสอบ contrast ทุกธีม",
+      "showAllLabel": "แสดงทั้งหมด",
+      "showFailuresLabel": "แสดงเฉพาะที่ไม่ผ่าน",
+      "allPassLabel": "ทุกธีมผ่านเกณฑ์ AA",
+      "failCountLabel": "{count} ธีมไม่ผ่านเกณฑ์ — ควรแก้ไขชุดสีก่อนเปิดใช้งาน",
+      "emptyLabel": "ยังไม่มีธีมในระบบ",
+      "nameCol": "ชื่อธีม",
+      "keyCol": "คีย์",
+      "statusCol": "สถานะ",
+      "contrastCol": "คอนทราสต์ (AA)",
+      "actionCol": "การจัดการ",
+      "activeLabel": "ใช้งานอยู่",
+      "inactiveLabel": "ไม่ได้ใช้งาน",
+      "passLabel": "ผ่าน AA",
+      "failLabel": "ไม่ผ่าน ({count}) — ควรแก้ไข",
+      "activateLabel": "เปิดใช้งาน",
+      "activatingLabel": "กำลังเปิดใช้งาน…"
     },
     "siteSettings": {
       "title": "ตั้งค่าเว็บไซต์",

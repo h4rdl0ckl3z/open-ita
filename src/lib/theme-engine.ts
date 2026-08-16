@@ -280,28 +280,45 @@ const CONTRAST_PAIRS: ReadonlyArray<readonly [keyof ThemePalette, keyof ThemePal
   ["gold", "goldForeground"],
 ];
 
+/** A single WCAG 2.1 AA failure with enough structure for UI wiring. */
+export interface ContrastFailure {
+  mode: "light" | "dark";
+  /** Text color token key (a `ThemePalette`/`ColorPalette` key or a literal like `#ffffff`). */
+  fg: string;
+  /** Surface color token key. */
+  bg: string;
+  ratio: number;
+}
+
+const contrastFailureMessage = (f: ContrastFailure) =>
+  `${f.mode}: ${f.fg} vs ${f.bg} = ${f.ratio.toFixed(2)}:1 (needs ≥ 4.5)`;
+
+/**
+ * Structured WCAG 2.1 AA failures for a Theme Engine config (empty = pass).
+ * White-on-navy (hero/footer surfaces) is validated against `#ffffff`.
+ */
+export function validateThemePairs(theme: ThemeConfig): ContrastFailure[] {
+  const failures: ContrastFailure[] = [];
+  for (const mode of ["light", "dark"] as const) {
+    const palette = theme.tokens.palette[mode];
+    for (const [fg, bg] of CONTRAST_PAIRS) {
+      const ratio = contrastRatio(palette[fg], palette[bg]);
+      if (ratio < 4.5) failures.push({ mode, fg, bg, ratio });
+    }
+    const navyWhite = contrastRatio(palette.navy, "#ffffff");
+    if (navyWhite < 4.5) {
+      failures.push({ mode, fg: "navy", bg: "#ffffff", ratio: navyWhite });
+    }
+  }
+  return failures;
+}
+
 /**
  * Returns a list of human-readable WCAG 2.1 AA failures (empty = pass).
  * White-on-navy (hero/footer surfaces) is validated against `#ffffff`.
  */
 export function validateTheme(theme: ThemeConfig): string[] {
-  const failures: string[] = [];
-  for (const mode of ["light", "dark"] as const) {
-    const palette = theme.tokens.palette[mode];
-    for (const [fg, bg] of CONTRAST_PAIRS) {
-      const ratio = contrastRatio(palette[fg], palette[bg]);
-      if (ratio < 4.5) {
-        failures.push(
-          `${mode}: ${fg} vs ${bg} = ${ratio.toFixed(2)}:1 (needs ≥ 4.5)`,
-        );
-      }
-    }
-    const navyWhite = contrastRatio(palette.navy, "#ffffff");
-    if (navyWhite < 4.5) {
-      failures.push(`${mode}: navy vs #ffffff = ${navyWhite.toFixed(2)}:1 (needs ≥ 4.5)`);
-    }
-  }
-  return failures;
+  return validateThemePairs(theme).map(contrastFailureMessage);
 }
 
 /** `theme_settings` ColorPalette key → the text/background pair it must clear. */
@@ -316,23 +333,29 @@ const THEME_SETTINGS_CONTRAST_PAIRS: ReadonlyArray<
 ];
 
 /**
- * Validates a `theme_settings` config (light + optional dark palette) against
- * WCAG 2.1 AA (4.5:1) for every text-on-surface pair the tokens drive.
- * Returns human-readable failures, empty when the theme passes.
+ * Structured WCAG 2.1 AA failures for a `theme_settings` config (light +
+ * optional dark palette) — empty when the theme passes.
  */
-export function validateThemeSettings(config: ThemeSettingsConfig): string[] {
-  const failures: string[] = [];
-  const check = (mode: string, palette: ColorPalette) => {
+export function validateThemeSettingsPairs(
+  config: ThemeSettingsConfig,
+): ContrastFailure[] {
+  const failures: ContrastFailure[] = [];
+  const check = (mode: "light" | "dark", palette: ColorPalette) => {
     for (const [fg, bg] of THEME_SETTINGS_CONTRAST_PAIRS) {
       const ratio = contrastRatio(palette[fg], palette[bg]);
-      if (ratio < 4.5) {
-        failures.push(
-          `${mode}: ${fg} vs ${bg} = ${ratio.toFixed(2)}:1 (needs ≥ 4.5)`,
-        );
-      }
+      if (ratio < 4.5) failures.push({ mode, fg, bg, ratio });
     }
   };
   check("light", config.lightColors);
   if (config.darkColors) check("dark", config.darkColors);
   return failures;
+}
+
+/**
+ * Validates a `theme_settings` config (light + optional dark palette) against
+ * WCAG 2.1 AA (4.5:1) for every text-on-surface pair the tokens drive.
+ * Returns human-readable failures, empty when the theme passes.
+ */
+export function validateThemeSettings(config: ThemeSettingsConfig): string[] {
+  return validateThemeSettingsPairs(config).map(contrastFailureMessage);
 }

@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { CheckCircle2, TriangleAlert } from "lucide-react";
 
 import { ThemeEditor } from "@/components/theme/ThemeEditor";
+import { ThemeSettingsTable } from "@/components/theme/ThemeSettingsTable";
 import { getDictionary, getLocale } from "@/i18n/request";
 import {
   getActiveThemeSettings,
   getOrgTheme,
   getThemePresets,
+  getThemeSettingsList,
 } from "@/lib/data-service";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { buildMetadata } from "@/lib/seo";
@@ -34,13 +36,15 @@ export async function generateMetadata(): Promise<Metadata> {
  * picks up on the next static build.
  */
 export default async function ThemeAdminPage() {
-  const [dict, lang, theme, presets, activeSettings] = await Promise.all([
-    getDictionary(),
-    getLocale(),
-    getOrgTheme(),
-    getThemePresets(),
-    getActiveThemeSettings(),
-  ]);
+  const [dict, lang, theme, presets, activeSettings, themeList] =
+    await Promise.all([
+      getDictionary(),
+      getLocale(),
+      getOrgTheme(),
+      getThemePresets(),
+      getActiveThemeSettings(),
+      getThemeSettingsList(),
+    ]);
   // In production (no theme query yet) the editor has nothing to edit.
   if (!theme) notFound();
 
@@ -125,6 +129,9 @@ export default async function ThemeAdminPage() {
         initialTheme={theme}
         presets={presets}
       />
+
+      {/* All switchable `theme_settings` themes with the batch AA check. */}
+      <ThemeSettingsTable rows={themeList} dict={dict} lang={lang} />
     </div>
   );
 }

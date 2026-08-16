@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  Crosshair,
   Eye,
   EyeOff,
   RotateCcw,
@@ -25,7 +26,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FONT_OPTIONS } from "@/lib/font-options";
-import { parseColor, tokensToCss, validateTheme } from "@/lib/theme-engine";
+import {
+  parseColor,
+  tokensToCss,
+  validateThemePairs,
+} from "@/lib/theme-engine";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -102,7 +107,9 @@ export function ThemeEditor({
     message: string;
   } | null>(null);
 
-  const contrastErrors = validateTheme(draft);
+  // Structured failures — each one maps back to the palette control that
+  // must be fixed (mode + token key), so the list can jump to the color.
+  const contrastFailures = validateThemePairs(draft);
 
   function setColor(
     mode: "light" | "dark",
@@ -123,6 +130,21 @@ export function ThemeEditor({
 
   function setTokens(updater: (tokens: ThemeConfig["tokens"]) => ThemeConfig["tokens"]) {
     setDraft((current) => ({ ...current, tokens: updater(current.tokens) }));
+  }
+
+  /** Scrolls to the color control driving a failing pair and flashes it. */
+  function focusColorControl(mode: string, tokenKey: string) {
+    const input = document.querySelector<HTMLInputElement>(
+      `input[aria-label="${mode} ${tokenKey}"]`,
+    );
+    if (!input) return;
+    input.scrollIntoView({ behavior: "smooth", block: "center" });
+    const field = input.closest("label");
+    if (!field) return;
+    field.classList.add("rounded-lg", "ring-2", "ring-destructive");
+    window.setTimeout(() => {
+      field.classList.remove("rounded-lg", "ring-2", "ring-destructive");
+    }, 2200);
   }
 
   function applyPreset(preset: ThemePreset) {
@@ -451,25 +473,40 @@ export function ThemeEditor({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {contrastErrors.length === 0 ? (
+          {contrastFailures.length === 0 ? (
             <p className="inline-flex items-center gap-2 text-sm font-medium text-emerald-600 dark:text-emerald-400">
               <CheckCircle2 className="size-4" aria-hidden />
               {t.contrastPass}
             </p>
           ) : (
-            <ul className="space-y-1">
-              <li className="text-sm font-medium text-destructive">
+            <>
+              <p className="text-sm font-medium text-destructive">
                 {t.contrastFail}
-              </li>
-              {contrastErrors.map((error) => (
-                <li
-                  key={error}
-                  className="font-mono text-xs text-muted-foreground"
-                >
-                  {error}
-                </li>
-              ))}
-            </ul>
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t.saveBlockedHint}
+              </p>
+              <ul className="mt-2 space-y-1">
+                {contrastFailures.map((failure) => {
+                  const label = `${failure.mode}: ${failure.fg} vs ${failure.bg} = ${failure.ratio.toFixed(2)}:1 (needs ≥ 4.5)`;
+                  return (
+                    <li key={label}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          focusColorControl(failure.mode, failure.fg)
+                        }
+                        title={t.contrastFixHint}
+                        className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-xs text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-destructive"
+                      >
+                        <Crosshair className="size-3 shrink-0" aria-hidden />
+                        {label}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -477,24 +514,15 @@ export function ThemeEditor({
               type="button"
               size="lg"
               onClick={() => void handleSave(false)}
-              disabled={saving}
-              className="h-11 rounded-full bg-gold px-6 text-navy shadow-lg shadow-gold/20 hover:bg-gold/90"
+              disabled={saving || contrastFailures.length > 0}
+              title={
+                contrastFailures.length > 0 ? t.saveBlockedTitle : undefined
+              }
+              className="h-11 rounded-full bg-gold px-6 text-navy shadow-lg shadow-gold/20 hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Save data-icon="inline-start" aria-hidden />
               {saving ? t.savingLabel : t.saveLabel}
             </Button>
-            {contrastErrors.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                onClick={() => void handleSave(true)}
-                disabled={saving}
-                className="h-11 rounded-full"
-              >
-                {t.saveAnywayLabel}
-              </Button>
-            )}
             <Button
               type="button"
               variant="ghost"
