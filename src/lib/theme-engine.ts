@@ -77,11 +77,16 @@ export function tokensToCss(theme: ThemeConfig): string {
   const bodyVar = FONT_CSS_VAR[theme.tokens.fontFamily];
   const headingVar = FONT_CSS_VAR[theme.tokens.fontHeading];
 
+  // The light palette is scoped to `:not(.dark)` so it can never leak into
+  // dark mode: `html:root` (specificity 0,1,1) would otherwise beat the
+  // globals.css `.dark` block (0,1,0) and leave light surfaces behind.
   return [
     "html:root{",
     `--radius:${shapeToRadius(theme.tokens.shape)};`,
     `--font-sans:${bodyVar};`,
     `--font-heading:${headingVar};`,
+    "}",
+    "html:root:not(.dark){",
     paletteToCss(palette.light),
     "}",
     "html:root.dark{",
@@ -149,17 +154,23 @@ function themeSettingsPaletteToCss(palette: ColorPalette): string {
 export function themeSettingsToCss(config: ThemeSettingsConfig): string {
   const { typography, components } = config;
   const darkPalette = config.darkColors ? themeSettingsPaletteToCss(config.darkColors) : "";
+  // Non-color tokens (radius, fonts, font-size, component variants) apply in
+  // both modes on `html:root`. The light palette is scoped to `:not(.dark)`:
+  // with no `darkColors` there is no `html:root.dark` block, so an unscoped
+  // `html:root` light block would override the globals.css `.dark` palette
+  // (higher specificity) and leave the UI half-dark (light cards/text). The
+  // dark palette (when present) keeps beating globals.css via `html:root.dark`.
   return [
     "html:root{",
     `--radius:${typography.borderRadius};`,
     `--font-sans:${typography.fontFamily.body};`,
     `--font-heading:${typography.fontFamily.heading};`,
     `font-size:${typography.baseFontSize};`,
-    themeSettingsPaletteToCss(config.lightColors),
     COMPONENT_VARIANT_PROPS.map(
       ([key, prop]) => `${prop}:${components[key]};`,
     ).join(""),
     "}",
+    `html:root:not(.dark){${themeSettingsPaletteToCss(config.lightColors)}}`,
     darkPalette ? `html:root.dark{${darkPalette}}` : "",
     config.customCss ?? "",
   ].join("");
