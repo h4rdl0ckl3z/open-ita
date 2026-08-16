@@ -14,6 +14,7 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import {
   Popover,
   PopoverContent,
@@ -142,7 +143,7 @@ export function ItaDashboard({
       if (!q) return true;
       return (
         indicator.code.toLowerCase().includes(q) ||
-        indicator.title[lang].toLowerCase().includes(q)
+        getLocalizedText(indicator.title, lang).toLowerCase().includes(q)
       );
     });
   }, [indicators, statusFilter, query, lang]);
@@ -185,7 +186,7 @@ export function ItaDashboard({
           const indicator = indicators.find((i) => i.code === code);
           return {
             code,
-            title: indicator?.title[lang] ?? "",
+            title: getLocalizedText(indicator?.title, lang),
             published: entry.published,
             total: entry.total,
             pct:
@@ -591,7 +592,7 @@ function IndicatorCard({
             {indicator.code}
           </Badge>
           <p className="text-sm leading-snug font-medium text-foreground">
-            {indicator.title[lang]}
+            {getLocalizedText(indicator.title, lang)}
           </p>
         </div>
         <StatusBadge status={indicator.status} label={statusLabel} />

@@ -1,6 +1,7 @@
 import { Quote } from "lucide-react";
 
 import { getCorporateContent } from "@/lib/data-service";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -45,14 +46,14 @@ export async function TestimonialsSection({
             >
               <Quote className="size-6 text-gold" aria-hidden />
               <blockquote className="mt-4 flex-1 text-sm leading-relaxed text-foreground">
-                “{item.quote[lang]}”
+                “{getLocalizedText(item.quote, lang)}”
               </blockquote>
               <figcaption className="mt-5 border-t border-border/70 pt-4">
                 <p className="text-sm font-semibold text-foreground">
-                  {item.author[lang]}
+                  {getLocalizedText(item.author, lang)}
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {item.role[lang]}
+                  {getLocalizedText(item.role, lang)}
                 </p>
               </figcaption>
             </figure>

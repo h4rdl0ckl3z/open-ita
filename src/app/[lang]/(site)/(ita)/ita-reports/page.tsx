@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { buildMetadata } from "@/lib/seo";
 import { getArchiveReports } from "@/lib/data-service";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { navUrl } from "@/lib/nav-url";
 import { formatDate } from "@/lib/format";
 
@@ -136,7 +137,7 @@ export default async function ItaReportsPage({
                       rel="noopener noreferrer"
                       className="rounded-lg transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
-                      {report.title[lang]}
+                      {getLocalizedText(report.title, lang)}
                     </a>
                   </h2>
 

@@ -19,6 +19,7 @@ import {
 } from "@/lib/data-service";
 import { buildMetadata, newsArticleJsonLd } from "@/lib/seo";
 import { formatDate } from "@/lib/format";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { navUrl, newsItemUrl } from "@/lib/nav-url";
 import type { NewsItem } from "@/types/open-ita";
 
@@ -44,8 +45,8 @@ export async function generateMetadata({
   return buildMetadata({
     lang,
     path: `/news/${item.id}`,
-    title: item.title[lang],
-    description: item.excerpt[lang],
+    title: getLocalizedText(item.title, lang),
+    description: getLocalizedText(item.excerpt, lang),
     // Use the cover image (if any) as the social share card.
     image: item.media?.coverImage,
     type: "article",
@@ -70,7 +71,7 @@ export default async function NewsDetailPage({
     getRelatedNews(item),
     getRelatedDocumentsForNews(item),
   ]);
-  const paragraphs = item.body[lang].split("\n\n");
+  const paragraphs = getLocalizedText(item.body, lang).split("\n\n");
 
   return (
     <>
@@ -80,10 +81,10 @@ export default async function NewsDetailPage({
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(
             newsArticleJsonLd(lang, item.id, {
-              headline: item.title[lang],
-              description: item.excerpt[lang],
+              headline: getLocalizedText(item.title, lang),
+              description: getLocalizedText(item.excerpt, lang),
               datePublished: item.publishDate,
-              category: item.category[lang],
+              category: getLocalizedText(item.category, lang),
             }),
           ),
         }}
@@ -92,11 +93,11 @@ export default async function NewsDetailPage({
           crumbs={[
             { label: dict.nav.home, href: navUrl("home", lang) },
             { label: dict.nav.news, href: navUrl("news", lang) },
-            { label: item.title[lang] },
+            { label: getLocalizedText(item.title, lang) },
           ]}
           eyebrow={dict.newsDetail.eyebrow}
-          title={item.title[lang]}
-          subtitle={`${item.category[lang]} · ${formatDate(item.publishDate, lang)}`}
+          title={getLocalizedText(item.title, lang)}
+          subtitle={`${getLocalizedText(item.category, lang)} · ${formatDate(item.publishDate, lang)}`}
         />
 
         <section className="bg-background">
@@ -115,7 +116,7 @@ export default async function NewsDetailPage({
                   or not the post has media. */}
               <NewsCover
                 src={item.media?.coverImage}
-                alt={item.title[lang]}
+                alt={getLocalizedText(item.title, lang)}
                 icon={Newspaper}
                 loading="eager"
               />
@@ -125,7 +126,7 @@ export default async function NewsDetailPage({
                     <span className="text-xs font-medium text-muted-foreground">
                       {dict.newsDetail.category}:
                     </span>
-                    <Badge variant="secondary">{item.category[lang]}</Badge>
+                    <Badge variant="secondary">{getLocalizedText(item.category, lang)}</Badge>
                   </div>
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                     <CalendarDays className="size-3.5" aria-hidden />
@@ -224,18 +225,18 @@ function RelatedCard({
       {/* Same 3:2 cover treatment as the news list cards. */}
       <NewsCover
         src={item.media?.coverImage}
-        alt={item.title[lang]}
+        alt={getLocalizedText(item.title, lang)}
         icon={Newspaper}
       />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center gap-2">
-          <Badge variant="secondary">{item.category[lang]}</Badge>
+          <Badge variant="secondary">{getLocalizedText(item.category, lang)}</Badge>
           <span className="text-xs text-muted-foreground">
             {formatDate(item.publishDate, lang)}
           </span>
         </div>
         <p className="mt-3 flex-1 text-sm leading-snug font-medium text-foreground transition-colors group-hover:text-primary">
-          {item.title[lang]}
+          {getLocalizedText(item.title, lang)}
         </p>
         <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary">
           {dict.news.readMore}

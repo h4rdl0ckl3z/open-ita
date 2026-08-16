@@ -2,6 +2,7 @@ import { ArrowRight, Check, Crown } from "lucide-react";
 
 import { SITE_CONFIG } from "@/lib/config";
 import { getCorporateContent } from "@/lib/data-service";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -58,25 +59,25 @@ export async function PricingSection({
                 </span>
               )}
               <h3 className="font-heading text-lg font-semibold text-foreground">
-                {tier.name[lang]}
+                {getLocalizedText(tier.name, lang)}
               </h3>
               <p className="mt-1 font-heading text-3xl font-bold tabular-nums text-foreground">
-                {tier.price[lang]}
+                {getLocalizedText(tier.price, lang)}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {tier.description[lang]}
+                {getLocalizedText(tier.description, lang)}
               </p>
               <ul className="mt-5 flex-1 space-y-2.5 border-t border-border/70 pt-5">
                 {tier.features.map((feature) => (
                   <li
-                    key={feature[lang]}
+                    key={getLocalizedText(feature, lang)}
                     className="flex items-start gap-2 text-sm text-foreground"
                   >
                     <Check
                       className="mt-0.5 size-4 shrink-0 text-gold"
                       aria-hidden
                     />
-                    {feature[lang]}
+                    {getLocalizedText(feature, lang)}
                   </li>
                 ))}
               </ul>

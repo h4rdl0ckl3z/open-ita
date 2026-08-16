@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NewsCover } from "@/components/news/NewsCover";
 import { formatDate } from "@/lib/format";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { egpNoticeUrl, egpUrl, navUrl, newsItemUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
 import type { JobOpening, NewsItem, ProcurementNotice } from "@/types/open-ita";
@@ -204,16 +205,16 @@ function ItemCard({
     const newsItem = item.item;
     return (
       <Shell
-        badge={newsItem.category[lang]}
+        badge={getLocalizedText(newsItem.category, lang)}
         icon={Icon}
         date={formatDate(newsItem.publishDate, lang)}
         href={newsItemUrl(lang, newsItem.id)}
-        title={newsItem.title[lang]}
+        title={getLocalizedText(newsItem.title, lang)}
         readMore={dict.homeNews.readMore}
         image={newsItem.media?.coverImage}
         meta={
           <p className="text-sm leading-relaxed text-muted-foreground line-clamp-2">
-            {newsItem.excerpt[lang]}
+            {getLocalizedText(newsItem.excerpt, lang)}
           </p>
         }
       />
@@ -228,14 +229,14 @@ function ItemCard({
         icon={Icon}
         date={formatDate(notice.publishDate, lang)}
         href={egpNoticeUrl(lang, notice.id)}
-        title={notice.title[lang]}
+        title={getLocalizedText(notice.title, lang)}
         readMore={dict.homeNews.readMore}
         download={{ href: notice.fileUrl, label: dict.notices.egp.download }}
         meta={
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex min-w-0 items-center gap-1.5">
               <Wallet className="size-3.5 shrink-0 text-gold" aria-hidden />
-              <span className="truncate">{notice.budget[lang]}</span>
+              <span className="truncate">{getLocalizedText(notice.budget, lang)}</span>
             </span>
             {notice.deadline && (
               <span className="inline-flex items-center gap-1.5 font-medium text-gold-foreground dark:text-gold">
@@ -256,7 +257,7 @@ function ItemCard({
       icon={Icon}
       date={formatDate(job.publishDate, lang)}
       href={newsItemUrl(lang, job.id)}
-      title={job.title[lang]}
+      title={getLocalizedText(job.title, lang)}
       readMore={dict.homeNews.readMore}
       download={
         job.fileUrl
@@ -267,7 +268,7 @@ function ItemCard({
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <Building2 className="size-3.5 shrink-0 text-gold" aria-hidden />
-            <span className="truncate">{job.department[lang]}</span>
+            <span className="truncate">{getLocalizedText(job.department, lang)}</span>
           </span>
           <span className="inline-flex items-center gap-1.5 font-medium text-gold-foreground dark:text-gold">
             <Clock className="size-3.5 shrink-0" aria-hidden />

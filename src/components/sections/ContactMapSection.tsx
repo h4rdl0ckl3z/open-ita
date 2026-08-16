@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 
 import { SITE_CONFIG } from "@/lib/config";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -33,7 +34,7 @@ export async function ContactMapSection({
     {
       icon: MapPin,
       label: t.addressLabel,
-      value: SITE_CONFIG.contact.address[lang],
+      value: getLocalizedText(SITE_CONFIG.contact.address, lang),
     },
     {
       icon: Phone,
@@ -50,7 +51,7 @@ export async function ContactMapSection({
     {
       icon: Clock,
       label: t.hoursLabel,
-      value: SITE_CONFIG.contact.hours[lang],
+      value: getLocalizedText(SITE_CONFIG.contact.hours, lang),
     },
   ];
 

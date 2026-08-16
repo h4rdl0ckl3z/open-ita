@@ -21,6 +21,7 @@ import { buildMetadata } from "@/lib/seo";
 import { getProcurementNotices } from "@/lib/data-service";
 import { egpNoticeUrl, navUrl } from "@/lib/nav-url";
 import { formatDate } from "@/lib/format";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { matchesQuery } from "@/lib/search";
 import type { ProcurementNotice } from "@/types/open-ita";
 
@@ -75,12 +76,19 @@ export default async function EGPPage({
   const day =
     rawDay && /^(?:[1-9]|[12]\d|3[01])$/.test(rawDay) ? rawDay : undefined;
 
-  const methods = [...new Set(notices.map((notice) => notice.method[lang]))].sort();
+  const methods = [
+    ...new Set(notices.map((notice) => getLocalizedText(notice.method, lang))),
+  ].sort();
   const activeMethod = rawMethod && methods.includes(rawMethod) ? rawMethod : "all";
   const filteredNotices = [...notices]
     // Match News behavior: while searching, ignore a leftover filter so every
     // URL query returns the full set of relevant announcements.
-    .filter((notice) => query || activeMethod === "all" || notice.method[lang] === activeMethod)
+    .filter(
+      (notice) =>
+        query ||
+        activeMethod === "all" ||
+        getLocalizedText(notice.method, lang) === activeMethod,
+    )
     .filter((notice) =>
       matchesQuery(
         [
@@ -121,7 +129,9 @@ export default async function EGPPage({
         ...methods.map((method) => ({
           label: method,
           href: `${navUrl("egp", lang)}?method=${encodeURIComponent(method)}`,
-          count: notices.filter((notice) => notice.method[lang] === method).length,
+          count: notices.filter(
+            (notice) => getLocalizedText(notice.method, lang) === method,
+          ).length,
           active: activeMethod === method,
         })),
       ];
@@ -259,10 +269,10 @@ function NoticeCard({
     <article className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-muted-foreground">
-          {notice.refNo[lang]}
+          {getLocalizedText(notice.refNo, lang)}
         </p>
         <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-primary">
-          {notice.method[lang]}
+          {getLocalizedText(notice.method, lang)}
         </span>
       </div>
 
@@ -271,7 +281,7 @@ function NoticeCard({
           href={egpNoticeUrl(lang, notice.id)}
           className="rounded-lg transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
-          {notice.title[lang]}
+          {getLocalizedText(notice.title, lang)}
         </Link>
       </h2>
 
@@ -293,12 +303,12 @@ function NoticeCard({
         <div className="flex items-center gap-1.5">
           <Wallet className="size-3.5 shrink-0" aria-hidden />
           <dt className="sr-only">{dict.egp.budget}</dt>
-          <dd>{notice.budget[lang]}</dd>
+          <dd>{getLocalizedText(notice.budget, lang)}</dd>
         </div>
         <div className="flex items-center gap-1.5">
           <Landmark className="size-3.5 shrink-0" aria-hidden />
           <dt className="sr-only">{dict.egp.department}</dt>
-          <dd>{notice.department[lang]}</dd>
+          <dd>{getLocalizedText(notice.department, lang)}</dd>
         </div>
       </dl>
 

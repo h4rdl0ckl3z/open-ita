@@ -12,6 +12,7 @@ import {
 import type { ReactNode } from "react";
 
 import { formatDate } from "@/lib/format";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { egpNoticeUrl, egpUrl, navUrl, newsItemUrl } from "@/lib/nav-url";
 import type { JobOpening, ProcurementNotice } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
@@ -75,14 +76,14 @@ export function HomeAnnouncements({
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium text-muted-foreground">
-                    {notice.refNo[lang]}
+                    {getLocalizedText(notice.refNo, lang)}
                   </p>
                   <h4 className="mt-1 font-medium leading-snug">
                     <Link
                       href={egpNoticeUrl(lang, notice.id)}
                       className="rounded-lg text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
-                      {notice.title[lang]}
+                      {getLocalizedText(notice.title, lang)}
                     </Link>
                   </h4>
                   <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -143,15 +144,15 @@ export function HomeAnnouncements({
                       href={newsItemUrl(lang, job.id)}
                       className="rounded-lg text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
-                      {job.title[lang]}
+                      {getLocalizedText(job.title, lang)}
                     </Link>
                   </h4>
                   <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-primary">
-                    {job.type[lang]}
+                    {getLocalizedText(job.type, lang)}
                   </span>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {dict.notices.jobs.department}: {job.department[lang]}
+                  {dict.notices.jobs.department}: {getLocalizedText(job.department, lang)}
                 </p>
                 <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1">

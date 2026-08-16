@@ -20,6 +20,7 @@ import { EServiceCard } from "@/components/eservices/EServiceCard";
 import { ThaIdButton } from "@/components/eservices/ThaIdButton";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { SITE_CONFIG } from "@/lib/config";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { navUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 import {
@@ -47,8 +48,8 @@ export async function generateMetadata({
   return buildMetadata({
     lang,
     path: `/eservices/${service.slug}`,
-    title: service.title[lang],
-    description: service.shortDesc[lang],
+    title: getLocalizedText(service.title, lang),
+    description: getLocalizedText(service.shortDesc, lang),
   });
 }
 
@@ -79,13 +80,13 @@ export default async function EServiceDetailPage({
     {
       icon: Users,
       label: dict.eservices.audience,
-      value: service.audience[lang],
+      value: getLocalizedText(service.audience, lang),
     },
-    { icon: Wallet, label: dict.eservices.fees, value: service.fees[lang] },
+    { icon: Wallet, label: dict.eservices.fees, value: getLocalizedText(service.fees, lang) },
     {
       icon: Clock,
       label: dict.eservices.processing,
-      value: service.processingTime[lang],
+      value: getLocalizedText(service.processingTime, lang),
     },
   ];
 
@@ -95,11 +96,11 @@ export default async function EServiceDetailPage({
           crumbs={[
             { label: dict.nav.home, href: navUrl("home", lang) },
             { label: dict.nav.eservices, href: navUrl("eservices", lang) },
-            { label: service.title[lang] },
+            { label: getLocalizedText(service.title, lang) },
           ]}
           eyebrow={eserviceCategoryLabel(dict, service.category)}
-          title={service.title[lang]}
-          subtitle={service.shortDesc[lang]}
+          title={getLocalizedText(service.title, lang)}
+          subtitle={getLocalizedText(service.shortDesc, lang)}
         />
 
         <section className="bg-background">
@@ -127,7 +128,7 @@ export default async function EServiceDetailPage({
                     {dict.eservices.about}
                   </h2>
                   <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-                    {service.description[lang]}
+                    {getLocalizedText(service.description, lang)}
                   </p>
                 </section>
 
@@ -145,7 +146,7 @@ export default async function EServiceDetailPage({
                   <ol className="mt-4 space-y-4">
                     {service.steps.map((step, index) => (
                       <li
-                        key={step.title[lang]}
+                        key={getLocalizedText(step.title, lang)}
                         className="flex gap-4 rounded-2xl border border-border bg-card p-5"
                       >
                         <span
@@ -156,10 +157,10 @@ export default async function EServiceDetailPage({
                         </span>
                         <div className="min-w-0">
                           <h3 className="font-semibold text-foreground">
-                            {step.title[lang]}
+                            {getLocalizedText(step.title, lang)}
                           </h3>
                           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                            {step.desc[lang]}
+                            {getLocalizedText(step.desc, lang)}
                           </p>
                         </div>
                       </li>
@@ -189,7 +190,7 @@ export default async function EServiceDetailPage({
                               aria-hidden
                               className="mt-1.5 size-1.5 shrink-0 rounded-full bg-gold"
                             />
-                            {item[lang]}
+                            {getLocalizedText(item, lang)}
                           </li>
                         ))}
                       </ul>
@@ -215,7 +216,7 @@ export default async function EServiceDetailPage({
                               aria-hidden
                               className="mt-1.5 size-1.5 shrink-0 rounded-full bg-gold"
                             />
-                            {item[lang]}
+                            {getLocalizedText(item, lang)}
                           </li>
                         ))}
                       </ul>

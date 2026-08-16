@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Clock, Wallet } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { eserviceUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
 import type { EService, EServiceStatus } from "@/types/open-ita";
@@ -37,7 +38,7 @@ export function EServiceCard({
       />
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-heading text-lg font-semibold text-foreground">
-          {service.title[lang]}
+          {getLocalizedText(service.title, lang)}
         </h3>
         <Badge
           variant="outline"
@@ -47,16 +48,16 @@ export function EServiceCard({
         </Badge>
       </div>
       <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
-        {service.shortDesc[lang]}
+        {getLocalizedText(service.shortDesc, lang)}
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/70 pt-4 text-xs text-muted-foreground">
         <span className="inline-flex min-w-0 items-center gap-1.5">
           <Wallet className="size-3.5 shrink-0 text-gold" aria-hidden />
-          <span className="truncate">{service.fees[lang]}</span>
+          <span className="truncate">{getLocalizedText(service.fees, lang)}</span>
         </span>
         <span className="inline-flex min-w-0 items-center gap-1.5">
           <Clock className="size-3.5 shrink-0 text-gold" aria-hidden />
-          <span className="truncate">{service.processingTime[lang]}</span>
+          <span className="truncate">{getLocalizedText(service.processingTime, lang)}</span>
         </span>
       </div>
       <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary transition-transform duration-300 group-hover:translate-x-1">

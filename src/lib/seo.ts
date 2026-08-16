@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { SITE_CONFIG } from "./config";
+import { getLocalizedText } from "./i18n-utils";
 import { newsItemUrl, siteUrl } from "./nav-url";
 import type { Locale } from "@/i18n/config";
 
@@ -56,10 +57,10 @@ export function buildMetadata({
       type,
       locale: lang === "th" ? "th_TH" : "en_US",
       url: selfUrl,
-      siteName: SITE_CONFIG.orgName[lang],
+      siteName: getLocalizedText(SITE_CONFIG.orgName, lang),
       title,
       description,
-      images: [{ url: imageUrl, width: 1200, height: 630, alt: SITE_CONFIG.orgName[lang] }],
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: getLocalizedText(SITE_CONFIG.orgName, lang) }],
     },
     twitter: {
       card: "summary_large_image",
@@ -75,14 +76,14 @@ export function orgJsonLd(lang: Locale) {
   return {
     "@context": "https://schema.org",
     "@type": "GovernmentOrganization",
-    name: SITE_CONFIG.orgName[lang],
-    alternateName: SITE_CONFIG.orgShort[lang],
+    name: getLocalizedText(SITE_CONFIG.orgName, lang),
+    alternateName: getLocalizedText(SITE_CONFIG.orgShort, lang),
     url: absolute(siteUrl("", lang)),
     email: SITE_CONFIG.contact.email,
     telephone: SITE_CONFIG.contact.phone,
     address: {
       "@type": "PostalAddress",
-      streetAddress: SITE_CONFIG.contact.address[lang],
+      streetAddress: getLocalizedText(SITE_CONFIG.contact.address, lang),
       addressCountry: "TH",
     },
   };
@@ -107,7 +108,7 @@ export function newsArticleJsonLd(lang: Locale, newsId: string, data: {
     mainEntityOfPage: absolute(newsItemUrl(lang, newsId)),
     publisher: {
       "@type": "GovernmentOrganization",
-      name: SITE_CONFIG.orgName[lang],
+      name: getLocalizedText(SITE_CONFIG.orgName, lang),
       url: absolute(siteUrl("", lang)),
     },
   };

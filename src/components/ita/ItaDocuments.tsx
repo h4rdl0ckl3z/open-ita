@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { categoryLabel, itaCodeSlug } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { itaDocUrl, navUrl } from "@/lib/nav-url";
 import type { ItaDocument } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
@@ -63,7 +64,7 @@ export function ItaDocuments({
 
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate font-medium text-foreground transition-colors group-hover/mini:text-primary">
-                    {doc.title[lang]}
+                    {getLocalizedText(doc.title, lang)}
                   </h3>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span className="font-medium text-primary">

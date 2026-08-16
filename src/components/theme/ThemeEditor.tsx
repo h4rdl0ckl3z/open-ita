@@ -14,6 +14,7 @@ import {
 
 import { saveTheme } from "@/app/actions";
 import { Button } from "@/components/ui/button";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import {
   Card,
   CardContent,
@@ -227,7 +228,7 @@ export function ThemeEditor({
                 )}
               >
                 <span className="block text-xs font-semibold">
-                  {preset.label[lang]}
+                  {getLocalizedText(preset.label, lang)}
                 </span>
                 <span className="mt-0.5 block text-[11px] font-normal opacity-70">
                   {preset.orgType === "government" ? "Gov" : "Corporate"} · {preset.tokens.fontFamily}

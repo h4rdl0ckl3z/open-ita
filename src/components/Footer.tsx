@@ -15,6 +15,7 @@ import { OrgLogo } from "./OrgLogo";
 import { ThemeToggle } from "./ThemeToggle";
 import { SITE_CONFIG } from "@/lib/config";
 import { getOrgStats } from "@/lib/data-service";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { getNavLinks } from "@/lib/nav-link";
 import { navUrl, policyUrl, siteUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
@@ -101,8 +102,8 @@ export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
           <div className="flex items-center gap-3">
             <OrgLogo />
             <div className="leading-tight">
-              <p className="font-bold text-white">{SITE_CONFIG.orgShort[lang]}</p>
-              <p className="text-xs text-white/70">{SITE_CONFIG.orgName[lang]}</p>
+              <p className="font-bold text-white">{getLocalizedText(SITE_CONFIG.orgShort, lang)}</p>
+              <p className="text-xs text-white/70">{getLocalizedText(SITE_CONFIG.orgName, lang)}</p>
             </div>
           </div>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
@@ -190,7 +191,7 @@ export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
                     className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
                   >
                     <span className="size-1 rounded-full bg-gold" aria-hidden />
-                    {link[lang]}
+                    {getLocalizedText(link, lang)}
                     <ExternalLink className="size-3" aria-hidden />
                   </a>
                 </li>
@@ -207,7 +208,7 @@ export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
           <ul className="mt-4 space-y-3 text-sm">
             <li className="flex items-start gap-2.5">
               <MapPin className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />
-              <span>{SITE_CONFIG.contact.address[lang]}</span>
+              <span>{getLocalizedText(SITE_CONFIG.contact.address, lang)}</span>
             </li>
             <li className="flex items-center gap-2.5">
               <Phone className="size-4 shrink-0 text-gold" aria-hidden />
@@ -226,7 +227,7 @@ export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
             </li>
             <li className="flex items-center gap-2.5">
               <Clock className="size-4 shrink-0 text-gold" aria-hidden />
-              <span>{SITE_CONFIG.contact.hours[lang]}</span>
+              <span>{getLocalizedText(SITE_CONFIG.contact.hours, lang)}</span>
             </li>
           </ul>
           {/* Location map (OpenStreetMap embed — no external trackers) */}
@@ -248,7 +249,7 @@ export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
       <div className="border-t border-white/10">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-white/70 sm:flex-row sm:px-6">
           <p>
-            © {year} {SITE_CONFIG.orgName[lang]} — {dict.footer.rights}
+            © {year} {getLocalizedText(SITE_CONFIG.orgName, lang)} — {dict.footer.rights}
           </p>
           <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
             {policyLinks.map((link) => (
