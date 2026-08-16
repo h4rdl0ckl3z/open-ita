@@ -21,6 +21,8 @@
  * `getEServices()` / `getCorporateContent()`. Each insert is
  * `onConflictDoNothing()`, so re-running is a no-op for already-seeded rows
  * (existing rows — including any edited in production — are never touched).
+ * The ITA portion (documents, indicators, ITA-linked posts) lives in
+ * `seed/ita.ts` (`seedIta()`).
  */
 import { sql } from "drizzle-orm";
 
@@ -30,7 +32,6 @@ import {
   corporateContent,
   eServices,
   itaDocuments,
-  itaIndicators,
   posts,
   procurementNotices,
 } from "@/db/schema/content";
@@ -41,15 +42,14 @@ import type { ItaCategory, LocalizedText } from "@/types/open-ita";
 import {
   mockArchiveReports,
   mockCorporateContent,
-  mockDocuments,
   mockEServices,
-  mockIndicators,
   mockNews,
   mockProcurementNotices,
   mockTheme,
 } from "@/data/mock-data";
 import { auth } from "@/lib/auth";
 import { DEFAULT_SITE_CONFIG, SITE_CONFIG, WEB_CONFIG_ID } from "@/lib/config";
+import { seedIta } from "./ita";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@thungsuk.go.th";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "admin1234";
@@ -98,18 +98,8 @@ export async function seedWebConfig(): Promise<void> {
 export async function seedContent(): Promise<void> {
   const db = getDb();
 
-  // ITA documents + indicators — one row per O-code (O1–O41) in each table.
-  await db.insert(itaDocuments).values(mockDocuments).onConflictDoNothing();
-  await db.insert(itaIndicators).values(mockIndicators).onConflictDoNothing();
-
-  // News / announcements / job postings / events.
-  await db
-    .insert(posts)
-    .values(mockNews.filter((post) => Boolean(post.itaId)))
-    .onConflictDoUpdate({
-      target: posts.id,
-      set: { content: sql`excluded.content` },
-    });
+  // News / announcements / job postings / events (ITA-linked posts are
+  // seeded by `seedIta()` in `seed/ita.ts`).
   await db
     .insert(posts)
     .values(mockNews.filter((post) => !post.itaId))
@@ -253,6 +243,8 @@ async function main() {
   await seedAdmin();
   // Departments first — the document-assignment step below needs their ids.
   await seedGovernance();
+  // ITA documents / indicators / disclosure posts — before general content.
+  await seedIta();
   await seedContent();
 }
 

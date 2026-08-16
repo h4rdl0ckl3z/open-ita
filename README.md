@@ -1,133 +1,227 @@
-# 🚀 README.md: Enterprise Web Portal & ITA Management System
+# 🚀 OpenITA — Thai Local-Government Web Portal & ITA Disclosure Platform
 
-> **ระบบบริหารจัดการเว็บไซต์องค์กร และระบบประเมินคุณธรรมและความโปร่งใส (ITA 41 ข้อ - OIT)**
-> พัฒนาด้วยเทคโนโลยี Modern Full-Stack สถาปัตยกรรมระดับองค์กร ยืดหยุ่น ปลอดภัย และรองรับหลายภาษา (TH/EN)
+> **อบต. ทุ่งสุข** — a Next.js web portal for Thai Subdistrict Administrative
+> Organizations (องค์การบริหารส่วนตำบล) that doubles as an **ITA/OIT assessment
+> platform** covering the NACC Integrity & Transparency Assessment indicators
+> **O1–O41**.
 
----
-
-## 🌟 จุดเด่นของระบบ (Key Features)
-
-* **🎨 Modern Frontend Architecture:** ขับเคลื่อนด้วย **Next.js 15 (App Router)**, **React 19**, และ **Tailwind CSS v4**
-* **📝 Enterprise Content Management:** บูรณาการ **Payload CMS v3 (Native Next.js)** พร้อม **Lexical Custom Block Layout Builder**
-* **🔐 Advanced Authentication Engine:** ระบบยืนยันตัวตน **Better Auth Engine**
-* **UUID v4 Enforcement:** บังคับใช้มาตรฐาน UUID v4 สำหรับ Primary Key ทุกตารางฝั่ง Auth
-* **Multi-DB Drivers & ORM Adapters:** รองรับ SQLite, PostgreSQL, MySQL/MariaDB, MongoDB และ Prisma/Drizzle Adapters
-* **Secret Rotation:** รองรับการหมุนเวียนคีย์ความปลอดภัยแบบไร้รอยต่อผ่าน `BETTER_AUTH_SECRETS`
-* **Security Host Guard:** รองรับ Dynamic Wildcard Domain Matching (`trustedOrigins`, `allowedHosts`)
-
-
-* **🌐 Native Multi-Language Engine (TH/EN):**
-* รองรับการจัดการเนื้อหาและแสดงผล 2 ภาษา (ไทย - `th` / อังกฤษ - `en`) ทั้งส่วนหน้าเว็บและระบบ CMS Back-office
-* ระบบ **Automatic Fallback Engine** สลับกลับภาษาไทยอัตโนมัติหากภาษาอังกฤษไม่มีข้อมูล
-
-
-* **🏛️ ITA OIT 41-Item Module:** จัดเตรียมโครงสร้างรองรับการประเมิน ITA 41 ตัวชี้วัด (o1 - o41) ครบถ้วนตามเกณฑ์ภาครัฐ
-* **🌱 Demo Mode & Modular Seed Engine:**
-* **Demo Mode Switch (`DEMO_MODE=true`):** แสดงผลจาก Mock Datasets ทันทีโดยไม่ต้องเปิดฐานข้อมูล
-* **Seed CLI (`npm run seed`):** ลงข้อมูลเริ่มต้น (Admin, หน้าเพจหลัก, ITA 41 ตัวชี้วัด 2 ภาษา) อัตโนมัติ
-
-
-* **🖼️ Auto-WebP & Cloud Storage Engine:** แปลงไฟล์ภาพเป็น WebP อัตโนมัติด้วย `sharp` และจัดเก็บไฟล์สื่อบน **Cloudflare R2 / AWS S3**
-* **♿ Accessibility & Dynamic Theme Engine:** รองรับมาตรฐาน **WCAG 2.1 AA** พร้อมโหมด High Contrast
+The site serves the public portal (news, photo galleries, e-services, e-GP
+procurement, ITA indicator disclosures, archive reports) and an authenticated
+back office (document workflow with department-scoped RBAC, revision history,
+audit trail, and a no-code **Theme Engine** editor) — fully bilingual
+**Thai / English**.
 
 ---
 
-## 🏗️ เทคโนโลยีที่ใช้ (Tech Stack)
+## ✨ Key Features
 
-| ส่วนงาน | เทคโนโลยีที่เลือกใช้ |
+* **ITA/OIT module (O1–O41)** — indicator dashboard with completeness scores,
+  per-indicator disclosure documents with a review/approval **document workflow**
+  (`draft → pending_review → rejected → published → archived`), a Tiptap-rich-text
+  body editor per indicator, and annual archive reports keyed by Buddhist Era
+  fiscal year.
+* **Governance & compliance** — `departments` scoping for RBAC, immutable
+  `audit_logs` trail, and `ita_document_versions` revision history.
+* **Public portal** — news with photo galleries / video / job postings
+  (`posts`), e-GP procurement hub, LAO e-services with ThaID support, open-data
+  hub, gallery, and a search-centric homepage.
+* **Theme Engine** — admin editor that persists a `ThemeConfig` (palette, fonts,
+  shape, homepage hero + section ordering) to a single `web_config` row; supports
+  `government` and `corporate` org modes.
+* **Native i18n (th/en)** — locale-prefixed routes (`/th`, `/en`), and every
+  dynamic content field stored as JSONB `LocalizedText` (`{ th, en }`) directly
+  in PostgreSQL.
+* **Demo mode** — runs the full site from a bundled mock dataset without a
+  database (`DEMO_MODE=true`); flips to PostgreSQL automatically when
+  `DATABASE_URL` is set.
+* **Auth & RBAC** — Better Auth (email+password, username, admin plugin) with
+  roles `officer / director / itaCoordinator / superAdmin` and department-scoped
+  document permissions.
+* **PWA & accessibility** — installable, web-push notifications (VAPID),
+  accessibility controls (high contrast), cookie consent, and Gov Web 3.0
+  security headers (HSTS, `X-Frame-Options: DENY`, `nosniff`, …).
+
+---
+
+## 🛠 Tech Stack
+
+| Layer | Technology |
 | --- | --- |
-| **Framework & App Engine** | Next.js 15 (App Router / Server Actions / RSC) + React 19 |
-| **Content Management** | Payload CMS v3 + Lexical Rich Text Editor |
-| **Authentication** | Better Auth Engine v1.x (UUID v4 Strategy) |
-| **Styling & Design System** | Tailwind CSS v4 (Dynamic Theme Tokens) |
-| **Database Support** | SQLite (`better-sqlite3`), Postgres (`pg`), MySQL (`mysql2`), MongoDB (`mongodb`) |
-| **Cloud Storage** | `@payloadcms/storage-s3` (Cloudflare R2 / AWS S3) |
-| **Image Processing** | `sharp` (Automatic WebP Transformation) |
+| **Framework** | Next.js 16 (App Router, React Compiler) · React 19 · TypeScript 5 |
+| **Styling / UI** | Tailwind CSS v4 · shadcn-style components (`@base-ui/react`, `radix-ui`) · Lucide icons · `next-themes` |
+| **Rich text** | Tiptap 3 (`@tiptap/react` + starter-kit) — ProseMirror JSON bodies for ITA indicator posts |
+| **Auth** | Better Auth (`better-auth` + `@better-auth-ui`) with Drizzle adapter, username + admin plugins, access-control RBAC |
+| **Database / ORM** | PostgreSQL · Drizzle ORM (`drizzle-orm` + `drizzle-kit`) · `postgres.js` driver |
+| **Data fetching** | React Server Components · Server Actions · TanStack Query |
+| **PWA / push** | `web-push` (VAPID), service worker in `public/sw.js` |
+| **Testing / lint** | Playwright (config in repo) · ESLint |
+
+> Note: this project uses **Drizzle ORM + Better Auth** — it is *not* a Payload
+> CMS or Craft.js project; earlier docs describing those stacks are outdated.
 
 ---
 
-## 📁 โครงสร้างโปรเจกต์ (Directory Structure)
+## 📁 Project Structure
 
 ```text
-.
 ├── src/
-│   ├── app/                    # Next.js 15 App Router (Frontend & API)
-│   ├── collections/            # Payload CMS Collections (Pages, Posts, Media, ITAMeasures)
-│   ├── components/             # Dynamic UI & ITA Display Components
-│   ├── lib/
-│   │   ├── auth.ts             # Better Auth Configuration (UUID v4 & Multi-DB)
-│   │   └── db.ts               # Dynamic Database Resolver Engine
-│   ├── mock/                   # Static Mock Datasets (ใช้กับ DEMO_MODE=true)
-│   └── scripts/
-│       └── seed.ts             # Seed Data CLI Script (ITA 41 ข้อ & Admin Setup)
-├── payload.config.ts           # Payload CMS Main Configuration (TH/EN & S3 Storage)
-├── DOCS.md                     # คู่มือระบบและสถาปัตยกรรมฉบับสมบูรณ์
-├── EXAMPLE_CODE.md             # โค้ดตัวอย่างการตั้งค่า Better Auth, Payload & UI
-├── SCHEMA.md                   # สเปก Database Schema & UUID Primary Key
-├── TECH_STACK.md               # รายละเอียดทางเทคโนโลยีอย่างเป็นทางการ
-├── SEED_DATA.md                # สเปกชุดข้อมูลเริ่มต้นและการใช้งาน Seed Engine
-├── package.json                # Dependencies & Scripts
-└── .env.example                # ตัวอย่างการตั้งค่า Environment Variables
-
+│   ├── app/
+│   │   ├── [lang]/                  # Locale route segment (th / en)
+│   │   │   ├── (site)/              # Public site + authenticated back office
+│   │   │   │   ├── (ita)/           #   ita · ita/[code] · ita-portal · ita-reports
+│   │   │   │   ├── admin/           #   admin/theme · admin/settings (editors)
+│   │   │   │   ├── auth/            #   sign-in / sign-up / forgot-password…
+│   │   │   │   ├── dashboard/ news/ gallery/ e-gp/ eservices/ notifications/
+│   │   │   │   ├── settings/ sitemap/ cookies/ privacy/ terms/
+│   │   │   │   ├── [itaId]/         #   ITA indicator post / editor page
+│   │   │   │   └── page.tsx         #   Homepage (section stack)
+│   │   │   └── layout.tsx           # Locale layout
+│   │   ├── actions/                 # Server Actions (e.g. ita-document.ts)
+│   │   └── api/                     # /api/auth/[...all] (Better Auth) · /api/covers
+│   ├── components/                  # Header/Footer, ita/, theme/, auth/, eservices/,
+│   │   │                            # sections/ (corporate), settings/, ui/
+│   ├── db/
+│   │   ├── index.ts                 # Lazy, schema-aware postgres.js + Drizzle connection (getDb)
+│   │   ├── schema/                  # auth-schema · content · governance · settings · relations · index.ts (barrel)
+│   │   └── seed/                    # index.ts (webconfig + admin + content), ita.ts (ITA O1–O41)
+│   ├── i18n/                        # config (locales), dictionaries/, request
+│   ├── lib/                         # auth · data-service · config · theme-engine · i18n-utils ·
+│   │   │                            # audit (logAuditEvent) · theme-override · auth-permissions · seo · tiptap-render …
+│   ├── data/mock-data.ts            # Demo-mode mock dataset
+│   └── types/open-ita.ts            # Domain models (LocalizedText, ItaDocument, …)
+├── public/                          # downloads/ (PDFs), icons/, images/, sw.js
+├── docs/SCHEMA.md                   # Database schema reference & maintenance guide
+├── drizzle.config.ts                # Drizzle Kit config (schema: src/db/schema/*.ts)
+└── .env.example
 ```
 
 ---
 
-## ⚡ เริ่มต้นใช้งาน (Getting Started)
+## 🌐 Internationalization (TH / EN)
 
-### 1. ติดตั้ง Dependencies
+* Locale is the first route segment: `/th` (default) and `/en`. `src/proxy.ts`
+  redirects unlocalized paths to the default locale; the matcher excludes
+  `api`, static assets and files.
+* UI copy comes from dictionaries — `src/i18n/dictionaries/{th,en}.json`,
+  loaded per-request via `getDictionary()` / `getLocale()` from
+  `src/i18n/request.ts` (locale resolved by `src/i18n/config.ts`).
+* Dynamic content is stored as JSONB `LocalizedText` (`{ th, en }`) and read
+  directly with the active locale — `item.title[lang]` (see
+  `src/types/open-ita.ts` for the `LocalizedText` shape). For safe parsing of
+  values that may be `string | LocalizedText | null`, use the
+  `getLocalizedText(value, lang)` helper in `src/lib/i18n-utils.ts`.
+
+> **Spec source:** the architecture, schema and reference implementations live
+> in `refactorCode/` (`readme.md`, `agents.md`, `schema.md`, `example_code.md`)
+> — keep code aligned to those files; `docs/SCHEMA.md` is the maintenance guide
+> for the live schema.
+
+---
+
+## 🗄 Database
+
+PostgreSQL schema defined in **`src/db/schema/`** — see
+**[docs/SCHEMA.md](docs/SCHEMA.md)** for the full table reference, relations,
+data-access mapping and maintenance workflow.
+
+Key tables: `users`/`sessions`/`accounts`/`verifications` (Better Auth),
+`ita_documents`, `ita_indicators`, `posts` (news/jobs/events), `procurement_notices`,
+`archive_reports`, `e_services`, `corporate_content`, `departments`,
+`ita_document_versions`, `audit_logs`, and the single-row `web_config`.
+
+The data layer (`src/lib/data-service.ts`) is **DB-first with a mock fallback**:
+every accessor queries the database when `DATABASE_URL` is set and rows exist,
+otherwise it serves the bundled demo dataset. Connections are lazy so the static
+build never needs a database.
+
+---
+
+## ⚡ Quick Start
+
+### 1. Environment
+
+Copy `.env.example` to `.env` and set at least:
+
+```env
+# Demo mode runs without a database (default true)
+DEMO_MODE=true
+
+# PostgreSQL — set this to switch to the real DB path
+DATABASE_URL=postgresql://root:mypassword@localhost:5432/openita
+
+# Better Auth
+BETTER_AUTH_SECRET=your-super-secret-key
+BETTER_AUTH_URL=http://localhost:3000
+
+# Admin account seeded by `npm run db:seed` (and auto-created in demo mode)
+ADMIN_EMAIL=admin@thungsuk.go.th
+ADMIN_PASSWORD=admin1234
+```
+
+PWA push (optional): generate VAPID keys with `npx web-push generate-vapid-keys`
+and fill `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+
+### 2. Install
 
 ```bash
 npm install
-
 ```
 
-### 2. ตั้งค่า Environment Variables
-
-คัดลอกไฟล์ `.env.example` เป็น `.env` และกำหนดค่าคีย์ความปลอดภัย:
+### 3. Database (skip if staying in demo mode)
 
 ```bash
-cp .env.example .env
-
+npm run db:generate   # create migration from schema changes (after edits)
+npm run db:migrate    # apply migrations
+npm run db:seed       # seed webconfig row + admin user + content tables
 ```
 
-### 3. รัน Seed Data เติมข้อมูลเริ่มต้น (Admin & ITA 41 ข้อ)
-
-```bash
-npm run seed
-
-```
-
-### 4. เริ่มต้นสตรีมระบบในโหมด Development
+### 4. Run
 
 ```bash
 npm run dev
-
 ```
 
-เปิดเบราว์เซอร์ไปที่:
-
-* **Frontend Portal:** [http://localhost:3000](http://localhost:3000)
-* **Payload CMS Admin:** [http://localhost:3000/admin](http://localhost:3000/admin)
-
----
-
-## 🛠️ คำสั่งที่สำคัญ (CLI Commands)
-
-| คำสั่ง | คำอธิบาย |
-| --- | --- |
-| `npm run dev` | เริ่มต้นรันเซิร์ฟเวอร์โหมด Development (Turbopack) |
-| `npm run build` | คอมไพล์และสร้างชุดไฟล์ Production Build |
-| `npm run start` | เริ่มต้นรันเซิร์ฟเวอร์โหมด Production |
-| `npm run seed` | รันสคริปต์เติมข้อมูลเริ่มต้น (Admin, ITA 41 ตัวชี้วัด, หน้าเพจหลัก 2 ภาษา) |
-| `npm run auth:generate` | สั่งสร้าง / อัปเดตสคีมาฐานข้อมูลสำหรับ Better Auth |
+Open [http://localhost:3000/th](http://localhost:3000/th) for the Thai portal,
+[http://localhost:3000/en](http://localhost:3000/en) for English, and
+`/auth/sign-in` to log in as the seeded admin (admin editors under `/admin`).
 
 ---
 
-## 📚 เอกสารอ้างอิงโครงการ (Documentation Index)
+## 🔧 Scripts
 
-* **[DOCS.md](./docs/DOCS.md):** คู่มือสถาปัตยกรรมระบบ สารบัญ 14 หัวข้อ
-* **[EXAMPLE_CODE.md](./docs/EXAMPLE_CODE.md):** ตัวอย่างโค้ดระบบ Better Auth, Payload CMS Resolver, ITA Component & Seed Script
-* **[SCHEMA.md](./docs/SCHEMA.md):** สเปกโครงสร้างฐานข้อมูล, UUID v4 Primary Key และ Field Mapping 2 ภาษา (TH/EN)
-* **[TECH_STACK.md](./docs/TECH_STACK.md):** รายละเอียดและตารางเวอร์ชันเทคโนโลยีที่ใช้อย่างเป็นทางการ
-* **[SEED_DATA.md](./docs/SEED_DATA.md):** รายละเอียดชุดข้อมูลเริ่มต้น การตั้งค่า Mock Data และคำสั่ง Seed CLI
+| Script | Command | Purpose |
+| --- | --- | --- |
+| `dev` | `next dev` | Development server |
+| `build` | `next build` | Production build |
+| `start` | `next start` | Serve the production build |
+| `lint` | `eslint` | Lint the codebase |
+| `db:generate` | `drizzle-kit generate` | Generate SQL migration from schema |
+| `db:migrate` | `drizzle-kit migrate` | Apply migrations |
+| `db:push` | `drizzle-kit push` | Push schema directly (dev) |
+| `db:seed` | `tsx src/db/seed/index.ts` | Seed webconfig + admin + content |
+| `auth:generate` | `npx auth@latest generate --output src/db/schema` | Regenerate Better Auth schema |
+
+Typecheck: `npx tsc --noEmit`.
+
+---
+
+## 📚 Documentation
+
+* **`refactorCode/`** — the platform spec: `readme.md` (overview & structure),
+  `agents.md` (agent rules), `schema.md` (unified Drizzle schema + audit
+  helper), `example_code.md` (db/auth/i18n/renderer reference code).
+* **[docs/SCHEMA.md](docs/SCHEMA.md)** — database schema reference, conventions,
+  data-access mapping, migration and maintenance workflow.
+
+---
+
+## 🏛 Compliance Notes
+
+* **ITA/OIT indicators O1–O41** — one `ita_documents` row per code (unique
+  `ita_code`), one `ita_indicators` row per code for the dashboard, and optional
+  linked `posts` (Tiptap bodies + องค์ประกอบด้านข้อมูล component checklists).
+* **Audit trail** — every document action is recorded in `audit_logs`; document
+  revisions are preserved in `ita_document_versions`.
+* **RBAC** — role + department scoping (a Finance officer only edits their own
+  division's documents); enforced via `src/lib/auth-permissions.ts` and server
+  actions.

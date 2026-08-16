@@ -76,6 +76,10 @@ export const SITE_CONFIG = {
   ...DEFAULT_SITE_CONFIG,
   /** Agency identifier in the national e-GP procurement system (webconfig `egp_id`). */
   egpId: "tsao-thungsuk",
-  /** When true, the data-service layer serves the bundled mock dataset. */
-  isDemoMode: process.env.DEMO_MODE || true,
+  /**
+   * When true, the data-service layer serves the bundled mock dataset as a
+   * fallback. Parsed as a boolean string — `process.env.DEMO_MODE || true`
+   * would treat the string "false" as truthy and never disable demo mode.
+   */
+  isDemoMode: (process.env.DEMO_MODE ?? "true").toLowerCase() !== "false",
 };
