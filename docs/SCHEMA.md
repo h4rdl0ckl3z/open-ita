@@ -299,7 +299,7 @@ Unified, immutable compliance trail across modules (helper: `src/lib/audit.ts`).
 | Column | Type | Constraints / Notes |
 | --- | --- | --- |
 | `id` | `serial` | PK |
-| `module` | `varchar(50)` | `E_APPROVAL` \| `ITA` \| `DYNAMIC_PAGE` \| `NAVIGATION`, not null |
+| `module` | `varchar(50)` | `E_APPROVAL` \| `ITA` \| `DYNAMIC_PAGE` \| `NAVIGATION` \| `THEME` \| `E_SERVICE`, not null |
 | `action` | `varchar(50)` | `CREATE` \| `UPDATE` \| `DELETE` \| `APPROVE` \| `REJECT` \| `SUBMIT`, not null |
 | `entityId` | `varchar(100)` | ID of the target resource |
 | `actorUserId` | `text` | not null |

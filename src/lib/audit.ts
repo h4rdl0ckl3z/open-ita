@@ -19,7 +19,8 @@ export type AuditModule =
   | "ITA"
   | "DYNAMIC_PAGE"
   | "NAVIGATION"
-  | "THEME";
+  | "THEME"
+  | "E_SERVICE";
 
 export type AuditAction =
   | "CREATE"

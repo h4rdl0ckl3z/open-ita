@@ -44,6 +44,7 @@ import type {
   ItaIndicator,
   ItaStatus,
 } from "@/types/ita";
+import type { EServiceRow } from "@/db/schema/content";
 import type { PagesRow } from "@/db/schema/pages";
 import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
 import type { DynamicBlock } from "@/db/schema/navigation";
@@ -666,6 +667,73 @@ async function queryArchiveReports(): Promise<ArchiveReport[]> {
   }));
 }
 
+/**
+ * All e-services for the admin editor — **including inactive rows** (the
+ * public `getEServices()` filters `is_active = true` per e-services.md §2).
+ * DB-only: the admin manages the real table, so there is no mock fallback.
+ */
+export async function getEServicesForAdmin(): Promise<EService[]> {
+  if (!process.env.DATABASE_URL) return [];
+
+  const [{ eServices }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(eServices)
+    .orderBy(asc(eServices.sortOrder), asc(eServices.id));
+  return rows.map(mapEServiceRow);
+}
+
+/** One e-service by slug for the admin editor (inactive rows included). */
+export async function getEServiceBySlugForAdmin(
+  slug: string,
+): Promise<EService | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ eServices }, { getDb }, { eq }] = await Promise.all([
+    import("@/db/schema/content"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const [row] = await db
+    .select()
+    .from(eServices)
+    .where(eq(eServices.slug, slug))
+    .limit(1);
+  return row ? mapEServiceRow(row) : undefined;
+}
+
+/** Map an `e_services` row onto the public `EService` domain shape. */
+function mapEServiceRow(row: EServiceRow): EService {
+  return {
+    id: row.id,
+    slug: row.slug,
+    code: row.code ?? undefined,
+    icon: row.icon ?? undefined,
+    serviceUrl: row.serviceUrl,
+    manualUrl: row.manualUrl ?? undefined,
+    isActive: row.isActive,
+    sortOrder: row.sortOrder,
+    title: row.title,
+    shortDesc: row.shortDesc,
+    description: row.description,
+    category: row.category,
+    status: row.status,
+    audience: row.audience,
+    fees: row.fees,
+    processingTime: row.processingTime,
+    prerequisites: row.prerequisites,
+    steps: row.steps,
+    documents: row.documents,
+    thaId: row.thaId,
+  };
+}
+
 async function queryEServices(): Promise<EService[]> {
   const [{ eServices }, { getDb }, { asc }] = await Promise.all([
     import("@/db/schema/content"),
@@ -681,28 +749,7 @@ async function queryEServices(): Promise<EService[]> {
     // `is_active` hides a service from the public listing without deleting
     // the row (e-services.md §2).
     .filter((row) => row.isActive)
-    .map((row) => ({
-      id: row.id,
-      slug: row.slug,
-      code: row.code ?? undefined,
-      icon: row.icon ?? undefined,
-      serviceUrl: row.serviceUrl,
-      manualUrl: row.manualUrl ?? undefined,
-      isActive: row.isActive,
-      sortOrder: row.sortOrder,
-      title: row.title,
-      shortDesc: row.shortDesc,
-      description: row.description,
-      category: row.category,
-      status: row.status,
-      audience: row.audience,
-      fees: row.fees,
-      processingTime: row.processingTime,
-      prerequisites: row.prerequisites,
-      steps: row.steps,
-      documents: row.documents,
-      thaId: row.thaId,
-    }));
+    .map(mapEServiceRow);
 }
 
 async function queryCorporateContent(): Promise<CorporateContent | undefined> {
