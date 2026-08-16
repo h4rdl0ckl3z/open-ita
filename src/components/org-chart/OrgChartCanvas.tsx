@@ -432,7 +432,7 @@ export function OrgChartCanvas({
             // Public (read-only) mode: flowing dashes along every edge make
             // the parent → child direction easier to scan; the editable
             // canvas keeps edges static so drag/connect stays precise.
-            defaultEdgeOptions={{ animated: !editable }}
+            defaultEdgeOptions={{ animated: editable }}
             elementsSelectable
             fitView
             proOptions={{ hideAttribution: true }}
