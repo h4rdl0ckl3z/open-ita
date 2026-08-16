@@ -39,7 +39,7 @@ export function AdminShell({
       <AppSidebar dict={dict} lang={lang} />
       <SidebarInset className="bg-muted/30!">
         {/* Mobile top bar (lg:hidden) — hamburger + breadcrumb */}
-        <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden">
+        <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden print:hidden">
           <SidebarTrigger aria-label={t.tools} className="-ml-1 shrink-0" />
           <span className="min-w-0 flex-1">
             <AdminBreadcrumb dict={dict} lang={lang} showRoot={false} />
@@ -47,7 +47,7 @@ export function AdminShell({
         </header>
 
         {/* Desktop breadcrumb bar (hidden below lg) */}
-        <div className="sticky top-0 z-30 hidden items-center border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:flex">
+        <div className="sticky top-0 z-30 hidden items-center border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:flex print:hidden">
           <AdminBreadcrumb dict={dict} lang={lang} />
         </div>
 

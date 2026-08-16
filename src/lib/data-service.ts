@@ -1342,6 +1342,60 @@ export async function getAuditLogs(
   };
 }
 
+/**
+ * Every `sys_audit_logs` row matching the filters, newest first — the
+ * unpaginated view used by the CSV export and the printable PDF report
+ * (`/admin/audit-logs/export`). Capped at 50,000 rows so a huge trail can't
+ * exhaust memory on export.
+ */
+export async function getAuditLogsExport(
+  filters: Omit<AuditLogFilters, "page" | "pageSize"> = {},
+): Promise<SysAuditLogRow[]> {
+  if (!process.env.DATABASE_URL) return [];
+
+  const [{ sysAuditLogs }, { getDb }, { and, desc, eq, gte, lte, sql }] =
+    await Promise.all([
+      import("@/db/schema/approval"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+
+  // Same filter mapping as `getAuditLogs` (module / action / free-text /
+  // inclusive from–to range).
+  const conditions = [];
+  if (filters.module) {
+    conditions.push(eq(sysAuditLogs.module, filters.module));
+  }
+  if (filters.action) {
+    conditions.push(eq(sysAuditLogs.action, filters.action));
+  }
+  if (filters.query) {
+    const pattern = `%${filters.query}%`;
+    conditions.push(
+      sql`(${sysAuditLogs.actorUserId} ilike ${pattern} or ${sysAuditLogs.entityId} ilike ${pattern})`,
+    );
+  }
+  if (filters.from) {
+    conditions.push(
+      gte(sysAuditLogs.createdAt, new Date(`${filters.from}T00:00:00`)),
+    );
+  }
+  if (filters.to) {
+    conditions.push(
+      lte(sysAuditLogs.createdAt, new Date(`${filters.to}T23:59:59.999`)),
+    );
+  }
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+  return db
+    .select()
+    .from(sysAuditLogs)
+    .where(where)
+    .orderBy(desc(sysAuditLogs.createdAt), desc(sysAuditLogs.id))
+    .limit(50000);
+}
+
 /* ==========================================================================
    Admin dashboard (stats for /admin — DB-only)
    ========================================================================== */

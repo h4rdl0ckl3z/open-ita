@@ -631,6 +631,15 @@ export interface Dictionary {
       nextPage: string;
       pageInfo: string;
       noEntity: string;
+      quickToday: string;
+      quick7Days: string;
+      quick30Days: string;
+      exportLabel: string;
+      exportCsv: string;
+      exportPdf: string;
+      generatedLabel: string;
+      printLabel: string;
+      backLabel: string;
     };
     eserviceEditor: {
       title: string;

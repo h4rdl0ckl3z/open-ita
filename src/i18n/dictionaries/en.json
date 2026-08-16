@@ -735,7 +735,16 @@
       "prevPage": "Previous",
       "nextPage": "Next",
       "pageInfo": "Page {page} of {total}",
-      "noEntity": "—"
+      "noEntity": "—",
+      "quickToday": "Today",
+      "quick7Days": "7 days",
+      "quick30Days": "30 days",
+      "exportLabel": "Export filtered results",
+      "exportCsv": "Export CSV",
+      "exportPdf": "Export PDF",
+      "generatedLabel": "Generated",
+      "printLabel": "Print / Save as PDF",
+      "backLabel": "Back to audit logs"
     },
     "eserviceEditor": {
       "title": "Manage e-Services",

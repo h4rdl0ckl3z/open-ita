@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FilterX, ScrollText } from "lucide-react";
+import { FileDown, FilterX, ScrollText } from "lucide-react";
 
 import { AuditLogTable } from "@/components/admin/AuditLogTable";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { getAuditLogs } from "@/lib/data-service";
 import { buildMetadata } from "@/lib/seo";
+import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [dict, lang] = await Promise.all([getDictionary(), getLocale()]);
@@ -65,17 +66,53 @@ export default async function AuditLogsPage({
     Boolean(params.from) ||
     Boolean(params.to);
   const base = `/${lang}/admin/audit-logs`;
-  const paginate = (targetPage: number) => {
+
+  /** Local `YYYY-MM-DD` for the date filters / quick ranges. */
+  const localDateStr = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+  const daysAgo = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return localDateStr(d);
+  };
+  const todayStr = localDateStr(new Date());
+  const quickRanges = [
+    { key: "today", label: t.quickToday, from: todayStr, to: todayStr },
+    { key: "7d", label: t.quick7Days, from: daysAgo(6), to: todayStr },
+    { key: "30d", label: t.quick30Days, from: daysAgo(29), to: todayStr },
+  ];
+
+  /** Query string for the current filters, optionally overriding from/to. */
+  const filterQs = (overrides: { from?: string; to?: string } = {}) => {
     const url = new URLSearchParams();
     if (params.module) url.set("module", params.module);
     if (params.action) url.set("action", params.action);
     if (params.q?.trim()) url.set("q", params.q.trim());
-    if (params.from) url.set("from", params.from);
-    if (params.to) url.set("to", params.to);
-    if (targetPage > 1) url.set("page", String(targetPage));
-    const qs = url.toString();
+    if (overrides.from) url.set("from", overrides.from);
+    else if (params.from) url.set("from", params.from);
+    if (overrides.to) url.set("to", overrides.to);
+    else if (params.to) url.set("to", params.to);
+    return url.toString();
+  };
+
+  const paginate = (targetPage: number) => {
+    const qs = filterQs();
+    if (targetPage > 1) {
+      const url = new URLSearchParams(qs);
+      url.set("page", String(targetPage));
+      return `${base}?${url.toString()}`;
+    }
     return `${base}${qs ? `?${qs}` : ""}`;
   };
+
+  // Export URLs carry the same filters (CSV → API route, PDF → printable page).
+  const exportQs = filterQs();
+  const csvHref = `/api/admin/audit-logs/export?lang=${lang}${exportQs ? `&${exportQs}` : ""}`;
+  const pdfHref = `${base}/export${exportQs ? `?${exportQs}` : ""}`;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
@@ -173,7 +210,35 @@ export default async function AuditLogsPage({
             className="h-9"
           />
         </div>
-        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-6">
+
+        {/* Quick date ranges — above the date pickers (set from/to, keep the
+            rest of the filters) */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2 lg:col-span-6">
+          {quickRanges.map((range) => {
+            const isActive =
+              params.from === range.from && params.to === range.to;
+            return (
+              <Link
+                key={range.key}
+                href={`${base}?${filterQs({
+                  from: range.from,
+                  to: range.to,
+                })}`}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                  isActive
+                    ? "border-gold/50 bg-gold/10 text-gold-foreground dark:text-gold"
+                    : "border-border bg-background text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {range.label}
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-6">
           <Button type="submit" size="sm">
             {t.applyLabel}
           </Button>
@@ -185,6 +250,20 @@ export default async function AuditLogsPage({
               </Link>
             </Button>
           )}
+          <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+          {/* Export the current filter result (audit evidence) */}
+          <Button asChild variant="outline" size="sm">
+            <a href={csvHref} download title={t.exportLabel}>
+              <FileDown aria-hidden />
+              {t.exportCsv}
+            </a>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href={pdfHref} title={t.exportLabel}>
+              <FileDown aria-hidden />
+              {t.exportPdf}
+            </Link>
+          </Button>
         </div>
       </form>
 

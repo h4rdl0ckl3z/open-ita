@@ -181,7 +181,10 @@ export function AppSidebar({
   );
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-border bg-background">
+    <Sidebar
+      collapsible="icon"
+      className="border-r border-border bg-background print:hidden"
+    >
       <SidebarHeader>
         <div className="flex h-14 shrink-0 items-center gap-1 border-b border-border px-2 group-data-[collapsible=icon]:justify-center">
           <Link

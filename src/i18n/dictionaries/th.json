@@ -735,7 +735,16 @@
       "prevPage": "ก่อนหน้า",
       "nextPage": "ถัดไป",
       "pageInfo": "หน้า {page} จาก {total}",
-      "noEntity": "—"
+      "noEntity": "—",
+      "quickToday": "วันนี้",
+      "quick7Days": "7 วัน",
+      "quick30Days": "30 วัน",
+      "exportLabel": "ส่งออกผลการกรอง",
+      "exportCsv": "ส่งออก CSV",
+      "exportPdf": "ส่งออก PDF",
+      "generatedLabel": "สร้างเมื่อ",
+      "printLabel": "พิมพ์ / บันทึกเป็น PDF",
+      "backLabel": "กลับไปยังบันทึกการใช้งาน"
     },
     "eserviceEditor": {
       "title": "จัดการ e-Services",
