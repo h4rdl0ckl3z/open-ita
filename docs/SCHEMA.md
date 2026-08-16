@@ -576,6 +576,7 @@ never import the mock dataset directly.
 | `getWebConfig`, `getOrgTheme`, `getSiteConfig`, `publishTheme`, `publishSiteConfig` | `web_config` | single row `"default"` |
 | `getOrgStats`, `getCategoryCounts`, `getEServiceCategoryCounts` | derived | computed from the tables above |
 | `getItaAssessmentByCode`, `getItaAssessmentIndex` | `ita` ⋈ `ita_year` ⋈ `ita_documents` | ITA/OIT assessment payload for `GET /api/ita/[code]` (+ `/api/ita` index) — topic + years + attachments with stored progress |
+| `getAdminDashboardStats` | `pages`, `e_services`, `ita` ⋈ `ita_year`, `theme_settings`, `approval_documents`, `sys_audit_logs` | aggregate counts + latest audit trail for the `/admin` dashboard landing |
 
 ### 4.2a ITA assessment API (`/api/ita`)
 

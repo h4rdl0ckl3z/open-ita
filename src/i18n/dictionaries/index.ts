@@ -305,6 +305,42 @@ export interface Dictionary {
     };
   };
   admin: {
+    dashboard: {
+      title: string;
+      subtitle: string;
+      tools: string;
+      overview: string;
+      recentActivity: string;
+      noActivity: string;
+      open: string;
+      statPages: string;
+      statEServices: string;
+      statEServicesInactive: string;
+      statItaTopics: string;
+      statItaYears: string;
+      statItaPublished: string;
+      statItaPreparing: string;
+      statItaPending: string;
+      statItaAvgScore: string;
+      statThemes: string;
+      statThemesActive: string;
+      statApprovalDocs: string;
+      statApprovalPending: string;
+      toolPages: string;
+      toolPagesDesc: string;
+      toolItaYears: string;
+      toolItaYearsDesc: string;
+      toolEServices: string;
+      toolEServicesDesc: string;
+      toolTheme: string;
+      toolThemeDesc: string;
+      toolSettings: string;
+      toolSettingsDesc: string;
+      auditModule: string;
+      auditAction: string;
+      auditActor: string;
+      auditTime: string;
+    };
     themeEditor: {
       title: string;
       subtitle: string;

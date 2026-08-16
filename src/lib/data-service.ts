@@ -48,6 +48,7 @@ import type { EServiceRow } from "@/db/schema/content";
 import type { PagesRow } from "@/db/schema/pages";
 import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
 import type { DynamicBlock } from "@/db/schema/navigation";
+import type { AnyPgTable } from "drizzle-orm/pg-core";
 
 const IS_DEMO_MODE = SITE_CONFIG.isDemoMode;
 
@@ -1067,6 +1068,144 @@ export async function getItaYearAdminRecord(
     .where(eq(itaDocuments.itaYearId, yearRow.id))
     .orderBy(asc(itaDocuments.sortOrder), asc(itaDocuments.id));
   return { ...yearRow, documents };
+}
+
+/* ==========================================================================
+   Admin dashboard (stats for /admin — DB-only)
+   ========================================================================== */
+
+/** Content counts for the admin dashboard. */
+export interface AdminDashboardStats {
+  pages: number;
+  eservices: number;
+  eservicesInactive: number;
+  itaTopics: number;
+  itaYears: number;
+  itaPublished: number;
+  itaPreparing: number;
+  itaPending: number;
+  itaAvgScore: number | null;
+  themeSettings: number;
+  themeSettingsActive: number;
+  approvalDocuments: number;
+  approvalPending: number;
+  /** Latest `sys_audit_logs` rows (module/action/actor/timestamp). */
+  recentAudits: Array<{
+    id: number;
+    module: string;
+    action: string;
+    actorUserId: string;
+    createdAt: Date;
+  }>;
+}
+
+/**
+ * Aggregate stats for the admin dashboard landing page. DB-only (the admin
+ * panel manages real tables — no demo fallback); returns zeroed values when
+ * `DATABASE_URL` is absent so the page still renders.
+ */
+export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
+  const empty: AdminDashboardStats = {
+    pages: 0,
+    eservices: 0,
+    eservicesInactive: 0,
+    itaTopics: 0,
+    itaYears: 0,
+    itaPublished: 0,
+    itaPreparing: 0,
+    itaPending: 0,
+    itaAvgScore: null,
+    themeSettings: 0,
+    themeSettingsActive: 0,
+    approvalDocuments: 0,
+    approvalPending: 0,
+    recentAudits: [],
+  };
+  if (!process.env.DATABASE_URL) return empty;
+
+  const [{ pages, eServices, ita, itaYear, themeSettings, approvalDocuments, sysAuditLogs }, { getDb }, { sql }] =
+    await Promise.all([
+      import("@/db/schema"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+
+  const count = (table: AnyPgTable) =>
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(table)
+      .then((r) => r[0]?.n ?? 0);
+
+  const [pagesCount, eservicesCount, itaTopicsCount, itaYearsCount, themeCount, approvalCount] =
+    await Promise.all([
+      count(pages),
+      count(eServices),
+      count(ita),
+      count(itaYear),
+      count(themeSettings),
+      count(approvalDocuments),
+    ]);
+
+  const [statusRows, avgRow, activeThemeRow, inactiveEservices, pendingApprovals, auditRows] =
+    await Promise.all([
+      db
+        .select({ status: itaYear.status, n: sql<number>`count(*)::int` })
+        .from(itaYear)
+        .groupBy(itaYear.status),
+      db
+        .select({ avg: sql<number | null>`avg(score)::numeric(6,1)` })
+        .from(itaYear)
+        .then((r) => r[0] ?? null),
+      db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(themeSettings)
+        .where(sql`${themeSettings.isActive} = true`)
+        .then((r) => r[0]?.n ?? 0),
+      db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(eServices)
+        .where(sql`${eServices.isActive} = false`)
+        .then((r) => r[0]?.n ?? 0),
+      db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(approvalDocuments)
+        .where(sql`${approvalDocuments.status} <> 'completed'`)
+        .then((r) => r[0]?.n ?? 0),
+      db
+        .select({
+          id: sysAuditLogs.id,
+          module: sysAuditLogs.module,
+          action: sysAuditLogs.action,
+          actorUserId: sysAuditLogs.actorUserId,
+          createdAt: sysAuditLogs.createdAt,
+        })
+        .from(sysAuditLogs)
+        .orderBy(sql`${sysAuditLogs.createdAt} desc`)
+        .limit(8),
+    ]);
+
+  const statusMap: Record<string, number> = {};
+  for (const row of statusRows) {
+    if (row.status) statusMap[row.status] = row.n;
+  }
+
+  return {
+    pages: pagesCount,
+    eservices: eservicesCount,
+    eservicesInactive: inactiveEservices,
+    itaTopics: itaTopicsCount,
+    itaYears: itaYearsCount,
+    itaPublished: statusMap["published"] ?? 0,
+    itaPreparing: statusMap["preparing"] ?? 0,
+    itaPending: statusMap["pending"] ?? 0,
+    itaAvgScore: avgRow?.avg ?? null,
+    themeSettings: themeCount,
+    themeSettingsActive: activeThemeRow,
+    approvalDocuments: approvalCount,
+    approvalPending: pendingApprovals,
+    recentAudits: auditRows,
+  };
 }
 
 /* ==========================================================================
