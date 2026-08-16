@@ -6,6 +6,8 @@
  * `mock-data.ts` directly.
  */
 
+import { cache } from "react";
+
 import { DEFAULT_SITE_CONFIG, SITE_CONFIG, WEB_CONFIG_ID } from "./config";
 import {
   mockArchiveReports,
@@ -51,6 +53,7 @@ import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
 import type { DynamicBlock, SysNavigationRow } from "@/db/schema/navigation";
 import { getLocalizedText } from "./i18n-utils";
 import { getNavLinks, type NavLink } from "./nav-link";
+import { navUrl } from "./nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 import type { AnyPgTable } from "drizzle-orm/pg-core";
@@ -899,13 +902,56 @@ function mergeSiteConfig(overrides: SiteConfig | null): SiteConfig {
 }
 
 /**
+ * Request-scoped lookup of the single `web_settings` row. Memoized with
+ * React `cache()` so a page + its layout/header/footer share one query per
+ * request; each request still reads fresh data (no cross-request store, so
+ * admin edits via `publishSiteConfig` / the `/api/web-settings` PUT appear
+ * immediately without tag invalidation).
+ */
+const getCachedWebSettingsRow = cache(
+  async (): Promise<import("@/db/schema/web-settings").WebSettingsRow | undefined> => {
+    if (!process.env.DATABASE_URL) return undefined;
+    const [{ getDb }, { webSettings }] = await Promise.all([
+      import("@/db"),
+      import("@/db/schema/web-settings"),
+    ]);
+    const db = getDb();
+    const rows = await db.select().from(webSettings).limit(1);
+    return rows[0];
+  },
+);
+
+/**
  * The effective site configuration for the org: `DEFAULT_SITE_CONFIG` with
- * the webconfig row's `site_config` overrides applied (admin-editable). With
+ * the webconfig row's `site_config` overrides applied (admin-editable).
+ * Identity fields (org name, contact email/phone, social links) are then
+ * overlaid from the `web_settings` row when seeded — **`web_settings` is the
+ * single source of truth for identity**, `web_config` keeps the structural
+ * config (siteUrl, address, hours, external links, map) plus the theme. With
  * no DB, an unseeded row or in demo mode this returns the code defaults.
  */
 export async function getSiteConfig(): Promise<SiteConfig> {
   const config = await getWebConfig();
-  return mergeSiteConfig(config?.siteConfig ?? null);
+  const base = mergeSiteConfig(config?.siteConfig ?? null);
+
+  const row = await getCachedWebSettingsRow();
+  if (!row) return base;
+
+  return {
+    ...base,
+    orgName: row.siteName,
+    contact: {
+      ...base.contact,
+      email: row.contactEmail ?? base.contact.email,
+      phone: row.contactPhone ?? base.contact.phone,
+    },
+    social: {
+      facebook: { url: row.socialLinks?.facebook ?? base.social.facebook.url },
+      line: { url: row.socialLinks?.line ?? base.social.line.url },
+      youtube: { url: row.socialLinks?.youtube ?? base.social.youtube.url },
+      x: { url: row.socialLinks?.twitter ?? base.social.x.url },
+    },
+  };
 }
 
 /**
@@ -932,6 +978,32 @@ export async function publishSiteConfig(siteConfig: SiteConfig): Promise<void> {
   if (updated.length === 0) {
     throw new Error("webconfig row not found — run `npm run db:seed` first");
   }
+
+  // Keep the `web_settings` identity row (single source of truth for org
+  // name / contact / social) in sync with the admin site-settings editor.
+  const [{ webSettings }] = await Promise.all([import("@/db/schema/web-settings")]);
+  const identity = {
+    siteName: siteConfig.orgName,
+    contactEmail: siteConfig.contact.email,
+    contactPhone: siteConfig.contact.phone,
+    socialLinks: {
+      facebook: siteConfig.social.facebook.url,
+      youtube: siteConfig.social.youtube.url,
+      line: siteConfig.social.line.url,
+      twitter: siteConfig.social.x.url,
+    },
+  };
+  const rows = await db.select({ id: webSettings.id }).from(webSettings).limit(1);
+  if (rows.length > 0) {
+    await db
+      .update(webSettings)
+      .set({ ...identity, updatedAt: new Date() })
+      .where(eq(webSettings.id, rows[0].id));
+  } else {
+    await db.insert(webSettings).values({ ...identity, isMaintenanceMode: false });
+  }
+  // No cross-request store to invalidate — `getCachedWebSettingsRow` is a
+  // request-scoped React `cache()`, so this write is visible immediately.
 }
 
 /**
@@ -2172,12 +2244,18 @@ async function queryDynamicPageBySlug(
  * active rows (fresh DB before seeding, or DB nav disabled). Only
  * `is_active` rows are rendered, ordered by `sort_order`, with `parent_id`
  * nesting into children.
+ *
+ * The raw row query is memoized per request with React `cache()` (the
+ * header/footer/sitemap on one render share a single query, no stale
+ * cross-request store); the admin nav editor revalidates the chrome paths on
+ * every write (see nav-actions.ts `revalidateSiteNav`), so edits appear
+ * immediately. Building the localized `NavLink[]` tree stays cheap.
  */
 export async function getSiteNavLinks(
   lang: Locale,
   dict: Dictionary,
 ): Promise<NavLink[]> {
-  const rows = await querySysNavigation();
+  const rows = await getCachedNavRows();
   if (rows.length === 0) return getNavLinks(lang, dict);
 
   const build = (row: SysNavigationRow): NavLink => ({
@@ -2195,6 +2273,12 @@ export async function getSiteNavLinks(
     .map(build);
 }
 
+/** Request-scoped `sys_navigation` rows (React `cache` — one query per render pass). */
+const getCachedNavRows = cache(async (): Promise<SysNavigationRow[]> => {
+  const rows = await querySysNavigation();
+  return rows;
+});
+
 async function querySysNavigation(): Promise<SysNavigationRow[]> {
   if (!process.env.DATABASE_URL) return [];
   const [{ sysNavigation }, { getDb }, { asc, eq }] = await Promise.all([
@@ -2208,6 +2292,48 @@ async function querySysNavigation(): Promise<SysNavigationRow[]> {
     .from(sysNavigation)
     .where(eq(sysNavigation.isActive, true))
     .orderBy(asc(sysNavigation.sortOrder));
+}
+
+/**
+ * Breadcrumb trail for a public path, derived from the `sys_navigation`
+ * hierarchy — e.g. for `/th/eservices/tax-payment`: หน้าแรก › บริการ ›
+ * ชำระภาษี. Walks the (cached) nav tree and returns the chain of ancestors
+ * whose href prefixes the pathname, falling back to a lone "home" crumb.
+ */
+export async function getSiteNavBreadcrumb(
+  pathname: string,
+  lang: Locale,
+  dict: Dictionary,
+): Promise<{ label: string; href: string }[]> {
+  const links = await getSiteNavLinks(lang, dict);
+  const home: { label: string; href: string } = {
+    label: dict.nav.home,
+    href: navUrl("home", lang),
+  };
+
+  const matched: { label: string; href: string }[] = [];
+  const walk = (items: NavLink[], parents: NavLink[]): boolean => {
+    for (const item of items) {
+      const chain = [...parents, item];
+      if (item.href === pathname) {
+        matched.push(...chain);
+        return true;
+      }
+      // Prefix match: the path lives under this item (e.g. /eservices/
+      // tax-payment under /eservices) — stop here unless a child matches.
+      if (item.href !== "/" && pathname.startsWith(`${item.href}/`)) {
+        if (item.children?.length && walk(item.children, chain)) return true;
+        matched.push(...chain);
+        return true;
+      }
+      if (item.children?.length && walk(item.children, chain)) return true;
+    }
+    return false;
+  };
+
+  walk(links, []);
+  if (matched.length === 0) return [home];
+  return [home, ...matched];
 }
 
 /**

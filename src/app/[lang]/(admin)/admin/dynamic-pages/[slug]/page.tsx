@@ -76,6 +76,7 @@ export default async function DynamicPageEditorAdminPage({
 
       <DynamicPageEditor
         dict={dict}
+        lang={lang}
         initialPage={page ?? null}
         initialSlug={isNew ? "" : slug}
       />

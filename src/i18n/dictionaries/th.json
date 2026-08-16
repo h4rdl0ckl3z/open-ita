@@ -479,7 +479,8 @@
       "trendAverage": "เฉลี่ย",
       "trendTarget": "เป้าหมาย",
       "toolScoreHistory": "ประวัติคะแนน ITA",
-      "toolAuditLogs": "บันทึกการใช้งาน"
+      "toolAuditLogs": "บันทึกการใช้งาน",
+      "toolUsers": "จัดการผู้ใช้และสิทธิ์"
     },
     "themeEditor": {
       "title": "เครื่องมือปรับแต่งธีม",
@@ -677,6 +678,7 @@
       "enTab": "English",
       "previewLabel": "ตัวอย่าง (Tiptap renderer)",
       "previewEmpty": "ยังไม่มีเนื้อหา — พิมพ์ในแท็บเนื้อหาเพื่อดูตัวอย่าง",
+      "openFullPreview": "เปิดตัวอย่างเต็มจอ",
       "saveLabel": "บันทึกหน้า",
       "savingLabel": "กำลังบันทึก…",
       "savedLabel": "บันทึกเรียบร้อย",
@@ -714,6 +716,14 @@
       "publishedYes": "เผยแพร่แล้ว",
       "publishedNo": "ฉบับร่าง",
       "previewLabel": "ตัวอย่าง (PageRenderer)",
+      "openFullPreview": "เปิดตัวอย่างเต็มจอ",
+      "visualMode": "โหมดภาพ (ลากวาง)",
+      "jsonMode": "โหมด JSON",
+      "dragHint": "ลากคอมโพเนนต์จากแถบซ้ายลงในผืนผ้าใบ — JSON ของ layout อัปเดตอัตโนมัติ",
+      "nodeContainer": "กล่อง (Container)",
+      "nodeImage": "รูปภาพ",
+      "nodeTable": "ตารางข้อมูล",
+      "nodeWidget": "วิดเจ็ต",
       "saveLabel": "บันทึกหน้า",
       "savingLabel": "กำลังบันทึก…",
       "savedLabel": "บันทึกเรียบร้อย",
@@ -896,6 +906,31 @@
       "generatedLabel": "สร้างเมื่อ",
       "printLabel": "พิมพ์ / บันทึกเป็น PDF",
       "backLabel": "กลับไปยังบันทึกการใช้งาน"
+    },
+    "users": {
+      "title": "จัดการผู้ใช้และสิทธิ์",
+      "subtitle": "จัดการบัญชีผู้ใช้และบทบาท (RBAC) — เปลี่ยนบทบาท ระงับ/ปลดระงับ หรือลบบัญชี พร้อมบันทึก audit log ทุกการกระทำ (เฉพาะ superAdmin)",
+      "listEmpty": "ไม่พบผู้ใช้",
+      "userLabel": "ผู้ใช้",
+      "roleLabel": "บทบาท",
+      "statusLabel": "สถานะ",
+      "joinedLabel": "สมัครเมื่อ",
+      "actionsLabel": "การจัดการ",
+      "roles": {
+        "officer": "เจ้าหน้าที่",
+        "director": "หัวหน้าฝ่าย",
+        "itaCoordinator": "ผู้ประสานงาน ITA",
+        "superAdmin": "ผู้ดูแลระบบ"
+      },
+      "statusActive": "ใช้งานอยู่",
+      "statusBanned": "ถูกระงับ",
+      "statusSuperAdmin": "Super Admin",
+      "banAction": "ระงับ",
+      "unbanAction": "ปลดระงับ",
+      "deleteAction": "ลบผู้ใช้",
+      "banConfirm": "ระงับบัญชี {name}? ผู้ใช้รายนี้จะเข้าใช้งานไม่ได้จนกว่าจะปลดระงับ",
+      "unbanConfirm": "ปลดระงับบัญชี {name}?",
+      "deleteConfirm": "ลบบัญชี {name}? การลบไม่สามารถย้อนกลับได้"
     },
     "eserviceEditor": {
       "title": "จัดการ e-Services",

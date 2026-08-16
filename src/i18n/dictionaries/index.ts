@@ -375,6 +375,7 @@ export interface Dictionary {
       trendTarget: string;
       toolScoreHistory: string;
       toolAuditLogs: string;
+      toolUsers: string;
     };
     themeEditor: {
       title: string;
@@ -572,6 +573,7 @@ export interface Dictionary {
       enTab: string;
       previewLabel: string;
       previewEmpty: string;
+      openFullPreview: string;
       saveLabel: string;
       savingLabel: string;
       savedLabel: string;
@@ -609,6 +611,14 @@ export interface Dictionary {
       publishedYes: string;
       publishedNo: string;
       previewLabel: string;
+      openFullPreview: string;
+      visualMode: string;
+      jsonMode: string;
+      dragHint: string;
+      nodeContainer: string;
+      nodeImage: string;
+      nodeTable: string;
+      nodeWidget: string;
       saveLabel: string;
       savingLabel: string;
       savedLabel: string;
@@ -791,6 +801,31 @@ export interface Dictionary {
       generatedLabel: string;
       printLabel: string;
       backLabel: string;
+    };
+    users: {
+      title: string;
+      subtitle: string;
+      listEmpty: string;
+      userLabel: string;
+      roleLabel: string;
+      statusLabel: string;
+      joinedLabel: string;
+      actionsLabel: string;
+      roles: {
+        officer: string;
+        director: string;
+        itaCoordinator: string;
+        superAdmin: string;
+      };
+      statusActive: string;
+      statusBanned: string;
+      statusSuperAdmin: string;
+      banAction: string;
+      unbanAction: string;
+      deleteAction: string;
+      banConfirm: string;
+      unbanConfirm: string;
+      deleteConfirm: string;
     };
     eserviceEditor: {
       title: string;

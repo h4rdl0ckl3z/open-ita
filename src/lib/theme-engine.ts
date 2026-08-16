@@ -151,6 +151,144 @@ function themeSettingsPaletteToCss(palette: ColorPalette): string {
  * palette (light + optional dark), radius, font families, base font size,
  * component-variant variables and the raw `customCss`.
  */
+/* ==========================================================================
+   ThemeConfig ⇄ ThemeSettingsConfig converters
+   ========================================================================== */
+
+/** CSS family stacks stored in `theme_settings.typography` per font id. */
+const FONT_STACK: Record<BodyFontId | HeadingFontId, string> = {
+  "noto-sans": "Noto Sans Thai, sans-serif",
+  "noto-serif": "Noto Serif Thai, serif",
+  sarabun: "Sarabun, sans-serif",
+  kanit: "Kanit, sans-serif",
+  prompt: "Prompt, sans-serif",
+};
+
+/** Reverse `FONT_STACK` — find the font id by family name in a CSS stack. */
+function stackToFontId(
+  stack: string,
+  fallback: BodyFontId | HeadingFontId,
+): BodyFontId | HeadingFontId {
+  const s = stack.toLowerCase();
+  if (s.includes("sarabun")) return "sarabun";
+  if (s.includes("kanit")) return "kanit";
+  if (s.includes("prompt")) return "prompt";
+  if (s.includes("noto serif")) return "noto-serif";
+  if (s.includes("noto sans")) return "noto-sans";
+  return fallback;
+}
+
+/** Editor palette → `theme_settings` ColorPalette (card/border/ring derived). */
+function paletteToColorPalette(p: ThemePalette): ColorPalette {
+  return {
+    primary: p.primary,
+    primaryForeground: p.primaryForeground,
+    secondary: p.secondary,
+    secondaryForeground: p.secondaryForeground,
+    accent: p.accent,
+    accentForeground: p.accentForeground,
+    background: p.background,
+    foreground: p.foreground,
+    card: p.background,
+    cardForeground: p.foreground,
+    border: p.secondary,
+    ring: p.primary,
+  };
+}
+
+/** `theme_settings` ColorPalette → editor palette; gold/navy keep defaults. */
+function colorPaletteToPalette(
+  c: ColorPalette,
+  defaults: ThemePalette,
+): ThemePalette {
+  return {
+    primary: c.primary,
+    primaryForeground: c.primaryForeground,
+    secondary: c.secondary,
+    secondaryForeground: c.secondaryForeground,
+    accent: c.accent,
+    accentForeground: c.accentForeground,
+    background: c.background,
+    foreground: c.foreground,
+    mutedForeground: defaults.mutedForeground,
+    gold: defaults.gold,
+    goldForeground: defaults.goldForeground,
+    navy: defaults.navy,
+  };
+}
+
+const DEFAULT_COMPONENTS: ComponentThemeConfig = {
+  headerStyle: "sticky",
+  footerStyle: "expanded",
+  buttonStyle: "rounded",
+  cardVariant: "bordered",
+};
+
+/**
+ * Convert the editor's `ThemeConfig` (draft) into a `ThemeSettingsConfig`
+ * row. Colors/typography come from the draft; the row identity, component
+ * variants and custom CSS are preserved from the existing row (if any).
+ * Used by `saveTheme` so the active `theme_settings` row (which the root
+ * layout renders as CSS variables) follows the editor's palette.
+ */
+export function themeConfigToThemeSettingsConfig(
+  theme: ThemeConfig,
+  existing?: ThemeSettingsConfig,
+): ThemeSettingsConfig {
+  return {
+    themeName:
+      existing?.themeName ?? { th: "ธีมที่ปรับแต่ง", en: "Custom theme" },
+    isDarkModeEnabled: existing?.isDarkModeEnabled ?? true,
+    lightColors: paletteToColorPalette(theme.tokens.palette.light),
+    darkColors: paletteToColorPalette(theme.tokens.palette.dark),
+    typography: {
+      fontFamily: {
+        heading: FONT_STACK[theme.tokens.fontHeading],
+        body: FONT_STACK[theme.tokens.fontFamily],
+      },
+      baseFontSize: existing?.typography.baseFontSize ?? "16px",
+      borderRadius: theme.tokens.shape === "sharp" ? "0rem" : "0.5rem",
+    },
+    components: existing?.components ?? DEFAULT_COMPONENTS,
+    customCss: existing?.customCss,
+  };
+}
+
+/**
+ * Convert an active `theme_settings` row back into the editor's `ThemeConfig`
+ * so the editor shows the colors/typography the site actually renders.
+ * `base` supplies the layout (hero/sections live in `web_config`, not
+ * `theme_settings`) and the gold/navy brand defaults.
+ */
+export function themeSettingsToThemeConfig(
+  config: ThemeSettingsConfig,
+  base: ThemeConfig,
+): ThemeConfig {
+  return {
+    ...base,
+    tokens: {
+      palette: {
+        light: colorPaletteToPalette(config.lightColors, base.tokens.palette.light),
+        dark: colorPaletteToPalette(
+          config.darkColors ?? config.lightColors,
+          base.tokens.palette.dark,
+        ),
+      },
+      fontFamily: stackToFontId(
+        config.typography.fontFamily.body,
+        "noto-sans",
+      ) as BodyFontId,
+      fontHeading: stackToFontId(
+        config.typography.fontFamily.heading,
+        "noto-serif",
+      ) as HeadingFontId,
+      shape:
+        config.typography.borderRadius === "0rem" ? "sharp" : "rounded",
+    },
+    layout: base.layout,
+  };
+}
+
 export function themeSettingsToCss(config: ThemeSettingsConfig): string {
   const { typography, components } = config;
   const darkPalette = config.darkColors ? themeSettingsPaletteToCss(config.darkColors) : "";

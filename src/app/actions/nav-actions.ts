@@ -29,7 +29,9 @@ async function requireAdmin(): Promise<string | null> {
   return user.id;
 }
 
-/** Invalidate every surface that renders the nav tree. */
+/** Invalidate every surface that renders the nav tree — revalidates the
+ *  public chrome paths (the nav rows themselves are per-request React
+ *  `cache()`, so no tag store exists to clear). */
 function revalidateSiteNav(): void {
   revalidatePath("/", "layout");
   revalidatePath("/th", "layout");

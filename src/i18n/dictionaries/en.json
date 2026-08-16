@@ -479,7 +479,8 @@
       "trendAverage": "Average",
       "trendTarget": "Target",
       "toolScoreHistory": "ITA score history",
-      "toolAuditLogs": "Audit logs"
+      "toolAuditLogs": "Audit logs",
+      "toolUsers": "Users & roles"
     },
     "themeEditor": {
       "title": "Theme editor",
@@ -677,6 +678,7 @@
       "enTab": "English",
       "previewLabel": "Preview (Tiptap renderer)",
       "previewEmpty": "No content yet — type in a content tab to see the preview",
+      "openFullPreview": "Open full preview",
       "saveLabel": "Save page",
       "savingLabel": "Saving…",
       "savedLabel": "Saved",
@@ -714,6 +716,14 @@
       "publishedYes": "Published",
       "publishedNo": "Draft",
       "previewLabel": "Preview (PageRenderer)",
+      "openFullPreview": "Open full preview",
+      "visualMode": "Visual (drag & drop)",
+      "jsonMode": "JSON",
+      "dragHint": "Drag components from the left into the canvas — the layout JSON updates automatically",
+      "nodeContainer": "Container",
+      "nodeImage": "Image",
+      "nodeTable": "Table",
+      "nodeWidget": "Widget",
       "saveLabel": "Save page",
       "savingLabel": "Saving…",
       "savedLabel": "Saved",
@@ -896,6 +906,31 @@
       "generatedLabel": "Generated",
       "printLabel": "Print / Save as PDF",
       "backLabel": "Back to audit logs"
+    },
+    "users": {
+      "title": "Users & roles",
+      "subtitle": "Manage user accounts and RBAC roles — change roles, ban/unban or delete accounts, audit-logged (superAdmin only)",
+      "listEmpty": "No users found",
+      "userLabel": "User",
+      "roleLabel": "Role",
+      "statusLabel": "Status",
+      "joinedLabel": "Joined",
+      "actionsLabel": "Actions",
+      "roles": {
+        "officer": "Officer",
+        "director": "Director",
+        "itaCoordinator": "ITA Coordinator",
+        "superAdmin": "Super Admin"
+      },
+      "statusActive": "Active",
+      "statusBanned": "Banned",
+      "statusSuperAdmin": "Super Admin",
+      "banAction": "Ban",
+      "unbanAction": "Unban",
+      "deleteAction": "Delete user",
+      "banConfirm": "Ban {name}? This user won't be able to sign in until unbanned",
+      "unbanConfirm": "Unban {name}?",
+      "deleteConfirm": "Delete {name}? This cannot be undone"
     },
     "eserviceEditor": {
       "title": "Manage e-Services",

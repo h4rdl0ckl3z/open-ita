@@ -5,7 +5,9 @@ import { admin, lastLoginMethod, username } from "better-auth/plugins";
 
 import { getDb } from "@/db";
 import { accounts, sessions, users, verifications } from "@/db/schema/auth-schema";
+import { authI18n } from "@/lib/auth-i18n";
 import { ac, roles } from "@/lib/auth-permissions";
+import { i18n } from "@better-auth/i18n";
 
 /**
  * Better Auth server instance — the /api/auth/* catch-all handler and the
@@ -20,14 +22,14 @@ import { ac, roles } from "@/lib/auth-permissions";
 export const auth = betterAuth({
   database: process.env.DATABASE_URL
     ? drizzleAdapter(getDb(), {
-        provider: "pg",
-        usePlural: true,
-        // Drizzle 0.45's new `drizzle({ client })` API doesn't carry the
-        // schema on the instance — pass the auth tables explicitly so the
-        // adapter can resolve the "users"/"sessions"/"accounts"/"verifications"
-        // models (plural keys match `usePlural: true`).
-        schema: { users, sessions, accounts, verifications },
-      })
+      provider: "pg",
+      usePlural: true,
+      // Drizzle 0.45's new `drizzle({ client })` API doesn't carry the
+      // schema on the instance — pass the auth tables explicitly so the
+      // adapter can resolve the "users"/"sessions"/"accounts"/"verifications"
+      // models (plural keys match `usePlural: true`).
+      schema: { users, sessions, accounts, verifications },
+    })
     : memoryAdapter({}),
   /** Signing secret — required in production; dev auto-generates per process. */
   secret: process.env.BETTER_AUTH_SECRET,
@@ -42,11 +44,14 @@ export const auth = betterAuth({
     enabled: true,
   },
   plugins: [
+    // Translates auth error messages: Thai for /th routes, English otherwise
+    // (src/lib/auth-i18n.ts).
+    authI18n,
     username(),
     // RBAC (plan §7): `ac`/`roles` gate the admin plugin's own endpoints;
     // only `superAdmin` counts as an admin role for user management, and
-    // new sign-ups default to `officer` (the org's line-level ITA role).
-    admin({ ac, roles, adminRoles: ["superAdmin"], defaultRole: "officer" }),
+    // new sign-ups default to `user` (the org's line-level ITA role).
+    admin({ ac, roles, adminRoles: ["superAdmin"], defaultRole: "user" }),
     // Tracks the last auth method (email / OAuth) so the sign-in view can
     // show a "last used" badge (LastUsedBadge) — cookie-backed, no DB table.
     lastLoginMethod(),

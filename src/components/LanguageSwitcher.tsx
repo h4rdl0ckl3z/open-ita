@@ -1,7 +1,9 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
+import { setLocaleCookie } from "@/lib/locale-cookie";
 import { cn } from "@/lib/utils";
 import { locales, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -16,13 +18,23 @@ export function LanguageSwitcher({
   variant?: "default" | "navy";
 }) {
   const pathname = usePathname();
-  const router = useRouter();
+
+  // Keep the `lang` cookie in sync with the active locale — the Better Auth
+  // i18n plugin reads it to return auth error messages in the same language
+  // the user is browsing in (see src/lib/auth-i18n.ts).
+  useEffect(() => {
+    setLocaleCookie(currentLang);
+  }, [currentLang]);
 
   function switchTo(next: Locale) {
     if (next === currentLang) return;
     const segments = pathname.split("/");
     segments[1] = next;
-    router.push(segments.join("/") || `/${next}`);
+    // Hard navigation — a full page load on language switch. This avoids
+    // client-side RSC navigation being aborted mid-flight during a cold
+    // Turbopack compile (the dev-mode "enqueueModel" / "reading 'stack'"
+    // stream crash), and is the standard pattern for bilingual sites.
+    window.location.assign(segments.join("/") || `/${next}`);
   }
 
   return (

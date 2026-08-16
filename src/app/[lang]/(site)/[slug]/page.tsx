@@ -12,6 +12,7 @@ import {
   getDynamicPageBySlug,
   getPageBySlug,
   getPostByItaId,
+  getSiteNavBreadcrumb,
 } from "@/lib/data-service";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { renderTiptap } from "@/lib/tiptap-render";
@@ -84,11 +85,17 @@ export default async function SlugPage({
   // Public dynamic page (Craft.js renderer) — no auth.
   const page = await getDynamicPageBySlug(slug);
   if (page) {
+    // Menu-hierarchy breadcrumb from sys_navigation, page title appended.
+    const navCrumbs = await getSiteNavBreadcrumb(
+      `/${lang}/${slug}`,
+      lang,
+      dict,
+    );
     return (
       <>
         <PageHeader
           crumbs={[
-            { label: dict.nav.home, href: navUrl("home", lang) },
+            ...navCrumbs,
             { label: getLocalizedText(page.title, lang) },
           ]}
           title={getLocalizedText(page.title, lang)}
@@ -106,11 +113,16 @@ export default async function SlugPage({
   const tiptapPage = await getPageBySlug(slug);
   if (tiptapPage) {
     const html = renderTiptap(tiptapPage.content[lang as "th" | "en"]);
+    const navCrumbs = await getSiteNavBreadcrumb(
+      `/${lang}/${slug}`,
+      lang,
+      dict,
+    );
     return (
       <>
         <PageHeader
           crumbs={[
-            { label: dict.nav.home, href: navUrl("home", lang) },
+            ...navCrumbs,
             { label: getLocalizedText(tiptapPage.title, lang) },
           ]}
           title={getLocalizedText(tiptapPage.title, lang)}

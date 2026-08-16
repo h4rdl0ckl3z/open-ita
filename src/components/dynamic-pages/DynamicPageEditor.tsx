@@ -1,10 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { Eye, Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ExternalLink, Eye, Plus, Trash2 } from "lucide-react";
 
 import { saveDynamicPage } from "@/app/actions/dynamic-page-actions";
 import { PageRenderer } from "@/components/builder/page-renderer";
+import { ContainerNode } from "@/components/builder/nodes/container-node";
+import { ImageNode } from "@/components/builder/nodes/image-node";
+import { TableNode } from "@/components/builder/nodes/table-node";
+import { WidgetNode } from "@/components/builder/nodes/widget-node";
+import {
+  VisualBuilder,
+  type BuilderItem,
+} from "@/components/builder/visual-editor";
+import type { Locale } from "@/i18n/config";
+import { getLocalizedText } from "@/lib/i18n-utils";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,10 +66,12 @@ function parseLayout(json: string): Record<string, unknown> | null {
 
 export function DynamicPageEditor({
   dict,
+  lang,
   initialPage,
   initialSlug,
 }: {
   dict: Dictionary;
+  lang: Locale;
   initialPage: DynamicPageRow | null;
   initialSlug: string;
 }) {
@@ -82,8 +95,64 @@ export function DynamicPageEditor({
     kind: "saved" | "error";
     message: string;
   } | null>(null);
+  const [mode, setMode] = useState<"visual" | "json">("visual");
 
   const layoutValid = parseLayout(layoutJson) !== null;
+
+  /** Palette entries — one draggable row per supported builder node. */
+  const paletteItems: BuilderItem[] = [
+    { key: "container", label: t.nodeContainer, node: <ContainerNode /> },
+    { key: "image", label: t.nodeImage, node: <ImageNode /> },
+    { key: "table", label: t.nodeTable, node: <TableNode /> },
+    { key: "widget", label: t.nodeWidget, node: <WidgetNode /> },
+  ];
+
+  /**
+   * Draft-aware full preview: stash the unsaved layout in sessionStorage,
+   * then open the preview route in a new tab. The new tab (opened via
+   * window.open) receives a copy of this tab's sessionStorage, so the
+   * preview shows the current draft — not the saved DB row.
+   */
+  const openFullPreview = useCallback(() => {
+    const s = slug.trim();
+    if (!s) return;
+    const id =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : String(Date.now());
+    const draft = {
+      title: getLocalizedText({ th: titleTh, en: titleEn }, lang),
+      layoutNodes: layoutJson,
+    };
+    try {
+      sessionStorage.setItem(`dp-preview-${id}`, JSON.stringify(draft));
+    } catch {
+      // Storage unavailable (e.g. private mode) — the preview tab will just
+      // show the "no draft" notice.
+    }
+    window.open(
+      `/${lang}/preview/dynamic-page?id=${id}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  }, [slug, titleTh, titleEn, layoutJson, lang]);
+
+  // Ctrl/Cmd+Shift+P opens the full-screen preview without reaching for the
+  // mouse.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.shiftKey &&
+        (event.key === "P" || event.key === "p")
+      ) {
+        event.preventDefault();
+        openFullPreview();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [openFullPreview]);
 
   const updateBlock = (
     index: number,
@@ -240,19 +309,77 @@ export function DynamicPageEditor({
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <h2 className="font-heading text-lg font-bold text-foreground">
-            {t.layoutLabel}
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-heading text-lg font-bold text-foreground">
+              {t.layoutLabel}
+            </h2>
+            <div
+              role="group"
+              aria-label={t.layoutLabel}
+              className="inline-flex shrink-0 rounded-full border border-border p-0.5 text-xs font-semibold"
+            >
+              <button
+                type="button"
+                onClick={() => setMode("visual")}
+                aria-pressed={mode === "visual"}
+                className={cn(
+                  "rounded-full px-2.5 py-1 transition-colors",
+                  mode === "visual"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t.visualMode}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("json")}
+                aria-pressed={mode === "json"}
+                className={cn(
+                  "rounded-full px-2.5 py-1 transition-colors",
+                  mode === "json"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t.jsonMode}
+              </button>
+            </div>
+          </div>
           <p className="mt-1 text-xs text-muted-foreground">{t.layoutHint}</p>
-          <Textarea
-            aria-label={t.layoutLabel}
-            value={layoutJson}
-            onChange={(event) => setLayoutJson(event.target.value)}
-            rows={16}
-            className={`mt-3 font-mono text-xs ${layoutValid ? "" : "border-destructive"}`}
-          />
-          {!layoutValid && (
-            <p className="mt-1 text-xs text-destructive">{t.layoutInvalid}</p>
+
+          {mode === "visual" ? (
+            layoutValid ? (
+              <div className="mt-3">
+                <VisualBuilder
+                  serializedState={layoutJson}
+                  onChange={setLayoutJson}
+                  palette={paletteItems}
+                />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {t.dragHint}
+                </p>
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-destructive">
+                {t.layoutInvalid}
+              </p>
+            )
+          ) : (
+            <>
+              <Textarea
+                aria-label={t.layoutLabel}
+                value={layoutJson}
+                onChange={(event) => setLayoutJson(event.target.value)}
+                rows={16}
+                className={`mt-3 font-mono text-xs ${layoutValid ? "" : "border-destructive"}`}
+              />
+              {!layoutValid && (
+                <p className="mt-1 text-xs text-destructive">
+                  {t.layoutInvalid}
+                </p>
+              )}
+            </>
           )}
         </div>
 
@@ -410,6 +537,17 @@ export function DynamicPageEditor({
           <h2 className="font-heading text-lg font-bold text-foreground">
             {t.previewLabel}
           </h2>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="ml-auto gap-1.5"
+            disabled={!slug.trim()}
+            onClick={openFullPreview}
+          >
+            <ExternalLink className="size-3.5" aria-hidden />
+            {t.openFullPreview}
+          </Button>
         </div>
         <div className="mt-4 overflow-hidden rounded-xl border border-border bg-background">
           {layoutValid ? (

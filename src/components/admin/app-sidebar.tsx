@@ -16,6 +16,7 @@ import {
   Palette,
   ScrollText,
   Settings2,
+  Users,
 } from "lucide-react";
 
 import {
@@ -185,6 +186,12 @@ export function AppSidebar({
         href: `${base}/audit-logs`,
         label: t.toolAuditLogs,
         icon: ScrollText,
+      },
+      {
+        key: "users",
+        href: `${base}/users`,
+        label: t.toolUsers,
+        icon: Users,
       },
     ],
     [base, t],
