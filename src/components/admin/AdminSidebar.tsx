@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpenText,
   ChevronRight,
@@ -47,6 +47,8 @@ import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 
+const CONFIG_OPEN_KEY = "open-ita:admin-config-open";
+
 /**
  * Admin section sidebar, modeled on the shadcn/ui `sidebar-07` block ("a
  * sidebar that collapses to icons"). Desktop shows a full-height vertical
@@ -72,11 +74,17 @@ export function AdminSidebar({
   const pathname = usePathname();
   const { data: session } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Persisted per-browser (localStorage): whether the "Configuration" group
+  // is expanded. Applied after mount (two-pass) so the server render always
+  // matches the client's first render; `configHydratedRef` makes the write
+  // effect skip its first run so it never overwrites the stored value before
+  // the read applies it.
+  const [configOpen, setConfigOpen] = useState(true);
+  const configHydratedRef = useRef(false);
   // Initialized from the server-rendered cookie value, so the first paint
   // already reflects the stored preference — no flash while the client
   // hydrates. Toggling writes the cookie back (see the effect below).
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
-  const [configOpen, setConfigOpen] = useState(true);
 
   const mainNav = useMemo(
     () => [
@@ -118,6 +126,30 @@ export function AdminSidebar({
   useEffect(() => {
     writeSidebarCollapsedCookie(collapsed);
   }, [collapsed]);
+
+  useEffect(() => {
+    // Async read so the server render (expanded) matches the client's first
+    // render; the stored preference is applied right after mount.
+    queueMicrotask(() => {
+      try {
+        if (window.localStorage.getItem(CONFIG_OPEN_KEY) === "0") {
+          setConfigOpen(false);
+        }
+      } catch {
+        // Private mode / storage disabled — preference just won't persist.
+      }
+      configHydratedRef.current = true;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!configHydratedRef.current) return;
+    try {
+      window.localStorage.setItem(CONFIG_OPEN_KEY, configOpen ? "1" : "0");
+    } catch {
+      // Private mode / storage disabled — preference just won't persist.
+    }
+  }, [configOpen]);
 
   // [ / ] keyboard shortcuts (dispatched by AdminKeyboardShortcuts) toggle
   // the sidebar; clicking the header toggle does the same.
