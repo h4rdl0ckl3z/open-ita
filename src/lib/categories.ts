@@ -1,4 +1,4 @@
-import type { ItaCategory } from "@/types/open-ita";
+import type { ItaCategory } from "@/types/ita";
 import type { Dictionary } from "@/i18n/request";
 
 /** Canonical display order for document categories. */

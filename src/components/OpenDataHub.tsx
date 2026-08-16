@@ -228,11 +228,11 @@ export async function OpenDataHub({
                       <span>
                         {dict.opendata.published}: {formatDate(doc.publishDate, lang)}
                       </span>
-                      <span>{doc.fileSize}</span>
+                      <span>{doc.fileSizeLabel}</span>
                     </p>
                   </div>
                   <a
-                    href={doc.fileUrl}
+                    href={doc.documentUrl}
                     download
                     aria-label={`${dict.opendata.download}: ${getLocalizedText(doc.title, lang)}`}
                     className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

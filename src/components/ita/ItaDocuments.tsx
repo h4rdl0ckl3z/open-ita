@@ -7,7 +7,7 @@ import { categoryLabel, itaCodeSlug } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { itaDocUrl, navUrl } from "@/lib/nav-url";
-import type { ItaDocument } from "@/types/open-ita";
+import type { ItaDocument } from "@/types/ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -78,7 +78,7 @@ export function ItaDocuments({
                     <span className="inline-flex items-center gap-1">
                       <FileDown className="size-3" aria-hidden />
                       <span className="sr-only">{dict.documents.size}: </span>
-                      {doc.fileSize}
+                      {doc.fileSizeLabel}
                     </span>
                   </div>
                 </div>
@@ -97,7 +97,7 @@ export function ItaDocuments({
                   </span>
                 </span>
                 <Button asChild variant="outline" size="sm">
-                  <a href={doc.fileUrl} download>
+                  <a href={doc.documentUrl} download>
                     <Download data-icon="inline-start" aria-hidden />
                     {dict.documents.download}
                   </a>

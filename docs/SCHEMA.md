@@ -53,11 +53,14 @@ table (23 tables).
 
 ### 1.2 Domain model
 
-The domain shapes live in `src/types/open-ita.ts` (`LocalizedText`, `ItaDocument`,
-`ItaIndicator`, `NewsItem`, `ProcurementNotice`, `ArchiveReport`, `EService`,
-`Department`, `ItaDocumentVersion`, `AuditLog`, `WebConfig`, `ThemeConfig`,
-`SiteConfig`, `CorporateContent`, `ItaPostContent`, …). JSONB columns are typed
-with `$type<…>()` so a row maps 1:1 onto those types.
+The domain shapes live in `src/types/open-ita.ts` (`LocalizedText`, `NewsItem`,
+`ProcurementNotice`, `ArchiveReport`, `EService`, `WebConfig`, `ThemeConfig`,
+`SiteConfig`, `CorporateContent`, `ItaPostContent`, …). The ITA portal's
+presentation types (`ItaIndicator`, `ItaDocument`, `ItaGroup`, `ItaStatus`,
+`ItaCategory`) are built on the drizzle-inferred row types in
+`src/types/ita.ts` (`$inferSelect` from `src/db/schema/ita.ts`) with read-time
+derived fields. JSONB columns are typed with `$type<…>()` so a row maps 1:1
+onto those types.
 
 ---
 

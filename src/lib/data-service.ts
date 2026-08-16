@@ -26,10 +26,6 @@ import type {
   CorporateContent,
   EService,
   EServiceCategory,
-  ItaCategory,
-  ItaDocument,
-  ItaGroup,
-  ItaIndicator,
   JobOpening,
   LocalizedText,
   NewsItem,
@@ -40,6 +36,12 @@ import type {
   ThemePreset,
   WebConfig,
 } from "@/types/open-ita";
+import type {
+  ItaCategory,
+  ItaDocument,
+  ItaGroup,
+  ItaIndicator,
+} from "@/types/ita";
 import type { DynamicBlock } from "@/db/schema/navigation";
 
 const IS_DEMO_MODE = SITE_CONFIG.isDemoMode;
@@ -384,6 +386,13 @@ function itaCategoryFromCode(code: string): ItaCategory {
   return "policy";
 }
 
+/** Human-readable file size label (e.g. "1.2 MB") from a byte count. */
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
+}
+
 async function queryDocuments(): Promise<ItaDocument[]> {
   const [{ itaDocuments, itaYear }, { getDb }, { asc, eq }] = await Promise.all([
     import("@/db/schema/ita"),
@@ -392,27 +401,21 @@ async function queryDocuments(): Promise<ItaDocument[]> {
   ]);
   const db = getDb();
   const rows = await db
-    .select({
-      id: itaDocuments.id,
-      itaYearId: itaDocuments.itaYearId,
-      title: itaDocuments.title,
-      documentUrl: itaDocuments.documentUrl,
-      fileSize: itaDocuments.fileSize,
-      sortOrder: itaDocuments.sortOrder,
-      itaCode: itaYear.itaCode,
-      year: itaYear.year,
-    })
+    .select()
     .from(itaDocuments)
     .innerJoin(itaYear, eq(itaDocuments.itaYearId, itaYear.id))
     .orderBy(asc(itaYear.itaCode), asc(itaDocuments.sortOrder));
   return rows.map((row) => ({
-    id: `${row.itaCode}-${row.itaYearId}`,
-    itaCode: row.itaCode,
-    title: row.title,
-    category: itaCategoryFromCode(row.itaCode),
-    fileUrl: row.documentUrl,
-    fileSize: row.fileSize ? `${row.fileSize} B` : "",
-    publishDate: `${row.year}-06-30`,
+    // The full `ita_documents` row (id, title, documentUrl, fileSize, …)
+    // plus the owning year's code/year and the derived display fields.
+    ...row.ita_documents,
+    itaCode: row.ita_year.itaCode,
+    year: row.ita_year.year,
+    category: itaCategoryFromCode(row.ita_year.itaCode),
+    fileSizeLabel: row.ita_documents.fileSize
+      ? formatFileSize(row.ita_documents.fileSize)
+      : "",
+    publishDate: `${row.ita_year.year}-06-30`,
     downloadCount: 0,
   }));
 }
@@ -438,9 +441,9 @@ async function queryIndicators(): Promise<ItaIndicator[]> {
   }
   return topics.map((topic) => {
     const codes = yearByCode.get(topic.itaCode) ?? [];
+    // The full `ita` row (itaCode, title) + the derived dashboard fields.
     return {
-      code: topic.itaCode,
-      title: topic.title,
+      ...topic,
       group: itaGroupFromCode(topic.itaCode),
       status: codes.length > 0 ? "published" : "pending",
       score: codes.length > 0 ? 100 : 0,

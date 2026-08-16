@@ -6,7 +6,7 @@ import { itaCodeSlug } from "@/lib/categories";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { itaDocUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
-import type { ItaDocument } from "@/types/open-ita";
+import type { ItaDocument } from "@/types/ita";
 
 export function RelatedDocRow({ doc, lang }: { doc: ItaDocument; lang: Locale }) {
   return (

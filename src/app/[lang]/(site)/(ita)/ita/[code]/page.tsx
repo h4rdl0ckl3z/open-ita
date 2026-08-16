@@ -96,10 +96,10 @@ export default async function ItaDetailPage({
   // indicator" navigation; without it the strip keeps the sequence.
   const orderedIndicators = [...allIndicators].sort((a, b) => {
     const num = (code: string) => Number.parseInt(code.replace(/\D/g, ""), 10);
-    return num(a.code) - num(b.code);
+    return num(a.itaCode) - num(b.itaCode);
   });
   const currentIndex = orderedIndicators.findIndex(
-    (indicator) => indicator.code === doc.itaCode,
+    (indicator) => indicator.itaCode === doc.itaCode,
   );
   const prevIndicator =
     currentIndex > 0 ? orderedIndicators[currentIndex - 1] : null;
@@ -145,7 +145,7 @@ export default async function ItaDetailPage({
               <div className="mt-6 flex items-stretch justify-between gap-3">
                 {prevIndicator ? (
                   <Link
-                    href={itaDocUrl(lang, itaCodeSlug(prevIndicator.code))}
+                    href={itaDocUrl(lang, itaCodeSlug(prevIndicator.itaCode))}
                     className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-border bg-card p-3 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     <ArrowLeft
@@ -157,7 +157,7 @@ export default async function ItaDetailPage({
                         {dict.docDetail.prevIndicator}
                       </span>
                       <span className="block truncate text-sm font-medium text-foreground">
-                        {prevIndicator.code} · {getLocalizedText(prevIndicator.title, lang)}
+                        {prevIndicator.itaCode} · {getLocalizedText(prevIndicator.title, lang)}
                       </span>
                     </span>
                   </Link>
@@ -166,7 +166,7 @@ export default async function ItaDetailPage({
                 )}
                 {nextIndicator ? (
                   <Link
-                    href={itaDocUrl(lang, itaCodeSlug(nextIndicator.code))}
+                    href={itaDocUrl(lang, itaCodeSlug(nextIndicator.itaCode))}
                     className="group flex min-w-0 flex-1 items-center justify-end gap-2.5 rounded-xl border border-border bg-card p-3 text-right shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     <span className="min-w-0">
@@ -174,7 +174,7 @@ export default async function ItaDetailPage({
                         {dict.docDetail.nextIndicator}
                       </span>
                       <span className="block truncate text-sm font-medium text-foreground">
-                        {nextIndicator.code} · {getLocalizedText(nextIndicator.title, lang)}
+                        {nextIndicator.itaCode} · {getLocalizedText(nextIndicator.title, lang)}
                       </span>
                     </span>
                     <ArrowRight
@@ -232,7 +232,7 @@ export default async function ItaDetailPage({
                       {dict.docDetail.size}
                     </dt>
                     <dd className="mt-1 font-medium text-foreground">
-                      {doc.fileSize}
+                      {doc.fileSizeLabel}
                     </dd>
                   </div>
                   <div>
@@ -246,7 +246,7 @@ export default async function ItaDetailPage({
                   </div>
                 </dl>
                 <Button asChild className="mt-7 w-full">
-                  <a href={doc.fileUrl} download>
+                  <a href={doc.documentUrl} download>
                     <Download data-icon="inline-start" aria-hidden />
                     {dict.docDetail.download}
                   </a>

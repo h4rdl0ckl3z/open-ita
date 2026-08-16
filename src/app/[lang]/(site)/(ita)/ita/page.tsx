@@ -39,10 +39,8 @@ import {
 } from "@/lib/data-service";
 import { formatDate } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
-import type {
-  ArchiveReport,
-  ItaDocument,
-} from "@/types/open-ita";
+import type { ArchiveReport } from "@/types/open-ita";
+import type { ItaDocument } from "@/types/ita";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [dict, lang] = await Promise.all([
@@ -534,7 +532,7 @@ function DocumentRow({
               className="size-3 shrink-0"
               aria-hidden
             />
-            {doc.fileSize}
+            {doc.fileSizeLabel}
           </span>
 
           <span className="inline-flex shrink-0 items-center gap-1">

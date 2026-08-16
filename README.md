@@ -88,7 +88,8 @@ audit trail, and a no-code **Theme Engine** editor) — fully bilingual
 │   ├── lib/                         # auth · data-service · config · theme-engine · i18n-utils ·
 │   │   │                            # audit (logAuditEvent) · theme-override · auth-permissions · seo · tiptap-render …
 │   ├── data/mock-data.ts            # Demo-mode mock dataset
-│   └── types/open-ita.ts            # Domain models (LocalizedText, ItaDocument, …)
+│   ├── types/open-ita.ts            # Domain models (LocalizedText, NewsItem, ThemeConfig, …)
+│   └── types/ita.ts                 # ITA portal types on drizzle rows (ItaIndicator, ItaDocument)
 ├── public/                          # downloads/ (PDFs), icons/, images/, sw.js
 ├── docs/SCHEMA.md                   # Database schema reference & maintenance guide
 ├── drizzle.config.ts                # Drizzle Kit config (schema: src/db/schema/*.ts)

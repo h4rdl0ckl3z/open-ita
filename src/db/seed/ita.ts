@@ -35,7 +35,7 @@ export async function seedIta(): Promise<void> {
     .insert(ita)
     .values(
       mockIndicators.map((indicator) => ({
-        itaCode: indicator.code,
+        itaCode: indicator.itaCode,
         title: indicator.title,
       })),
     )
@@ -51,8 +51,8 @@ export async function seedIta(): Promise<void> {
         year: SEED_YEAR,
         title: doc.title,
         documentType: "upload" as const,
-        documentUrl: doc.fileUrl,
-        fileKey: doc.fileUrl,
+        documentUrl: doc.documentUrl,
+        fileKey: doc.documentUrl,
       })),
     )
     .onConflictDoNothing({
@@ -83,8 +83,8 @@ export async function seedIta(): Promise<void> {
         itaYearId: yr.id,
         title: doc.title,
         documentType: "upload" as const,
-        documentUrl: doc.fileUrl,
-        fileKey: doc.fileUrl,
+        documentUrl: doc.documentUrl,
+        fileKey: doc.documentUrl,
         sortOrder: 0,
       };
     })

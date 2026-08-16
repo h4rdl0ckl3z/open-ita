@@ -25,7 +25,7 @@ import { itaCodeSlug } from "@/lib/categories";
 import { ITA_GROUP_ORDER } from "@/lib/nav-link";
 import { itaDocUrl, navUrl, siteUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
-import type { ItaGroup, ItaIndicator, ItaStatus } from "@/types/open-ita";
+import type { ItaGroup, ItaIndicator, ItaStatus } from "@/types/ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -142,7 +142,7 @@ export function ItaDashboard({
       }
       if (!q) return true;
       return (
-        indicator.code.toLowerCase().includes(q) ||
+        indicator.itaCode.toLowerCase().includes(q) ||
         getLocalizedText(indicator.title, lang).toLowerCase().includes(q)
       );
     });
@@ -183,7 +183,7 @@ export function ItaDashboard({
     () =>
       Object.entries(componentProgress ?? {})
         .map(([code, entry]) => {
-          const indicator = indicators.find((i) => i.code === code);
+          const indicator = indicators.find((i) => i.itaCode === code);
           return {
             code,
             title: getLocalizedText(indicator?.title, lang),
@@ -533,12 +533,12 @@ export function ItaDashboard({
                   <div className="grid gap-4 @xl:grid-cols-2">
                     {groupIndicators.map((indicator) => (
                       <IndicatorCard
-                        key={indicator.code}
+                        key={indicator.itaCode}
                         indicator={indicator}
                         lang={lang}
                         dict={dict}
                         statusLabel={statusLabel[indicator.status]}
-                        progress={componentProgress?.[indicator.code]}
+                        progress={componentProgress?.[indicator.itaCode]}
                       />
                     ))}
                   </div>
@@ -575,7 +575,7 @@ function IndicatorCard({
       : 0;
   return (
     <Link
-      href={itaDocUrl(lang, itaCodeSlug(indicator.code))}
+      href={itaDocUrl(lang, itaCodeSlug(indicator.itaCode))}
       className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card p-5 shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10"
     >
       {/* Gold accent line on hover — matches the e-Service cards */}
@@ -589,7 +589,7 @@ function IndicatorCard({
             variant="outline"
             className="shrink-0 rounded-md font-mono text-[11px]"
           >
-            {indicator.code}
+            {indicator.itaCode}
           </Badge>
           <p className="text-sm leading-snug font-medium text-foreground">
             {getLocalizedText(indicator.title, lang)}
@@ -627,7 +627,7 @@ function IndicatorCard({
                stays valid HTML. */
             <Popover>
               <PopoverTrigger
-                id={`ita-components-tooltip-${indicator.code}`}
+                id={`ita-components-tooltip-${indicator.itaCode}`}
                 nativeButton={false}
                 openOnHover
                 delay={150}
@@ -666,7 +666,7 @@ function IndicatorCard({
                   {dict.ita.summary.componentsTooltipTitle}
                 </p>
                 <Link
-                  href={siteUrl(`/${itaCodeSlug(indicator.code)}`, lang)}
+                  href={siteUrl(`/${itaCodeSlug(indicator.itaCode)}`, lang)}
                   className="inline-flex items-center gap-1 rounded-md bg-background/10 px-2 py-1 font-semibold underline-offset-2 transition-colors hover:bg-background/20 hover:underline"
                 >
                   {dict.ita.summary.componentsTooltipEdit}
@@ -682,7 +682,7 @@ function IndicatorCard({
             aria-valuenow={componentsPct}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={`${indicator.code} — ${dict.ita.summary.componentsSummary}`}
+            aria-label={`${indicator.itaCode} — ${dict.ita.summary.componentsSummary}`}
             className="h-1.5 min-w-6 flex-1 overflow-hidden rounded-full bg-muted"
           >
             <span
@@ -703,7 +703,7 @@ function IndicatorCard({
           aria-valuenow={indicator.score}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={indicator.code}
+          aria-label={indicator.itaCode}
           className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
         >
           <div

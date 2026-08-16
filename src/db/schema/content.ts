@@ -2,7 +2,7 @@
  * OpenITA — Content schema.
  *
  * Production tables for the domain content entities defined in
- * `src/types/open-ita.ts` (ItaDocument, ItaIndicator, NewsItem,
+ * `src/types/open-ita.ts` (NewsItem,
  * ProcurementNotice, ArchiveReport, EService, CorporateContent). They map the
  * domain types 1:1 and follow the conventions of `settings.ts`:
  *

@@ -30,7 +30,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-import type { Department } from "@/types/open-ita";
+import type { LocalizedText } from "@/types/open-ita";
 
 /**
  * Internal divisions (กอง/สำนัก/กลุ่มงาน). `code` is the stable machine key
@@ -43,7 +43,7 @@ export const departments = pgTable(
     id: uuid("id").default(sql`pg_catalog.gen_random_uuid()`).primaryKey(),
     /** Stable machine code, e.g. "FINANCE", "HR", "PROCUREMENT". */
     code: text("code").notNull(),
-    name: jsonb("name").$type<Department["name"]>().notNull(),
+    name: jsonb("name").$type<LocalizedText>().notNull(),
     description: text("description"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
@@ -62,6 +62,3 @@ export const departments = pgTable(
 /** Full rows as returned by a SELECT (includes audit timestamps). */
 export type DepartmentRow = typeof departments.$inferSelect;
 export type NewDepartmentRow = typeof departments.$inferInsert;
-
-/** Re-export for consumers that want the domain shape, not the row shape. */
-export type { Department };
