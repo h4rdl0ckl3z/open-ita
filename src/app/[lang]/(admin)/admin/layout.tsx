@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AdminBreadcrumb } from "@/components/admin/AdminBreadcrumb";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { readServerSidebarCollapsed } from "@/lib/admin-sidebar";
@@ -46,9 +47,14 @@ export default async function AdminLayout({
         lang={currentLang}
         defaultCollapsed={sidebarCollapsed}
       />
-      <main id="main" className="min-w-0 flex-1">
-        {children}
-      </main>
+      <div className="min-w-0 flex-1">
+        <div className="sticky top-0 z-30 hidden items-center border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:flex">
+          <AdminBreadcrumb dict={dict} lang={currentLang} />
+        </div>
+        <main id="main" className="min-w-0 flex-1">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }
