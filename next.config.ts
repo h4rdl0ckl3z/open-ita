@@ -28,7 +28,8 @@ const nextConfig: NextConfig = {
   // Demo mode → static export (`out/`) for host-anywhere demo deployments;
   // otherwise the self-contained Docker runner (`next build` emits
   // `.next/standalone` server.js, see Dockerfile).
-  output: IS_DEMO_MODE ? "export" : "standalone",
+  // Fixed deploy on Vercel
+  // output: IS_DEMO_MODE ? "export" : "standalone",
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
