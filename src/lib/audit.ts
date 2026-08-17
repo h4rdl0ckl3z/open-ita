@@ -20,7 +20,11 @@ export type AuditModule =
   | "DYNAMIC_PAGE"
   | "NAVIGATION"
   | "THEME"
-  | "E_SERVICE";
+  | "E_SERVICE"
+  | "USER_ADMIN"
+  | "ORG_CHART"
+  | "MEDIA"
+  | "POSTS";
 
 export type AuditAction =
   | "CREATE"
@@ -28,7 +32,10 @@ export type AuditAction =
   | "DELETE"
   | "APPROVE"
   | "REJECT"
-  | "SUBMIT";
+  | "SUBMIT"
+  | "BAN"
+  | "UNBAN"
+  | "E_CMS_EXPORT";
 
 export interface LogAuditEventParams {
   /** Feature module the event belongs to (schema.md §5 taxonomy). */

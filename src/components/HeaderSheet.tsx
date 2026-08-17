@@ -23,7 +23,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { SITE_CONFIG } from "@/lib/config";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { cn } from "@/lib/utils";
-import { getNavLinks, isNavLinkActive } from "@/lib/nav-link";
+import { isNavLinkActive, type NavLink } from "@/lib/nav-link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -31,18 +31,19 @@ export function HeaderSheet({
   dict,
   lang,
   indicatorCount,
+  links,
 }: {
   dict: Dictionary;
   lang: Locale;
   /** Total ITA indicators (41) — shown as a count badge on the ITA item. */
   indicatorCount: number;
+  /** Main menu — resolved by the layout from `sys_navigation`. */
+  links: NavLink[];
 }) {
   const [open, setOpen] = useState(false);
   // ITA submenu disclosure (mirrors the desktop dropdown on mobile).
   const [itaOpen, setItaOpen] = useState(false);
   const pathname = usePathname();
-
-  const links = getNavLinks(lang, dict);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>

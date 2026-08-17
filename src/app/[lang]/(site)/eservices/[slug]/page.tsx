@@ -29,6 +29,7 @@ import {
   getEServiceBySlug,
   getEServices,
   getRelatedEServices,
+  getSiteNavBreadcrumb,
 } from "@/lib/data-service";
 import { eserviceCategoryLabel, EServiceIcon } from "@/lib/eservices";
 import { cn } from "@/lib/utils";
@@ -77,6 +78,13 @@ export default async function EServiceDetailPage({
   const service = await getEServiceBySlug(slug);
   if (!service) notFound();
   const related = await getRelatedEServices(service);
+  // Menu-hierarchy breadcrumb from sys_navigation (e.g. หน้าแรก › บริการ),
+  // with the service title appended as the current crumb.
+  const navCrumbs = await getSiteNavBreadcrumb(
+    `/${lang}/eservices/${slug}`,
+    lang,
+    dict,
+  );
 
   const itaCode = /^O\d+$/i.test(service.code ?? "");
 
@@ -98,8 +106,7 @@ export default async function EServiceDetailPage({
     <>
       <PageHeader
           crumbs={[
-            { label: dict.nav.home, href: navUrl("home", lang) },
-            { label: dict.nav.eservices, href: navUrl("eservices", lang) },
+            ...navCrumbs,
             { label: getLocalizedText(service.title, lang) },
           ]}
           eyebrow={eserviceCategoryLabel(dict, service.category)}

@@ -1,1 +1,0 @@
-ALTER TABLE "ita_documents" ADD COLUMN "content" jsonb;

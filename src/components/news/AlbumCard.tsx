@@ -9,6 +9,7 @@ import { ImageViewer } from "./ImageViewer";
 
 import { formatDate } from "@/lib/format";
 import { getLocalizedText } from "@/lib/i18n-utils";
+import { getLocalizedMedia } from "@/lib/news-media";
 import { newsItemUrl } from "@/lib/nav-url";
 import type { NewsItem } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
@@ -32,14 +33,11 @@ export function AlbumCard({
   const [viewerOpen, setViewerOpen] = useState(false);
   const closeViewer = useCallback(() => setViewerOpen(false), []);
 
-  const coverImage = album.media?.coverImage;
+  const { coverImage, images } = getLocalizedMedia(album.media, lang);
   // Defensive — getGalleryAlbums() only returns items with a cover image.
   if (!coverImage) return null;
 
-  const albumImages =
-    album.media?.images && album.media.images.length > 0
-      ? album.media.images
-      : [coverImage];
+  const albumImages = images.length > 0 ? images : [coverImage];
 
   return (
     <article className="group h-full">

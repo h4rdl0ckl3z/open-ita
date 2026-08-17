@@ -4,13 +4,17 @@ import { useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   CheckCircle2,
+  ClipboardCopy,
   Crosshair,
+  Download,
   Eye,
   EyeOff,
   RotateCcw,
   Save,
   TriangleAlert,
+  Upload,
 } from "lucide-react";
 
 import { saveTheme } from "@/app/actions";
@@ -26,8 +30,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FONT_OPTIONS } from "@/lib/font-options";
+import { Textarea } from "@/components/ui/textarea";
 import {
   parseColor,
+  parseShadcnThemeCss,
+  themeToShadcnCss,
   tokensToCss,
   validateThemePairs,
 } from "@/lib/theme-engine";
@@ -102,6 +109,12 @@ export function ThemeEditor({
   const t = dict.admin.themeEditor;
   const [draft, setDraft] = useState<ThemeConfig>(initialTheme);
   const [saving, setSaving] = useState(false);
+  const [importCss, setImportCss] = useState("");
+  const [importMsg, setImportMsg] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+  const [exportCopied, setExportCopied] = useState(false);
   const [result, setResult] = useState<{
     kind: "saved" | "error";
     message: string;
@@ -157,6 +170,53 @@ export function ThemeEditor({
       // gov presets keep the current homepage layout.
       layout: preset.layout ?? current.layout,
     }));
+  }
+
+  /** Import a tweakcn / shadcn CSS paste into the draft (light + dark). */
+  function handleImport() {
+    const parsed = parseShadcnThemeCss(importCss);
+    if (!parsed) {
+      setImportMsg({
+        kind: "error",
+        text: t.importInvalid,
+      });
+      return;
+    }
+    const appliedLight = Object.keys(parsed.light).length > 0;
+    const appliedDark = Object.keys(parsed.dark).length > 0;
+    setResult(null);
+    setDraft((current) => ({
+      ...current,
+      tokens: {
+        ...current.tokens,
+        palette: {
+          light: appliedLight
+            ? { ...current.tokens.palette.light, ...parsed.light }
+            : current.tokens.palette.light,
+          dark: appliedDark
+            ? { ...current.tokens.palette.dark, ...parsed.dark }
+            : current.tokens.palette.dark,
+        },
+      },
+    }));
+    setImportMsg({
+      kind: "ok",
+      text: t.importApplied.replace(
+        "{n}",
+        String(Object.keys(parsed.light).length + Object.keys(parsed.dark).length),
+      ),
+    });
+  }
+
+  /** Copy the current theme as shadcn CSS variables for tweakcn/shadcn. */
+  async function handleExport() {
+    try {
+      await navigator.clipboard.writeText(themeToShadcnCss(draft));
+      setExportCopied(true);
+      window.setTimeout(() => setExportCopied(false), 2200);
+    } catch {
+      setImportMsg({ kind: "error", text: t.exportFailed });
+    }
   }
 
   function moveSection(index: number, delta: -1 | 1) {
@@ -257,6 +317,100 @@ export function ThemeEditor({
                 </span>
               </button>
             ))}
+          </CardContent>
+        </Card>
+
+        {/* Import / export community themes (tweakcn / shadcn) */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Upload className="size-4 text-gold" aria-hidden />
+              {t.importExportLabel}
+            </CardTitle>
+            <CardDescription>{t.importExportHint}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-6 lg:grid-cols-2">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium text-foreground">
+                  {t.importLabel}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExport}
+                >
+                  {exportCopied ? (
+                    <Check className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                  ) : (
+                    <ClipboardCopy className="size-4" aria-hidden />
+                  )}
+                  {exportCopied ? t.exportCopied : t.exportLabel}
+                </Button>
+              </div>
+              <Textarea
+                aria-label={t.importLabel}
+                value={importCss}
+                onChange={(event) => setImportCss(event.target.value)}
+                placeholder={t.importPlaceholder}
+                rows={7}
+                className="font-mono text-xs"
+              />
+              <div className="flex items-center gap-3">
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  onClick={handleImport}
+                  disabled={!importCss.trim()}
+                >
+                  <Download className="size-4" aria-hidden />
+                  {t.importApply}
+                </Button>
+                {importMsg && (
+                  <span
+                    className={
+                      importMsg.kind === "ok"
+                        ? "text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                        : "text-xs font-medium text-destructive"
+                    }
+                  >
+                    {importMsg.text}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="space-y-3">
+              <p className="text-sm font-medium text-foreground">
+                {t.importSourcesLabel}
+              </p>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li>
+                  <a
+                    href="https://tweakcn.com/community"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    tweakcn.com/community
+                  </a>{" "}
+                  {t.importSourceTweakcn}
+                </li>
+                <li>
+                  <a
+                    href="https://ui.shadcn.com/themes"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    ui.shadcn.com/themes
+                  </a>{" "}
+                  {t.importSourceShadcn}
+                </li>
+              </ul>
+              <p className="text-xs text-muted-foreground">{t.importHint}</p>
+            </div>
           </CardContent>
         </Card>
 

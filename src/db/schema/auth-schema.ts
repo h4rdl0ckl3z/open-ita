@@ -8,8 +8,6 @@ import {
   index,
 } from "drizzle-orm/pg-core";
 
-import { departments } from "./governance";
-
 export const users = pgTable("users", {
   id: uuid("id")
     .default(sql`pg_catalog.gen_random_uuid()`)
@@ -29,10 +27,6 @@ export const users = pgTable("users", {
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
-  /** Owning division — RBAC scoping unit (plan §7.3); null = not assigned. */
-  departmentId: uuid("department_id").references(() => departments.id, {
-    onDelete: "set null",
-  }),
 });
 
 export const sessions = pgTable(

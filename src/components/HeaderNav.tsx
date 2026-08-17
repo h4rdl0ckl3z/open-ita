@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { getNavLinks, isNavLinkActive, type NavLink } from "@/lib/nav-link";
+import { isNavLinkActive, type NavLink } from "@/lib/nav-link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 import { Button } from "./ui/button";
@@ -44,14 +44,16 @@ export function HeaderNav({
   dict,
   lang,
   indicatorCount,
+  links,
 }: {
   dict: Dictionary;
   lang: Locale;
   /** Total ITA indicators (41) — shown as a count badge on the ITA item. */
   indicatorCount: number;
+  /** Main menu — resolved by the layout from `sys_navigation`. */
+  links: NavLink[];
 }) {
   const pathname = usePathname();
-  const links = getNavLinks(lang, dict);
 
   return (
     <nav aria-label={dict.nav.main} className="hidden items-center gap-0.5 xl:flex">

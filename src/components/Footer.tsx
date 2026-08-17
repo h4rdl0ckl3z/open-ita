@@ -16,7 +16,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { SITE_CONFIG } from "@/lib/config";
 import { getOrgStats } from "@/lib/data-service";
 import { getLocalizedText } from "@/lib/i18n-utils";
-import { getNavLinks } from "@/lib/nav-link";
+import type { NavLink } from "@/lib/nav-link";
 import { navUrl, policyUrl, siteUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -63,12 +63,21 @@ async function FooterStats({ dict, lang }: { dict: Dictionary; lang: Locale }) {
   );
 }
 
-export function Footer({ dict, lang }: { dict: Dictionary; lang: Locale }) {
+export function Footer({
+  dict,
+  lang,
+  navLinks,
+}: {
+  dict: Dictionary;
+  lang: Locale;
+  /** Main menu — resolved by the layout from `sys_navigation`. */
+  navLinks: NavLink[];
+}) {
   const year = new Date().getFullYear();
   // Quick links come from the shared nav (single source of truth) — dropdown
   // children (the ITA submenu) are flattened so every destination is listed:
   // Home, e-Services, ITA Portal, ITA Documents, ITA Reports, News, Contact.
-  const links = getNavLinks(lang, dict).flatMap((link) =>
+  const links = navLinks.flatMap((link) =>
     link.children?.length ? link.children : [link],
   );
   const policyLinks = [

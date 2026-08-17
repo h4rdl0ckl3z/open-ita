@@ -66,6 +66,8 @@ export const sysNavigation = pgTable(
     /** Parent menu entry — null for root-level items. */
     parentId: integer("parent_id"),
     navTitle: jsonb("nav_title").$type<LocalizedText>().notNull(),
+    /** Lucide icon key rendered by the bottom nav / mobile sheet (optional). */
+    icon: varchar("icon", { length: 100 }),
     internalUrl: varchar("internal_url", { length: 255 }),
     externalUrl: varchar("external_url", { length: 500 }),
     /** '_self' | '_blank'. */

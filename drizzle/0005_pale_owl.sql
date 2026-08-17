@@ -1,0 +1,1 @@
+ALTER TABLE "sys_navigation" ADD COLUMN "icon" varchar(100);

@@ -1,1 +1,0 @@
-ALTER TABLE "e_services" ALTER COLUMN "service_url" SET NOT NULL;

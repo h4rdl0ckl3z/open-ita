@@ -3,6 +3,7 @@ import { Images, Video } from "lucide-react";
 import { MediaGallery } from "./MediaGallery";
 
 import { getLocalizedText } from "@/lib/i18n-utils";
+import { getLocalizedMedia } from "@/lib/news-media";
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 import type { NewsItem } from "@/types/open-ita";
@@ -26,7 +27,7 @@ export function NewsMedia({
   if (!media) return null;
 
   const d = dict.newsDetail;
-  const images = media.images ?? [];
+  const { images } = getLocalizedMedia(media, lang);
   const hasVideo = Boolean(media.youtubeId || media.videoUrl);
   const hasGallery = images.length > 0;
 

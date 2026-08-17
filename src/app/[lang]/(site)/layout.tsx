@@ -13,7 +13,7 @@ import { Providers } from "@/components/providers";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getDictionary } from "@/i18n/request";
 import { isLocale } from "@/i18n/config";
-import { getOrgStats } from "@/lib/data-service";
+import { getOrgStats, getSiteNavLinks } from "@/lib/data-service";
 
 /**
  * Public site chrome (Gov Web 3.0). Every page of the `(site)` route group
@@ -40,6 +40,9 @@ export default async function SiteLayout({
   // Total ITA indicators — passed to the header nav and the mobile bottom
   // nav, which both show a count badge on the ITA item.
   const { indicatorsTotal } = await getOrgStats();
+  // Main menu — DB-driven from `sys_navigation`, falling back to the static
+  // `getNavLinks()` when the table is empty (see getSiteNavLinks).
+  const navLinks = await getSiteNavLinks(currentLang, dict);
 
   return (
     <>
@@ -55,6 +58,7 @@ export default async function SiteLayout({
           dict={dict}
           lang={currentLang}
           indicatorCount={indicatorsTotal}
+          navLinks={navLinks}
         />
         <main id="main" className="min-w-0 flex-1 pt-0">
           <TooltipProvider>
@@ -70,12 +74,13 @@ export default async function SiteLayout({
           </TooltipProvider>
         </main>
       </div>
-      <Footer dict={dict} lang={currentLang} />
+      <Footer dict={dict} lang={currentLang} navLinks={navLinks} />
       {/* Mobile-only bottom navigation (hidden at lg+) */}
       <BottomNav
         dict={dict}
         lang={currentLang}
         indicatorCount={indicatorsTotal}
+        navLinks={navLinks}
       />
       {/* Floating action buttons (report shortcut + scroll to top) */}
       <FloatingActions dict={dict} lang={currentLang} />

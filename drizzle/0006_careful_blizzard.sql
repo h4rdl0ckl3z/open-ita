@@ -1,1 +1,0 @@
-ALTER TABLE "ita_indicators" ADD COLUMN "redirect_url" text;

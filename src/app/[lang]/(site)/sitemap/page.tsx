@@ -4,7 +4,6 @@ import { ChevronRight } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale } from "@/i18n/request";
-import { getNavLinks } from "@/lib/nav-link";
 import {
   egpNoticeUrl,
   egpUrl,
@@ -19,6 +18,7 @@ import {
   getNews,
   getProcurementNotices,
   getRecentDocuments,
+  getSiteNavLinks,
 } from "@/lib/data-service";
 import { itaCodeSlug } from "@/lib/categories";
 import { getLocalizedText } from "@/lib/i18n-utils";
@@ -55,7 +55,7 @@ export default async function SitemapPage() {
     getNews(),
     getProcurementNotices(),
   ]);
-  const mainLinks = getNavLinks(lang, dict);
+  const mainLinks = await getSiteNavLinks(lang, dict);
 
   return (
     <>

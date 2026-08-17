@@ -7,8 +7,9 @@ import { ItaYearEditor } from "@/components/ita/ItaYearEditor";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { buildMetadata } from "@/lib/seo";
 import {
-  getItaYearAdminRecord,
   getIndicators,
+  getInternalUrlOptions,
+  getItaYearAdminRecord,
 } from "@/lib/data-service";
 
 export async function generateMetadata({
@@ -48,13 +49,13 @@ export default async function ItaYearEditorAdminPage({
   const normalizedCode = itaCode.trim().toUpperCase();
   const parsedYear = isNew ? null : Number(year);
 
-  const [dict, lang, indicators, record] = await Promise.all([
-    getDictionary(),
-    getLocale(),
+  const [dict, lang] = await Promise.all([getDictionary(), getLocale()]);
+  const [indicators, record, internalUrlOptions] = await Promise.all([
     getIndicators(),
     isNew || !parsedYear
       ? Promise.resolve(undefined)
       : getItaYearAdminRecord(normalizedCode, parsedYear),
+    getInternalUrlOptions(lang),
   ]);
 
   const topic = indicators.find(
@@ -96,6 +97,7 @@ export default async function ItaYearEditorAdminPage({
         topicTitle={topic.title}
         isNew={isNew}
         initialRecord={record ?? null}
+        internalUrlOptions={internalUrlOptions}
       />
     </div>
   );

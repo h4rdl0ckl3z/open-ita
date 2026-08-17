@@ -3,11 +3,12 @@
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   Bold,
   CheckCircle2,
   Code,
+  ExternalLink,
   Eye,
   Heading2,
   Heading3,
@@ -26,6 +27,7 @@ import { savePageContent } from "@/app/actions/page-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getLocalizedText } from "@/lib/i18n-utils";
 import { renderTiptap } from "@/lib/tiptap-render";
 import { cn } from "@/lib/utils";
 import type { PagesRow } from "@/db/schema/pages";
@@ -243,6 +245,35 @@ export function PageEditor({
       })),
   });
 
+  /**
+   * Draft-aware full preview: stash the unsaved Tiptap HTML (already rendered
+   * via `renderTiptap`) in sessionStorage, then open the preview route in a
+   * new tab — the new tab receives this tab's sessionStorage copy, so it
+   * shows the current draft, not the saved DB row.
+   */
+  const openFullPreview = useCallback(() => {
+    const id =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : String(Date.now());
+    const draft = {
+      title: getLocalizedText({ th: titleTh, en: titleEn }, lang),
+      html: previewHtml[activeTab as "th" | "en"] ?? "",
+      lang: activeTab as "th" | "en",
+    };
+    try {
+      sessionStorage.setItem(`tp-preview-${id}`, JSON.stringify(draft));
+    } catch {
+      // Storage unavailable (e.g. private mode) — the preview tab will just
+      // show the "no draft" notice.
+    }
+    window.open(
+      `/${lang}/preview/tiptap?id=${id}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  }, [titleTh, titleEn, lang, activeTab, previewHtml]);
+
   async function handleSave() {
     if (!thEditor || !enEditor) return;
     const normalizedSlug = normalizeSlug(slug);
@@ -255,6 +286,9 @@ export function PageEditor({
     try {
       const response = await savePageContent({
         slug: normalizedSlug,
+        // Current slug when editing, so the action can rename the row and
+        // reject slug collisions across pages/dynamic_pages (see action).
+        previousSlug: initialSlug || undefined,
         title: { th: titleTh.trim(), en: titleEn.trim() },
         tiptapContent: {
           th: thEditor.getJSON(),
@@ -350,6 +384,17 @@ export function PageEditor({
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-foreground">
           <Eye className="size-4 text-primary" aria-hidden />
           {t.previewLabel}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="ml-auto gap-1.5"
+            disabled={!thEditor || !enEditor}
+            onClick={openFullPreview}
+          >
+            <ExternalLink className="size-3.5" aria-hidden />
+            {t.openFullPreview}
+          </Button>
         </h2>
         <div className="prose-ita mt-3 rounded-2xl border border-border bg-card p-5 sm:p-8">
           {previewHtml[activeTab as "th" | "en"] ? (

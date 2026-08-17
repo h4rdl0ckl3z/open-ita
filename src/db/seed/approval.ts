@@ -30,6 +30,9 @@ import {
 } from "@/db/schema/approval";
 
 const TEMPLATE_CODE = "DEFAULT";
+/** OIT confirmation workflow (`docs/e-sarabun.md` §2) — executives certify
+ * each indicator's data before the admin uploads the URL to ITAS. */
+const OIT_TEMPLATE_CODE = "TMP-OIT-APPROVAL";
 const SAMPLE_DOC_NUMBER = "APP-2026-001";
 
 /** Role-bound steps of the `DEFAULT` template (RBAC roles from auth-permissions). */
@@ -55,38 +58,68 @@ const TEMPLATE_STEPS: {
   },
 ];
 
-/** Seeds the approval template, sample document, steps and audit trail. */
-export async function seedApproval(actorUserId: string): Promise<void> {
-  const db = getDb();
-  const actor = actorUserId || "seed-admin";
+/** OIT confirmation steps — officer checks completeness → director
+ * confirms → agency head certifies (digital signature optional). */
+const OIT_TEMPLATE_STEPS: {
+  stepOrder: number;
+  stepName: { th: string; en: string };
+  approverRoleId: string;
+}[] = [
+  {
+    stepOrder: 1,
+    stepName: {
+      th: "เจ้าหน้าที่ ITA ตรวจสอบความครบถ้วนของข้อมูล OIT",
+      en: "ITA officer checks OIT data completeness",
+    },
+    approverRoleId: "itaCoordinator",
+  },
+  {
+    stepOrder: 2,
+    stepName: {
+      th: "ผู้อำนวยการยืนยันความถูกต้องของข้อมูล",
+      en: "Director confirms data accuracy",
+    },
+    approverRoleId: "director",
+  },
+  {
+    stepOrder: 3,
+    stepName: {
+      th: "หัวหน้าหน่วยงานลงนามรับรองก่อนนำขึ้น ITAS",
+      en: "Agency head certifies before ITAS upload",
+    },
+    approverRoleId: "superAdmin",
+  },
+];
 
-  /* 1. Template — unique code. */
-  const [insertedTemplate] = await db
+/** Inserts a template (unique code) and its steps (only when empty). */
+async function ensureTemplate(
+  db: ReturnType<typeof getDb>,
+  template: {
+    code: string;
+    name: { th: string; en: string };
+    description: { th: string; en: string };
+    steps: typeof TEMPLATE_STEPS;
+  },
+): Promise<number | null> {
+  const [inserted] = await db
     .insert(approvalTemplates)
     .values({
-      code: TEMPLATE_CODE,
-      name: {
-        th: "ขั้นตอนการอนุมัติมาตรฐาน",
-        en: "Standard approval workflow",
-      },
-      description: {
-        th: "ขั้นตอนการอนุมัติเอกสาร 3 ระดับสำหรับงานทั่วไป",
-        en: "Three-level document approval for general use",
-      },
+      code: template.code,
+      name: template.name,
+      description: template.description,
       isActive: true,
     })
     .onConflictDoNothing({ target: approvalTemplates.code })
     .returning({ id: approvalTemplates.id });
 
-  const [existingTemplate] = await db
+  const [existing] = await db
     .select({ id: approvalTemplates.id })
     .from(approvalTemplates)
-    .where(eq(approvalTemplates.code, TEMPLATE_CODE))
+    .where(eq(approvalTemplates.code, template.code))
     .limit(1);
-  const templateId = insertedTemplate?.id ?? existingTemplate?.id;
-  if (!templateId) return;
+  const templateId = inserted?.id ?? existing?.id;
+  if (!templateId) return null;
 
-  /* 2. Template steps — only when the template has none yet. */
   const stepCount = await db
     .select({ id: approvalTemplateSteps.id })
     .from(approvalTemplateSteps)
@@ -94,7 +127,7 @@ export async function seedApproval(actorUserId: string): Promise<void> {
     .limit(1);
   if (stepCount.length === 0) {
     await db.insert(approvalTemplateSteps).values(
-      TEMPLATE_STEPS.map((step) => ({
+      template.steps.map((step) => ({
         templateId,
         stepOrder: step.stepOrder,
         stepName: step.stepName,
@@ -103,12 +136,45 @@ export async function seedApproval(actorUserId: string): Promise<void> {
       })),
     );
   }
+  return templateId;
+}
 
-  /* 3. Sample document — unique document number. */
+/** Seeds the approval template, sample document, steps and audit trail. */
+export async function seedApproval(actorUserId: string): Promise<void> {
+  const db = getDb();
+  const actor = actorUserId || "seed-admin";
+
+  /* 1. Templates — unique codes. The DEFAULT workflow for general documents
+   * plus TMP-OIT-APPROVAL for the OIT confirmation flow (e-sarabun §2). */
+  const templateId = await ensureTemplate(db, {
+    code: TEMPLATE_CODE,
+    name: { th: "ขั้นตอนการอนุมัติมาตรฐาน", en: "Standard approval workflow" },
+    description: {
+      th: "ขั้นตอนการอนุมัติเอกสาร 3 ระดับสำหรับงานทั่วไป",
+      en: "Three-level document approval for general use",
+    },
+    steps: TEMPLATE_STEPS,
+  });
+  await ensureTemplate(db, {
+    code: OIT_TEMPLATE_CODE,
+    name: {
+      th: "การรับรองข้อมูล OIT ก่อนนำขึ้นระบบ ITAS",
+      en: "OIT data certification before ITAS upload",
+    },
+    description: {
+      th: "เจ้าหน้าที่ตรวจสอบ ผู้อำนวยการยืนยัน และหัวหน้าหน่วยงานลงนามรับรองข้อมูลตัวชี้วัด O1–O43 ตามเกณฑ์ ITA",
+      en: "Officer check → director confirmation → agency head certification of O1–O43 indicator data",
+    },
+    steps: OIT_TEMPLATE_STEPS,
+  });
+  if (!templateId) return;
+
+  /* 2. Sample document — unique document number (e-Saraban fields demo). */
   const [insertedDoc] = await db
     .insert(approvalDocuments)
     .values({
       documentNumber: SAMPLE_DOC_NUMBER,
+      documentCategory: "official_letter",
       templateId,
       requesterId: actor,
       title: {
@@ -118,6 +184,11 @@ export async function seedApproval(actorUserId: string): Promise<void> {
       description: {
         th: "เอกสารตัวอย่างเพื่อทดสอบขั้นตอนการอนุมัติ",
         en: "Sample document to exercise the approval workflow",
+      },
+      sarabanMetadata: {
+        speedClass: "normal",
+        secretClass: "normal",
+        senderAgencyCode: "ORG-THUNGSUK",
       },
       status: "pending",
       currentStepOrder: 1,
@@ -134,7 +205,7 @@ export async function seedApproval(actorUserId: string): Promise<void> {
   const documentId = insertedDoc?.id ?? existingDoc?.id;
   if (!documentId) return;
 
-  /* 4. Document step execution — unique (document_id, step_order). */
+  /* 3. Document step execution — unique (document_id, step_order). */
   await db
     .insert(approvalSteps)
     .values(
@@ -150,7 +221,7 @@ export async function seedApproval(actorUserId: string): Promise<void> {
       target: [approvalSteps.documentId, approvalSteps.stepOrder],
     });
 
-  /* 5. Demo audit entries — only when the tables are empty. */
+  /* 4. Demo audit entries — only when the tables are empty. */
   const auditCount = await db
     .select({ id: approvalAuditLogs.id })
     .from(approvalAuditLogs)
@@ -164,7 +235,7 @@ export async function seedApproval(actorUserId: string): Promise<void> {
     });
   }
 
-  /* 6. Demo audit trail — a realistic spread across modules, actions and
+  /* 5. Demo audit trail — a realistic spread across modules, actions and
    * dates so the `/admin/audit-logs` filters have something to search. Only
    * seeded when the table is empty (append-only compliance trail). */
   const sysAuditCount = await db

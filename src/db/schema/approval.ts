@@ -46,6 +46,34 @@ export type ApprovalStatus =
 /** Step status within an e-Approval workflow (`schema.md` §0). */
 export type StepStatus = "pending" | "approved" | "rejected" | "skipped";
 
+/**
+ * Document kind (`docs/e-sarabun.md` §1) — separates generic internal
+ * approval requests from official (ราชการ) correspondence: incoming/outgoing
+ * letters and circulars (หนังสือเวียน).
+ */
+export type DocumentCategory =
+  | "internal_approval"
+  | "official_letter"
+  | "circular_letter";
+
+/**
+ * e-Saraban / e-CMS 2.0 integration metadata (`docs/e-sarabun.md` §1) —
+ * speed & secrecy classes plus the sender/receiver agency codes and the
+ * e-CMS message id for inter-agency correspondence exchange.
+ */
+export type SarabanMetadata = {
+  /** ชั้นความเร็ว */
+  speedClass?: "normal" | "urgent" | "very_urgent" | "top_secret";
+  /** ชั้นความลับ */
+  secretClass?: "normal" | "secret" | "top_secret";
+  /** รหัสหน่วยงานผู้ส่ง */
+  senderAgencyCode?: string;
+  /** รหัสหน่วยงานผู้รับ */
+  receiverAgencyCode?: string;
+  /** ID สำหรับอ้างอิง e-CMS 2.0 */
+  ecmsMessageId?: string;
+};
+
 /** An uploaded attachment on an approval document. */
 export type ApprovalAttachment = {
   fileName: string;
@@ -104,6 +132,11 @@ export const approvalDocuments = pgTable(
   {
     id: serial("id").primaryKey(),
     documentNumber: varchar("document_number", { length: 100 }).notNull(),
+    /** Internal approval | official letter | circular letter (e-sarabun). */
+    documentCategory: varchar("document_category", { length: 50 })
+      .$type<DocumentCategory>()
+      .default("internal_approval")
+      .notNull(),
     templateId: integer("template_id").references(() => approvalTemplates.id, {
       onDelete: "set null",
     }),
@@ -115,6 +148,8 @@ export const approvalDocuments = pgTable(
       .default("draft")
       .notNull(),
     currentStepOrder: integer("current_step_order").default(1).notNull(),
+    /** e-CMS 2.0 / e-Saraban exchange metadata (speed/secrecy/agencies). */
+    sarabanMetadata: jsonb("saraban_metadata").$type<SarabanMetadata>(),
     attachments: jsonb("attachments")
       .$type<ApprovalAttachment[]>()
       .default([])
@@ -128,6 +163,7 @@ export const approvalDocuments = pgTable(
     docNumIdx: uniqueIndex("approval_docs_number_idx").on(table.documentNumber),
     requesterIdx: index("approval_docs_requester_idx").on(table.requesterId),
     statusIdx: index("approval_docs_status_idx").on(table.status),
+    categoryIdx: index("approval_docs_category_idx").on(table.documentCategory),
   }),
 );
 
@@ -147,7 +183,11 @@ export const approvalSteps = pgTable(
       .default("pending")
       .notNull(),
     remarks: text("remarks"),
+    /** Digital signature image (e.g. signed PNG of the executive's seal). */
     signatureUrl: text("signature_url"),
+    /** PKI / digital-signature certificate hash for legal verification
+     * (พ.ร.บ. ปฏิบัติราชการทางอิเล็กทรอนิกส์ พ.ศ. 2565, `docs/e-sarabun.md`). */
+    digitalSignatureHash: text("digital_signature_hash"),
     actionTakenAt: timestamp("action_taken_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
@@ -208,6 +248,8 @@ export const approvalAuditLogs = pgTable(
     /** 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'CANCELED'. */
     action: varchar("action", { length: 50 }).notNull(),
     comment: text("comment"),
+    /** Evidence detail per event (e.g. { stepOrder, hasDigitalSignature }). */
+    metadata: jsonb("metadata").$type<Record<string, unknown>>(),
     ipAddress: varchar("ip_address", { length: 45 }),
     userAgent: text("user_agent"),
     createdAt: timestamp("created_at").defaultNow().notNull(),

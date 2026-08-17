@@ -5,15 +5,21 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart3,
+  Blocks,
   BookOpenText,
   ChevronRight,
+  FileCheck2,
   FolderOpen,
   History,
   LayoutDashboard,
   LayoutTemplate,
+  Menu,
+  Network,
+  Newspaper,
   Palette,
   ScrollText,
   Settings2,
+  Users,
 } from "lucide-react";
 
 import {
@@ -58,9 +64,14 @@ const CONFIG_OPEN_KEY = "open-ita:admin-config-open";
 export function AppSidebar({
   dict,
   lang,
+  userEmail,
 }: {
   dict: Dictionary;
   lang: Locale;
+  /** Server-side session email — passed to NavUser so SSR and client render
+   *  identical avatar initials (the client-only session hook is null during
+   *  the server pass, which used to cause a hydration mismatch). */
+  userEmail: string;
 }) {
   const t = dict.admin.dashboard;
   const base = `/${lang}/admin`;
@@ -130,6 +141,18 @@ export function AppSidebar({
         icon: BookOpenText,
       },
       {
+        key: "posts",
+        href: `${base}/posts`,
+        label: t.toolPosts,
+        icon: Newspaper,
+      },
+      {
+        key: "dynamic-pages",
+        href: `${base}/dynamic-pages`,
+        label: t.toolDynamicPages,
+        icon: Blocks,
+      },
+      {
         key: "ita-years",
         href: `${base}/ita-years`,
         label: t.toolItaYears,
@@ -153,6 +176,24 @@ export function AppSidebar({
         label: t.toolEServiceStats,
         icon: BarChart3,
       },
+      {
+        key: "navigation",
+        href: `${base}/navigation`,
+        label: t.toolNavigation,
+        icon: Menu,
+      },
+      {
+        key: "org-chart",
+        href: `${base}/org-chart`,
+        label: t.toolOrgChart,
+        icon: Network,
+      },
+      {
+        key: "approval",
+        href: `${base}/approval`,
+        label: t.toolApproval,
+        icon: FileCheck2,
+      },
     ],
     [base, t],
   );
@@ -172,6 +213,12 @@ export function AppSidebar({
         label: t.toolAuditLogs,
         icon: ScrollText,
       },
+      {
+        key: "users",
+        href: `${base}/users`,
+        label: t.toolUsers,
+        icon: Users,
+      },
     ],
     [base, t],
   );
@@ -183,8 +230,10 @@ export function AppSidebar({
     >
       {/* Header keeps just the app logo; the collapse/expand toggle lives in
           the breadcrumb bar (SidebarToggle) so it is not duplicated. The logo
-          icon stays centered when the sidebar is collapsed to the icon rail. */}
-      <SidebarHeader>
+          icon stays centered when the sidebar is collapsed to the icon rail.
+          `p-0` removes the shadcn default padding so the header is exactly
+          h-14 — the same height as the breadcrumb bars in AdminShell. */}
+      <SidebarHeader className="p-0">
         <div className="flex h-14 shrink-0 items-center border-b border-border px-2 group-data-[collapsible=icon]:justify-center">
           <Link
             href={base}
@@ -269,7 +318,7 @@ export function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter>
-        <NavUser dict={dict} lang={lang} />
+        <NavUser dict={dict} userEmail={userEmail} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

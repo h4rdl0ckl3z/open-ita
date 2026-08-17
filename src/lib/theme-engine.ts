@@ -151,6 +151,144 @@ function themeSettingsPaletteToCss(palette: ColorPalette): string {
  * palette (light + optional dark), radius, font families, base font size,
  * component-variant variables and the raw `customCss`.
  */
+/* ==========================================================================
+   ThemeConfig ⇄ ThemeSettingsConfig converters
+   ========================================================================== */
+
+/** CSS family stacks stored in `theme_settings.typography` per font id. */
+const FONT_STACK: Record<BodyFontId | HeadingFontId, string> = {
+  "noto-sans": "Noto Sans Thai, sans-serif",
+  "noto-serif": "Noto Serif Thai, serif",
+  sarabun: "Sarabun, sans-serif",
+  kanit: "Kanit, sans-serif",
+  prompt: "Prompt, sans-serif",
+};
+
+/** Reverse `FONT_STACK` — find the font id by family name in a CSS stack. */
+function stackToFontId(
+  stack: string,
+  fallback: BodyFontId | HeadingFontId,
+): BodyFontId | HeadingFontId {
+  const s = stack.toLowerCase();
+  if (s.includes("sarabun")) return "sarabun";
+  if (s.includes("kanit")) return "kanit";
+  if (s.includes("prompt")) return "prompt";
+  if (s.includes("noto serif")) return "noto-serif";
+  if (s.includes("noto sans")) return "noto-sans";
+  return fallback;
+}
+
+/** Editor palette → `theme_settings` ColorPalette (card/border/ring derived). */
+function paletteToColorPalette(p: ThemePalette): ColorPalette {
+  return {
+    primary: p.primary,
+    primaryForeground: p.primaryForeground,
+    secondary: p.secondary,
+    secondaryForeground: p.secondaryForeground,
+    accent: p.accent,
+    accentForeground: p.accentForeground,
+    background: p.background,
+    foreground: p.foreground,
+    card: p.background,
+    cardForeground: p.foreground,
+    border: p.secondary,
+    ring: p.primary,
+  };
+}
+
+/** `theme_settings` ColorPalette → editor palette; gold/navy keep defaults. */
+function colorPaletteToPalette(
+  c: ColorPalette,
+  defaults: ThemePalette,
+): ThemePalette {
+  return {
+    primary: c.primary,
+    primaryForeground: c.primaryForeground,
+    secondary: c.secondary,
+    secondaryForeground: c.secondaryForeground,
+    accent: c.accent,
+    accentForeground: c.accentForeground,
+    background: c.background,
+    foreground: c.foreground,
+    mutedForeground: defaults.mutedForeground,
+    gold: defaults.gold,
+    goldForeground: defaults.goldForeground,
+    navy: defaults.navy,
+  };
+}
+
+const DEFAULT_COMPONENTS: ComponentThemeConfig = {
+  headerStyle: "sticky",
+  footerStyle: "expanded",
+  buttonStyle: "rounded",
+  cardVariant: "bordered",
+};
+
+/**
+ * Convert the editor's `ThemeConfig` (draft) into a `ThemeSettingsConfig`
+ * row. Colors/typography come from the draft; the row identity, component
+ * variants and custom CSS are preserved from the existing row (if any).
+ * Used by `saveTheme` so the active `theme_settings` row (which the root
+ * layout renders as CSS variables) follows the editor's palette.
+ */
+export function themeConfigToThemeSettingsConfig(
+  theme: ThemeConfig,
+  existing?: ThemeSettingsConfig,
+): ThemeSettingsConfig {
+  return {
+    themeName:
+      existing?.themeName ?? { th: "ธีมที่ปรับแต่ง", en: "Custom theme" },
+    isDarkModeEnabled: existing?.isDarkModeEnabled ?? true,
+    lightColors: paletteToColorPalette(theme.tokens.palette.light),
+    darkColors: paletteToColorPalette(theme.tokens.palette.dark),
+    typography: {
+      fontFamily: {
+        heading: FONT_STACK[theme.tokens.fontHeading],
+        body: FONT_STACK[theme.tokens.fontFamily],
+      },
+      baseFontSize: existing?.typography.baseFontSize ?? "16px",
+      borderRadius: theme.tokens.shape === "sharp" ? "0rem" : "0.5rem",
+    },
+    components: existing?.components ?? DEFAULT_COMPONENTS,
+    customCss: existing?.customCss,
+  };
+}
+
+/**
+ * Convert an active `theme_settings` row back into the editor's `ThemeConfig`
+ * so the editor shows the colors/typography the site actually renders.
+ * `base` supplies the layout (hero/sections live in `web_config`, not
+ * `theme_settings`) and the gold/navy brand defaults.
+ */
+export function themeSettingsToThemeConfig(
+  config: ThemeSettingsConfig,
+  base: ThemeConfig,
+): ThemeConfig {
+  return {
+    ...base,
+    tokens: {
+      palette: {
+        light: colorPaletteToPalette(config.lightColors, base.tokens.palette.light),
+        dark: colorPaletteToPalette(
+          config.darkColors ?? config.lightColors,
+          base.tokens.palette.dark,
+        ),
+      },
+      fontFamily: stackToFontId(
+        config.typography.fontFamily.body,
+        "noto-sans",
+      ) as BodyFontId,
+      fontHeading: stackToFontId(
+        config.typography.fontFamily.heading,
+        "noto-serif",
+      ) as HeadingFontId,
+      shape:
+        config.typography.borderRadius === "0rem" ? "sharp" : "rounded",
+    },
+    layout: base.layout,
+  };
+}
+
 export function themeSettingsToCss(config: ThemeSettingsConfig): string {
   const { typography, components } = config;
   const darkPalette = config.darkColors ? themeSettingsPaletteToCss(config.darkColors) : "";
@@ -358,4 +496,158 @@ export function validateThemeSettingsPairs(
  */
 export function validateThemeSettings(config: ThemeSettingsConfig): string[] {
   return validateThemeSettingsPairs(config).map(contrastFailureMessage);
+}
+
+/* ==========================================================================
+   tweakcn.com/community import / export (shadcn CSS variable format)
+   --------------------------------------------------------------------------
+   Community themes are shared as shadcn CSS variables in `:root` (light) and
+   `.dark` blocks, values being hsl triplets (`0 0% 100%`), `hsl(...)` or
+   `oklch(...)`. `parseShadcnThemeCss` turns such a paste into palette
+   overrides; `themeToShadcnCss` emits the current theme back in the same
+   format so it can be shared on tweakcn.
+   ========================================================================== */
+
+/** HSL triplet → #rrggbb (round-trippable through `parseColor`). */
+function hslToHex(h: number, s: number, l: number): string {
+  const sat = s / 100;
+  const light = l / 100;
+  const c = (1 - Math.abs(2 * light - 1)) * sat;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = light - c / 2;
+  let rgb: [number, number, number] = [0, 0, 0];
+  if (h < 60) rgb = [c, x, 0];
+  else if (h < 120) rgb = [x, c, 0];
+  else if (h < 180) rgb = [0, c, x];
+  else if (h < 240) rgb = [0, x, c];
+  else if (h < 300) rgb = [x, 0, c];
+  else rgb = [c, 0, x];
+  const toHex = (v: number) =>
+    Math.round((v + m) * 255)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${rgb.map(toHex).join("")}`;
+}
+
+/** Normalize one CSS variable value into a color our palette can store. */
+function normalizeShadcnColor(value: string): string | null {
+  const v = value.trim().toLowerCase();
+  if (/^#[0-9a-f]{3,8}$/.test(v)) return v;
+  if (v.startsWith("oklch")) return v;
+  if (v.startsWith("hsl")) {
+    // hsl(210 40% 98%) or hsl(210, 40%, 98%)
+    const inner = v.replace(/^hsl\(/, "").replace(/\)$/, "");
+    const parts = inner.split(/[\s,]+/).filter(Boolean);
+    if (parts.length === 3 && parts.every((p) => p.endsWith("%") || /^\d+(\.\d+)?$/.test(p))) {
+      const h = parseFloat(parts[0]);
+      const s = parseFloat(parts[1]);
+      const l = parseFloat(parts[2]);
+      if (!Number.isNaN(h) && !Number.isNaN(s) && !Number.isNaN(l)) {
+        return hslToHex(h, s, l);
+      }
+    }
+    return null;
+  }
+  // Bare triplet — the classic shadcn format: `0 0% 100%`
+  const triplet = v.match(/^([\d.]+)\s+([\d.]+)%\s+([\d.]+)%$/);
+  if (triplet) {
+    return hslToHex(
+      parseFloat(triplet[1]),
+      parseFloat(triplet[2]),
+      parseFloat(triplet[3]),
+    );
+  }
+  return null;
+}
+
+/** shadcn CSS token → `ThemePalette` key (tokens we can store). */
+const SHADCN_TO_PALETTE: Record<string, keyof ThemePalette> = {
+  "--background": "background",
+  "--foreground": "foreground",
+  "--primary": "primary",
+  "--primary-foreground": "primaryForeground",
+  "--secondary": "secondary",
+  "--secondary-foreground": "secondaryForeground",
+  "--accent": "accent",
+  "--accent-foreground": "accentForeground",
+  "--muted-foreground": "mutedForeground",
+  "--gold": "gold",
+  "--gold-foreground": "goldForeground",
+  "--navy": "navy",
+};
+
+/**
+ * Parse a tweakcn/community CSS paste into light + dark palette overrides.
+ * `:root` → light, `.dark` → dark; `oklch`, `hsl(...)` and bare hsl triplets
+ * are accepted. Returns `null` when no recognizable token was found.
+ */
+export function parseShadcnThemeCss(
+  css: string,
+): { light: Partial<ThemePalette>; dark: Partial<ThemePalette> } | null {
+  const result: { light: Partial<ThemePalette>; dark: Partial<ThemePalette> } =
+    { light: {}, dark: {} };
+  let anyToken = false;
+
+  // Split into blocks: selector { ... }
+  const blockRe =
+    /([^{}]+)\{([^{}]*)\}/g;
+  let block: RegExpExecArray | null;
+  while ((block = blockRe.exec(css)) !== null) {
+    const selector = block[1].toLowerCase();
+    const isDark = selector.includes(".dark") || selector.includes("[data-theme=dark]") || selector.includes("[class~=\"dark\"]");
+    const isRoot = selector.includes(":root") || selector.includes("html");
+    const mode: "light" | "dark" | null = isDark ? "dark" : isRoot ? "light" : null;
+    if (!mode) continue;
+
+    const declRe = /--([a-z0-9-]+)\s*:\s*([^;]+);/g;
+    let decl: RegExpExecArray | null;
+    while ((decl = declRe.exec(block[2])) !== null) {
+      const key = `--${decl[1]}`;
+      const paletteKey = SHADCN_TO_PALETTE[key];
+      if (!paletteKey) continue;
+      const color = normalizeShadcnColor(decl[2]);
+      if (!color) continue;
+      result[mode][paletteKey] = color;
+      anyToken = true;
+    }
+  }
+
+  return anyToken ? result : null;
+}
+
+/**
+ * Emit the current theme as shadcn/tweakcn CSS variables — `:root` for the
+ * light palette and `.dark` for the dark one, plus the standard shadcn tokens
+ * (card/popover/muted/border/ring) derived from the palette so the export is
+ * a complete, shareable theme.
+ */
+export function themeToShadcnCss(theme: ThemeConfig): string {
+  const { light, dark } = theme.tokens.palette;
+  const block = (mode: ThemePalette): string =>
+    [
+      `--background: ${mode.background};`,
+      `--foreground: ${mode.foreground};`,
+      `--card: ${mode.background};`,
+      `--card-foreground: ${mode.foreground};`,
+      `--popover: ${mode.background};`,
+      `--popover-foreground: ${mode.foreground};`,
+      `--primary: ${mode.primary};`,
+      `--primary-foreground: ${mode.primaryForeground};`,
+      `--secondary: ${mode.secondary};`,
+      `--secondary-foreground: ${mode.secondaryForeground};`,
+      `--muted: ${mode.secondary};`,
+      `--muted-foreground: ${mode.mutedForeground};`,
+      `--accent: ${mode.accent};`,
+      `--accent-foreground: ${mode.accentForeground};`,
+      `--destructive: #ef4444;`,
+      `--destructive-foreground: #ffffff;`,
+      `--border: ${mode.secondary};`,
+      `--input: ${mode.secondary};`,
+      `--ring: ${mode.primary};`,
+      `--gold: ${mode.gold};`,
+      `--gold-foreground: ${mode.goldForeground};`,
+      `--navy: ${mode.navy};`,
+    ].join("\n  ");
+
+  return `:root {\n  ${block(light)}\n}\n\n.dark {\n  ${block(dark)}\n}\n`;
 }

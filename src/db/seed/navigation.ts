@@ -10,24 +10,31 @@
  * so the module skips seeding when the table already has rows.
  * `dynamic_pages.slug` is unique → `onConflictDoNothing()`.
  */
+import { eq } from "drizzle-orm";
+
 import { getDb } from "@/db";
 import { dynamicPages, sysNavigation } from "@/db/schema/navigation";
+import { pages } from "@/db/schema/pages";
 import { mockDynamicPages } from "@/data/mock-data";
 
 /** Bilingual main-menu tree — mirrors `getNavLinks()` in src/lib/nav-link.ts. */
 const MAIN_MENU: {
   title: { th: string; en: string };
   internalUrl: string;
+  /** Lucide icon key shown in the bottom nav (`nav-icons.ts`). */
+  icon?: string;
   children?: { title: { th: string; en: string }; internalUrl: string }[];
 }[] = [
-  { title: { th: "หน้าแรก", en: "Home" }, internalUrl: "/" },
+  { title: { th: "หน้าแรก", en: "Home" }, internalUrl: "/", icon: "home" },
   {
     title: { th: "บริการ", en: "e-Services" },
     internalUrl: "/eservices",
+    icon: "eservices",
   },
   {
     title: { th: "ITA / OIT", en: "ITA / OIT" },
     internalUrl: "/ita-portal",
+    icon: "landmark",
     children: [
       {
         title: { th: "ศูนย์ข้อมูลข่าวสาร", en: "Information center" },
@@ -38,14 +45,22 @@ const MAIN_MENU: {
         internalUrl: "/ita",
       },
       {
+        title: { th: "ตรวจสอบรายปี", en: "Review by year" },
+        internalUrl: "/ita/evaluation",
+      },
+      {
         title: { th: "รายงานผลการประเมิน", en: "Assessment reports" },
         internalUrl: "/ita-reports",
       },
     ],
   },
-  { title: { th: "ข่าวสาร", en: "News" }, internalUrl: "/news" },
-  { title: { th: "จัดซื้อจัดจ้าง", en: "Procurement" }, internalUrl: "/e-gp" },
-  { title: { th: "ติดต่อเรา", en: "Contact" }, internalUrl: "/#contact" },
+  { title: { th: "ข่าวสาร", en: "News" }, internalUrl: "/news", icon: "news" },
+  {
+    title: { th: "จัดซื้อจัดจ้าง", en: "Procurement" },
+    internalUrl: "/e-gp",
+    icon: "scale",
+  },
+  { title: { th: "ติดต่อเรา", en: "Contact" }, internalUrl: "/#contact", icon: "phone" },
 ];
 
 /**
@@ -71,6 +86,7 @@ export async function seedNavigation(): Promise<void> {
       .insert(sysNavigation)
       .values({
         navTitle: item.title,
+        icon: item.icon ?? null,
         internalUrl: item.internalUrl,
         sortOrder: index + 1,
       })
@@ -89,9 +105,21 @@ export async function seedNavigation(): Promise<void> {
   }
 }
 
-/** Seeds the sample `about` page (slug unique → `onConflictDoNothing`). */
+/**
+ * Seeds the sample `about` page (slug unique → `onConflictDoNothing`).
+ * Cross-table guard: if an admin already created a Tiptap `pages` row with
+ * the same slug, skip seeding — both resolve at the public `[slug]` route
+ * and a `dynamic_pages` row would silently shadow the Tiptap page.
+ */
 export async function seedPages(): Promise<void> {
   const db = getDb();
+
+  const [tiptapTaken] = await db
+    .select({ id: pages.id })
+    .from(pages)
+    .where(eq(pages.slug, ABOUT_PAGE.slug))
+    .limit(1);
+  if (tiptapTaken) return;
 
   await db
     .insert(dynamicPages)

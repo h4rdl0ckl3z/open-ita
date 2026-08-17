@@ -6,6 +6,8 @@
  * `mock-data.ts` directly.
  */
 
+import { cache } from "react";
+
 import { DEFAULT_SITE_CONFIG, SITE_CONFIG, WEB_CONFIG_ID } from "./config";
 import {
   mockArchiveReports,
@@ -48,7 +50,12 @@ import type { SysAuditLogRow } from "@/db/schema/approval";
 import type { EServiceRow } from "@/db/schema/content";
 import type { PagesRow } from "@/db/schema/pages";
 import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
-import type { DynamicBlock } from "@/db/schema/navigation";
+import type { DynamicBlock, SysNavigationRow } from "@/db/schema/navigation";
+import { getLocalizedText } from "./i18n-utils";
+import { getNavLinks, type NavLink } from "./nav-link";
+import { navUrl } from "./nav-url";
+import type { Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/request";
 import type { AnyPgTable } from "drizzle-orm/pg-core";
 
 const IS_DEMO_MODE = SITE_CONFIG.isDemoMode;
@@ -110,7 +117,14 @@ export async function getNewsById(id: string): Promise<NewsItem | undefined> {
 export async function getGalleryAlbums(): Promise<NewsItem[]> {
   const news = await getNews();
   return news
-    .filter((item) => Boolean(item.media?.coverImage))
+    .filter((item) => {
+      const media = item.media;
+      return Boolean(
+        media?.coverImage ||
+          media?.localized?.th?.coverImage ||
+          media?.localized?.en?.coverImage,
+      );
+    })
     .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
 }
 
@@ -895,13 +909,56 @@ function mergeSiteConfig(overrides: SiteConfig | null): SiteConfig {
 }
 
 /**
+ * Request-scoped lookup of the single `web_settings` row. Memoized with
+ * React `cache()` so a page + its layout/header/footer share one query per
+ * request; each request still reads fresh data (no cross-request store, so
+ * admin edits via `publishSiteConfig` / the `/api/web-settings` PUT appear
+ * immediately without tag invalidation).
+ */
+const getCachedWebSettingsRow = cache(
+  async (): Promise<import("@/db/schema/web-settings").WebSettingsRow | undefined> => {
+    if (!process.env.DATABASE_URL) return undefined;
+    const [{ getDb }, { webSettings }] = await Promise.all([
+      import("@/db"),
+      import("@/db/schema/web-settings"),
+    ]);
+    const db = getDb();
+    const rows = await db.select().from(webSettings).limit(1);
+    return rows[0];
+  },
+);
+
+/**
  * The effective site configuration for the org: `DEFAULT_SITE_CONFIG` with
- * the webconfig row's `site_config` overrides applied (admin-editable). With
+ * the webconfig row's `site_config` overrides applied (admin-editable).
+ * Identity fields (org name, contact email/phone, social links) are then
+ * overlaid from the `web_settings` row when seeded — **`web_settings` is the
+ * single source of truth for identity**, `web_config` keeps the structural
+ * config (siteUrl, address, hours, external links, map) plus the theme. With
  * no DB, an unseeded row or in demo mode this returns the code defaults.
  */
 export async function getSiteConfig(): Promise<SiteConfig> {
   const config = await getWebConfig();
-  return mergeSiteConfig(config?.siteConfig ?? null);
+  const base = mergeSiteConfig(config?.siteConfig ?? null);
+
+  const row = await getCachedWebSettingsRow();
+  if (!row) return base;
+
+  return {
+    ...base,
+    orgName: row.siteName,
+    contact: {
+      ...base.contact,
+      email: row.contactEmail ?? base.contact.email,
+      phone: row.contactPhone ?? base.contact.phone,
+    },
+    social: {
+      facebook: { url: row.socialLinks?.facebook ?? base.social.facebook.url },
+      line: { url: row.socialLinks?.line ?? base.social.line.url },
+      youtube: { url: row.socialLinks?.youtube ?? base.social.youtube.url },
+      x: { url: row.socialLinks?.twitter ?? base.social.x.url },
+    },
+  };
 }
 
 /**
@@ -928,6 +985,32 @@ export async function publishSiteConfig(siteConfig: SiteConfig): Promise<void> {
   if (updated.length === 0) {
     throw new Error("webconfig row not found — run `npm run db:seed` first");
   }
+
+  // Keep the `web_settings` identity row (single source of truth for org
+  // name / contact / social) in sync with the admin site-settings editor.
+  const [{ webSettings }] = await Promise.all([import("@/db/schema/web-settings")]);
+  const identity = {
+    siteName: siteConfig.orgName,
+    contactEmail: siteConfig.contact.email,
+    contactPhone: siteConfig.contact.phone,
+    socialLinks: {
+      facebook: siteConfig.social.facebook.url,
+      youtube: siteConfig.social.youtube.url,
+      line: siteConfig.social.line.url,
+      twitter: siteConfig.social.x.url,
+    },
+  };
+  const rows = await db.select({ id: webSettings.id }).from(webSettings).limit(1);
+  if (rows.length > 0) {
+    await db
+      .update(webSettings)
+      .set({ ...identity, updatedAt: new Date() })
+      .where(eq(webSettings.id, rows[0].id));
+  } else {
+    await db.insert(webSettings).values({ ...identity, isMaintenanceMode: false });
+  }
+  // No cross-request store to invalidate — `getCachedWebSettingsRow` is a
+  // request-scoped React `cache()`, so this write is visible immediately.
 }
 
 /**
@@ -1071,9 +1154,10 @@ export async function publishTheme(theme: ThemeConfig): Promise<number> {
 
 /** Selectable theme presets for the theme editor (Phase 3). */
 export async function getThemePresets(): Promise<ThemePreset[]> {
-  if (IS_DEMO_MODE) return mockThemePresets;
-  // TODO: replace with a real query (database / API) when available.
-  return [];
+  // Bundled, WCAG-AA-validated presets are available in every mode — admins
+  // can also import/export community themes (tweakcn.com/community) from the
+  // theme editor, which runs regardless of DEMO_MODE.
+  return mockThemePresets;
 }
 
 /**
@@ -1259,6 +1343,189 @@ export async function getItaScoreHistory(): Promise<ItaScoreHistory> {
     };
   });
   return { rows, years };
+}
+
+/** One attached disclosure document under an indicator's year row. */
+export interface ItaYearEvaluationDocument {
+  title: LocalizedText;
+  documentType: "upload" | "external_url";
+  documentUrl: string;
+  fileType: string | null;
+  fileSize: number | null;
+  sortOrder: number;
+}
+
+/** One indicator's row in the per-year evaluation page. */
+export interface ItaYearEvaluationIndicator {
+  itaCode: string;
+  title: LocalizedText;
+  group: ItaGroup;
+  score: number | null;
+  status: ItaStatus | null;
+  /** Link to the org's internal page/system for this disclosure (optional). */
+  internalUrl: string | null;
+  /** Link to an external system/source for this disclosure (optional). */
+  externalUrl: string | null;
+  /** Attached disclosure documents for this (indicator, year) pair. */
+  documents: ItaYearEvaluationDocument[];
+}
+
+/** Per-year ITA evaluation page payload (`/ita/evaluation/[year]`). */
+export interface ItaYearEvaluation {
+  /** The requested fiscal year. */
+  year: number;
+  /** All fiscal years present in `ita_year`, newest first (navigation). */
+  years: number[];
+  /** Indicators O1–O41 with their per-year disclosure data. */
+  indicators: ItaYearEvaluationIndicator[];
+  summary: {
+    /** Mean score of indicators that have a score (null when none). */
+    averageScore: number | null;
+    /** Number of indicators with a stored score. */
+    scoredCount: number;
+    /** Number of indicators that have at least one attached document. */
+    withDocuments: number;
+    total: number;
+  };
+}
+
+/**
+ * Per-year ITA review payload — every indicator (O1–O41) with its disclosure
+ * row for one fiscal year plus the full year list, so the page can render
+ * the year navigation (`ita_navigation`), a summary card and the grouped
+ * indicator table for external assessment / review.
+ */
+export async function getItaYearEvaluation(
+  year: number,
+): Promise<ItaYearEvaluation | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ ita, itaYear, itaDocuments }, { getDb }, { asc, eq }] =
+    await Promise.all([
+      import("@/db/schema/ita"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+
+  const [topics, yearRows, docRows] = await Promise.all([
+    db.select().from(ita).orderBy(asc(ita.itaCode)),
+    db.select().from(itaYear).where(eq(itaYear.year, year)),
+    db
+      .select({
+        itaYearId: itaDocuments.itaYearId,
+        title: itaDocuments.title,
+        documentType: itaDocuments.documentType,
+        documentUrl: itaDocuments.documentUrl,
+        fileType: itaDocuments.fileType,
+        fileSize: itaDocuments.fileSize,
+        sortOrder: itaDocuments.sortOrder,
+      })
+      .from(itaDocuments)
+      .orderBy(asc(itaDocuments.sortOrder), asc(itaDocuments.id)),
+  ]);
+
+  const docsByYearId = new Map<number, ItaYearEvaluationDocument[]>();
+  for (const doc of docRows) {
+    const list = docsByYearId.get(doc.itaYearId) ?? [];
+    list.push({
+      title: doc.title,
+      documentType: doc.documentType,
+      documentUrl: doc.documentUrl,
+      fileType: doc.fileType,
+      fileSize: doc.fileSize,
+      sortOrder: doc.sortOrder,
+    });
+    docsByYearId.set(doc.itaYearId, list);
+  }
+
+  const rowByCode = new Map(
+    yearRows.map((row) => [row.itaCode, row]),
+  );
+
+  const indicators: ItaYearEvaluationIndicator[] = topics.map((topic) => {
+    const row = rowByCode.get(topic.itaCode);
+    return {
+      itaCode: topic.itaCode,
+      title: topic.title,
+      group: row?.group ?? itaGroupFromCode(topic.itaCode),
+      score: row?.score ?? null,
+      status: row?.status ?? null,
+      internalUrl: row?.internalUrl ?? null,
+      externalUrl: row?.externalUrl ?? null,
+      documents: row ? (docsByYearId.get(row.id) ?? []) : [],
+    };
+  });
+
+  const allYears = await db
+    .selectDistinct({ year: itaYear.year })
+    .from(itaYear);
+  const years = allYears
+    .map((row) => row.year)
+    .sort((a, b) => b - a);
+  if (years.length === 0) return undefined;
+
+  const scored = indicators.filter((item) => item.score !== null);
+  const averageScore =
+    scored.length > 0
+      ? Math.round(
+          (scored.reduce((sum, item) => sum + (item.score ?? 0), 0) /
+            scored.length) *
+            10,
+        ) / 10
+      : null;
+
+  return {
+    year,
+    years,
+    indicators,
+    summary: {
+      averageScore,
+      scoredCount: scored.length,
+      withDocuments: indicators.filter((item) => item.documents.length > 0)
+        .length,
+      total: indicators.length,
+    },
+  };
+}
+
+/** Related links of an indicator's most recent `ita_year` disclosure. */
+export interface ItaYearLinks {
+  /** Fiscal year of the disclosure carrying these links. */
+  year: number;
+  /** Link to the org's internal page/system for this disclosure (optional). */
+  internalUrl: string | null;
+  /** Link to an external system/source for this disclosure (optional). */
+  externalUrl: string | null;
+}
+
+/**
+ * Latest disclosure links for one indicator code (`/ita/[code]` sidebar) —
+ * the most recent `ita_year` row's internal/external URLs, so the public
+ * detail page shows the same source links as the per-year evaluation page.
+ */
+export async function getItaYearLinks(
+  itaCode: string,
+): Promise<ItaYearLinks | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ itaYear }, { getDb }, { desc, eq }] = await Promise.all([
+    import("@/db/schema/ita"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const [row] = await db
+    .select({
+      year: itaYear.year,
+      internalUrl: itaYear.internalUrl,
+      externalUrl: itaYear.externalUrl,
+    })
+    .from(itaYear)
+    .where(eq(itaYear.itaCode, itaCode))
+    .orderBy(desc(itaYear.year))
+    .limit(1);
+  return row;
 }
 
 /* ==========================================================================
@@ -1782,6 +2049,119 @@ export async function getPages(): Promise<PagesRow[]> {
   return db.select().from(pages).orderBy(asc(pages.slug));
 }
 
+/** All Craft.js dynamic pages (admin list — includes unpublished rows). */
+export async function getDynamicPages(): Promise<
+  import("@/db/schema/navigation").DynamicPageRow[]
+> {
+  if (!process.env.DATABASE_URL) return [];
+
+  const [{ dynamicPages }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/navigation"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  return db.select().from(dynamicPages).orderBy(asc(dynamicPages.slug));
+}
+
+/** One selectable internal-URL option in the admin URL pickers. */
+export interface InternalUrlOption {
+  /** The internal path, e.g. `/about`. */
+  value: string;
+  /** Localized page title for display. */
+  label: string;
+  /** Option group — fixed routes, Tiptap pages or Craft.js dynamic pages. */
+  group: "routes" | "pages" | "dynamic";
+}
+
+/** Fixed site routes offered at the top of the internal-URL picker. */
+const FIXED_INTERNAL_ROUTES: Array<{
+  value: string;
+  label: { th: string; en: string };
+}> = [
+  { value: "/", label: { th: "หน้าแรก", en: "Home" } },
+  { value: "/news", label: { th: "ข่าวสาร", en: "News" } },
+  { value: "/eservices", label: { th: "บริการออนไลน์", en: "e-Services" } },
+  { value: "/e-gp", label: { th: "จัดซื้อจัดจ้าง", en: "Procurement" } },
+  { value: "/ita-portal", label: { th: "พอร์ทัล ITA", en: "ITA Portal" } },
+  { value: "/ita", label: { th: "ตัวชี้วัด ITA", en: "ITA indicators" } },
+  {
+    value: "/ita/evaluation",
+    label: { th: "ประเมิน ITA รายปี", en: "Yearly ITA evaluation" },
+  },
+  { value: "/ita-reports", label: { th: "รายงาน ITA", en: "ITA reports" } },
+  { value: "/#contact", label: { th: "ติดต่อเรา", en: "Contact" } },
+];
+
+/**
+ * Every internal URL an admin can link to — fixed site routes plus the
+ * Tiptap (`pages`) and Craft.js (`dynamic_pages`) page slugs, localized for
+ * the current admin language. Used by the searchable internal-URL picker in
+ * the ITA year editor and navigation manager.
+ */
+export async function getInternalUrlOptions(
+  lang: Locale,
+): Promise<InternalUrlOption[]> {
+  const routes: InternalUrlOption[] = FIXED_INTERNAL_ROUTES.map((route) => ({
+    value: route.value,
+    label: route.label[lang] ?? route.label.th,
+    group: "routes" as const,
+  }));
+
+  if (!process.env.DATABASE_URL) return routes;
+
+  const [{ pages }, { dynamicPages }, { getDb }, { asc }] =
+    await Promise.all([
+      import("@/db/schema/pages"),
+      import("@/db/schema/navigation"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+  const db = getDb();
+  const [pageRows, dynamicRows] = await Promise.all([
+    db.select().from(pages).orderBy(asc(pages.slug)),
+    db.select().from(dynamicPages).orderBy(asc(dynamicPages.slug)),
+  ]);
+
+  const seen = new Set(routes.map((route) => route.value));
+  const result = [...routes];
+  const push = (value: string, title: LocalizedText, group: "pages" | "dynamic") => {
+    if (seen.has(value)) return;
+    seen.add(value);
+    result.push({
+      value,
+      label: getLocalizedText(title, lang),
+      group,
+    });
+  };
+  for (const page of pageRows) push(`/${page.slug}`, page.title, "pages");
+  for (const page of dynamicRows) push(`/${page.slug}`, page.title, "dynamic");
+  return result;
+}
+
+/**
+ * One Craft.js dynamic page by slug for the admin editor (no publish filter
+ * — admins edit drafts too).
+ */
+export async function getDynamicPageForAdmin(
+  slug: string,
+): Promise<import("@/db/schema/navigation").DynamicPageRow | undefined> {
+  if (!process.env.DATABASE_URL) return undefined;
+
+  const [{ dynamicPages }, { getDb }, { eq }] = await Promise.all([
+    import("@/db/schema/navigation"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(dynamicPages)
+    .where(eq(dynamicPages.slug, slug))
+    .limit(1);
+  return rows[0];
+}
+
 /** One Tiptap page by slug (admin editor load). */
 export async function getPageBySlug(
   slug: string,
@@ -1862,4 +2242,123 @@ async function queryDynamicPageBySlug(
     contentBlocks: row.contentBlocks,
     isPublished: row.isPublished,
   };
+}
+
+/**
+ * Main navigation for the public chrome — reads the DB-backed menu tree from
+ * `sys_navigation` (refactorCode/schema.md §1) instead of the hard-coded
+ * `getNavLinks()`. Falls back to the static links when the table has no
+ * active rows (fresh DB before seeding, or DB nav disabled). Only
+ * `is_active` rows are rendered, ordered by `sort_order`, with `parent_id`
+ * nesting into children.
+ *
+ * The raw row query is memoized per request with React `cache()` (the
+ * header/footer/sitemap on one render share a single query, no stale
+ * cross-request store); the admin nav editor revalidates the chrome paths on
+ * every write (see nav-actions.ts `revalidateSiteNav`), so edits appear
+ * immediately. Building the localized `NavLink[]` tree stays cheap.
+ */
+export async function getSiteNavLinks(
+  lang: Locale,
+  dict: Dictionary,
+): Promise<NavLink[]> {
+  const rows = await getCachedNavRows();
+  if (rows.length === 0) return getNavLinks(lang, dict);
+
+  const build = (row: SysNavigationRow): NavLink => ({
+    href: (row.internalUrl ?? row.externalUrl ?? "#") as string,
+    label: getLocalizedText(row.navTitle, lang),
+    icon: row.icon ?? undefined,
+    children: rows
+      .filter((child) => child.parentId === row.id)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(build),
+  });
+
+  return rows
+    .filter((row) => row.parentId === null)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map(build);
+}
+
+/** Request-scoped `sys_navigation` rows (React `cache` — one query per render pass). */
+const getCachedNavRows = cache(async (): Promise<SysNavigationRow[]> => {
+  const rows = await querySysNavigation();
+  return rows;
+});
+
+async function querySysNavigation(): Promise<SysNavigationRow[]> {
+  if (!process.env.DATABASE_URL) return [];
+  const [{ sysNavigation }, { getDb }, { asc, eq }] = await Promise.all([
+    import("@/db/schema/navigation"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  return db
+    .select()
+    .from(sysNavigation)
+    .where(eq(sysNavigation.isActive, true))
+    .orderBy(asc(sysNavigation.sortOrder));
+}
+
+/**
+ * Breadcrumb trail for a public path, derived from the `sys_navigation`
+ * hierarchy — e.g. for `/th/eservices/tax-payment`: หน้าแรก › บริการ ›
+ * ชำระภาษี. Walks the (cached) nav tree and returns the chain of ancestors
+ * whose href prefixes the pathname, falling back to a lone "home" crumb.
+ */
+export async function getSiteNavBreadcrumb(
+  pathname: string,
+  lang: Locale,
+  dict: Dictionary,
+): Promise<{ label: string; href: string }[]> {
+  const links = await getSiteNavLinks(lang, dict);
+  const home: { label: string; href: string } = {
+    label: dict.nav.home,
+    href: navUrl("home", lang),
+  };
+
+  const matched: { label: string; href: string }[] = [];
+  const walk = (items: NavLink[], parents: NavLink[]): boolean => {
+    for (const item of items) {
+      const chain = [...parents, item];
+      if (item.href === pathname) {
+        matched.push(...chain);
+        return true;
+      }
+      // Prefix match: the path lives under this item (e.g. /eservices/
+      // tax-payment under /eservices) — stop here unless a child matches.
+      if (item.href !== "/" && pathname.startsWith(`${item.href}/`)) {
+        if (item.children?.length && walk(item.children, chain)) return true;
+        matched.push(...chain);
+        return true;
+      }
+      if (item.children?.length && walk(item.children, chain)) return true;
+    }
+    return false;
+  };
+
+  walk(links, []);
+  if (matched.length === 0) return [home];
+  return [home, ...matched];
+}
+
+/**
+ * Every `sys_navigation` row for the admin editor — including inactive and
+ * nested ones, since the manager must show the full tree, ordered by
+ * `sort_order` (children follow their parents' sort groups).
+ */
+export async function getNavItemsForAdmin(): Promise<SysNavigationRow[]> {
+  if (!process.env.DATABASE_URL) return [];
+  const [{ sysNavigation }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/navigation"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  return db
+    .select()
+    .from(sysNavigation)
+    .orderBy(asc(sysNavigation.sortOrder));
 }

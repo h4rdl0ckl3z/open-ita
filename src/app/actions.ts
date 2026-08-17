@@ -117,8 +117,9 @@ export async function ensureDemoAdmin(): Promise<{
  * before saving unless `force` is set — same policy as the editor's contrast
  * panel.
  *
- * NOTE: demo-only and intentionally unauthenticated, like `sendNotification`
- * below — gate behind admin auth before deploying.
+ * Available in every mode (DB-backed or demo): only the admin session is
+ * required — the editor is NOT demo-only. Saving with a database writes the
+ * org's `web_config` row, exactly like the DB-seeded flow.
  */
 export async function saveTheme(input: {
   theme: ThemeConfig;
@@ -128,9 +129,6 @@ export async function saveTheme(input: {
   const session = await getAdminSession();
   if (!session) {
     return { ok: false, errors: ["Unauthorized — sign in as an admin first"] };
-  }
-  if (!SITE_CONFIG.isDemoMode) {
-    return { ok: false, errors: ["Theme editor is only available in demo mode"] };
   }
   const { theme, force } = input;
   if (!theme || typeof theme !== "object" || !theme.tokens?.palette) {

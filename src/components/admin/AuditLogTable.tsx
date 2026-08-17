@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
@@ -119,9 +120,27 @@ export function AuditLogTable({
                     </Badge>
                   </td>
                   <td className="px-4 py-3">
-                    <Badge className={cn("rounded-md font-mono text-[11px]", actionTone(row.action))}>
-                      {row.action}
-                    </Badge>
+                    {row.module === "E_APPROVAL" && row.action === "E_CMS_EXPORT" ? (
+                      <Link
+                        href={`/${lang}/admin/approval/history`}
+                        title={dict.admin.approval.historyAction}
+                        className="inline-flex items-center gap-1.5 rounded-md font-mono text-[11px] transition-opacity hover:opacity-80"
+                      >
+                        <Badge
+                          className={cn(
+                            "rounded-md font-mono text-[11px]",
+                            actionTone(row.action),
+                          )}
+                        >
+                          {row.action}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground">↗</span>
+                      </Link>
+                    ) : (
+                      <Badge className={cn("rounded-md font-mono text-[11px]", actionTone(row.action))}>
+                        {row.action}
+                      </Badge>
+                    )}
                   </td>
                   <td className="max-w-[180px] px-4 py-3">
                     <span className="block truncate font-mono text-xs text-foreground/80">

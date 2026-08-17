@@ -6,6 +6,7 @@ import {
   BookOpenText,
   FolderOpen,
   LayoutTemplate,
+  Network,
   Newspaper,
   Palette,
   Settings2,
@@ -141,6 +142,13 @@ export default async function AdminDashboardPage() {
       desc: t.toolSettingsDesc,
       icon: Settings2,
       accent: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+    },
+    {
+      href: `${base}/org-chart`,
+      title: t.toolOrgChart,
+      desc: t.toolOrgChartDesc,
+      icon: Network,
+      accent: "bg-teal-500/10 text-teal-600 dark:text-teal-400",
     },
   ];
 
