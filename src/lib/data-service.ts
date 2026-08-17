@@ -1430,8 +1430,7 @@ export interface ItaYearEvaluation {
 export async function getItaYearEvaluation(
   year: number,
 ): Promise<ItaYearEvaluation | undefined> {
-  if (!process.env.DATABASE_URL) return undefined;
-
+  if (process.env.DATABASE_URL) {
   try {
   const [{ ita, itaYear, itaDocuments }, { getDb }, { asc, eq }] =
     await Promise.all([
@@ -1522,8 +1521,69 @@ export async function getItaYearEvaluation(
   };
   } catch (error) {
     console.error("[data-service] getItaYearEvaluation failed:", error);
-    return undefined;
+    // Fall through to the demo dataset below (empty DB / unreachable
+    // server in demo mode).
   }
+  }
+
+  // Demo dataset — same O1–O41 disclosure data the DB path returns, derived
+  // from the bundled mocks so demo mode never 404s this public page.
+  if (IS_DEMO_MODE) {
+    const years = mockArchiveReports
+      .map((report) => report.fiscalYear)
+      .sort((a, b) => b - a);
+    if (!years.includes(year)) return undefined;
+
+    const indicators: ItaYearEvaluationIndicator[] = mockIndicators.map(
+      (indicator) => {
+        const documents: ItaYearEvaluationDocument[] = mockDocuments
+          .filter(
+            (doc) => doc.itaCode === indicator.itaCode && doc.year === year,
+          )
+          .map((doc) => ({
+            title: doc.title,
+            documentType: doc.documentType,
+            documentUrl: doc.documentUrl,
+            fileType: doc.fileType,
+            fileSize: doc.fileSize,
+            sortOrder: doc.sortOrder,
+          }));
+        return {
+          itaCode: indicator.itaCode,
+          title: indicator.title,
+          group: indicator.group,
+          score: indicator.score ?? null,
+          status: indicator.status,
+          internalUrl: null,
+          externalUrl: null,
+          documents,
+        };
+      },
+    );
+
+    const scored = indicators.filter((item) => item.score !== null);
+    return {
+      year,
+      years,
+      indicators,
+      summary: {
+        averageScore:
+          scored.length > 0
+            ? Math.round(
+                (scored.reduce((sum, item) => sum + (item.score ?? 0), 0) /
+                  scored.length) *
+                  10,
+              ) / 10
+            : null,
+        scoredCount: scored.length,
+        withDocuments: indicators.filter((item) => item.documents.length > 0)
+          .length,
+        total: indicators.length,
+      },
+    };
+  }
+
+  return undefined;
 }
 
 /** Related links of an indicator's most recent `ita_year` disclosure. */
@@ -2056,14 +2116,19 @@ export async function getItaAssessmentIndex(
   const indicators =
     process.env.DATABASE_URL
       ? await queryOr(() => queryIndicators(year), [])
-      : IS_DEMO_MODE
-        ? year === undefined || year === CURRENT_FISCAL_YEAR
-          ? mockIndicators
-          : []
+      : [];
+  // Empty DB / unreachable server in demo mode → the mock manifest (only the
+  // current fiscal year exists in the demo dataset, like the other getters).
+  const resolved =
+    indicators.length > 0
+      ? indicators
+      : IS_DEMO_MODE &&
+          (year === undefined || year === CURRENT_FISCAL_YEAR)
+        ? mockIndicators
         : [];
   const codeNumber = (code: string) =>
     Number.parseInt(code.replace(/\D/g, ""), 10) || 0;
-  return [...indicators]
+  return [...resolved]
     .sort((a, b) => codeNumber(a.itaCode) - codeNumber(b.itaCode))
     .map((indicator) => ({
       itaCode: indicator.itaCode,
