@@ -22,6 +22,21 @@ audit trail, and a no-code **Theme Engine** editor) — fully bilingual
   fiscal year.
 * **Governance & compliance** — `departments` scoping for RBAC, with every
   mutation trail recorded in the unified `sys_audit_logs` (schema.md §5).
+* **e-Approval + e-Saraban workflow** — document instances run through
+  role-bound templates (`DEFAULT`, `TMP-OIT-APPROVAL` for OIT data
+  certification before ITAS upload); approvals support **digital signatures**
+  (signature image + PKI certificate hash per step, per พ.ร.บ. ปฏิบัติราชการ
+  ทางอิเล็กทรอนิกส์ 2565) and **e-Saraban / e-CMS 2.0 exchange metadata**
+  (document category `official_letter` / `circular_letter`, speed/secrecy
+  classes, sender/receiver agency codes) — spec: `docs/e-sarabun.md`. The
+  `/admin/approval` panel lists documents (with speed-class badges), creates
+  them from a template with full `saraban_metadata`, approves/rejects each
+  step with a digital-signature hash, shows the audit timeline, and exports /
+  sends documents to the destination agency via the **e-CMS 2.0 adapter**
+  (`src/lib/e-cms.ts` — mock by default, real POST when `ECMS_2_ENDPOINT` is
+  set). External agencies can verify a document's approval status + signature
+  hashes by number via `GET /api/approval?documentNumber=…` (CORS-enabled,
+  for ITAS evidence).
 * **Public portal** — news with photo galleries / video / job postings
   (`posts`), e-GP procurement hub, LAO e-services with ThaID support, open-data
   hub, gallery, and a search-centric homepage.
@@ -34,6 +49,13 @@ audit trail, and a no-code **Theme Engine** editor) — fully bilingual
   the public `/org-chart` page; the admin editor (`/admin/org-chart`) adds,
   edits, deletes and re-parents nodes by drag & drop (canvas positions and the
   hierarchy persist through `/api/org-chart`).
+* **ITA PDF reports & in-browser document viewer** — `GET /api/reports/ita-pdf`
+  renders the annual O1–O41 dossier into a Thai-capable PDF on demand
+  (React-PDF + bundled Sarabun fonts, audit trail in `generated_pdf_logs`),
+  downloadable from `/ita/evaluation/[year]`; the `PdfEmbed` / `PdfPreviewButton`
+  components let assessors and citizens inspect disclosure PDFs in the browser
+  without downloading them first. Uploads through `/api/covers` are recorded in
+  the `media_files` metadata registry (auditable, storage-adapter-agnostic).
 * **Theme Engine** — admin editor that persists a `ThemeConfig` (palette, fonts,
   shape, homepage hero + section ordering) to a single `web_config` row; supports
   `government` and `corporate` org modes.
@@ -62,6 +84,7 @@ audit trail, and a no-code **Theme Engine** editor) — fully bilingual
 | **Auth** | Better Auth (`better-auth` + `@better-auth-ui`) with Drizzle adapter, username + admin plugins, access-control RBAC |
 | **Database / ORM** | PostgreSQL · Drizzle ORM (`drizzle-orm` + `drizzle-kit`) · `postgres.js` driver |
 | **Data fetching** | React Server Components · Server Actions · TanStack Query |
+| **Reports / PDF** | React-PDF (`@react-pdf/renderer`) — Sarabun Thai fonts, on-demand ITA reports |
 | **PWA / push** | `web-push` (VAPID), service worker in `public/sw.js` |
 | **Testing / lint** | Playwright (config in repo) · ESLint |
 
@@ -140,8 +163,9 @@ Key tables: `users`/`sessions`/`accounts`/`verifications` (Better Auth),
 (e-service usage counters, ITA §3.4), `corporate_content`, `departments`, the
 single-row `web_config`, plus the `refactorCode/*.md` additions:
 `sys_navigation`, `dynamic_pages` (page builder), `pages` (Tiptap bodies),
-`theme_settings`, `web_settings`, the `approval_*` e-approval workflow, and the
-unified `sys_audit_logs` / `approval_audit_logs`.
+`theme_settings`, `web_settings`, the `approval_*` e-approval workflow, the
+unified `sys_audit_logs` / `approval_audit_logs`, `org_chart_nodes`, and the
+file/report bookkeeping tables `media_files` + `generated_pdf_logs`.
 
 The data layer (`src/lib/data-service.ts`) is **DB-first with a mock fallback**:
 every accessor queries the database when `DATABASE_URL` is set and rows exist,
@@ -199,6 +223,26 @@ Open [http://localhost:3000/th](http://localhost:3000/th) for the Thai portal,
 [http://localhost:3000/en](http://localhost:3000/en) for English, and
 `/auth/sign-in` to log in as the seeded admin (admin editors under `/admin`).
 
+### 5. Uploads / CDN (optional)
+
+Runtime uploads default to `UPLOAD_TYPE=local` (files under
+`public/uploads/`). To use a real CDN, set `UPLOAD_TYPE=s3` — the storage
+adapter (`src/lib/uploads.ts`) supports any S3-compatible store:
+
+* **Self-hosted (MinIO on Docker)** — `docker compose up -d minio-init minio`
+  starts a local S3-compatible CDN (API `:9000`, console `:9001`) and creates
+  the upload bucket; then point the app at it with `S3_ENDPOINT=http://localhost:9000`
+  + `S3_FORCE_PATH_STYLE=true` (see `.env.example`).
+* **Full stack in one command** — `docker compose up -d --build` builds the
+  app from `./Dockerfile` (Next.js `output: "standalone"`) and starts app
+  (`:3000`) + MinIO CDN + Postgres (`:5433`). A `migrate` one-shot runs
+  `drizzle-kit migrate` + the seed automatically after the DB is healthy and
+  before the app starts — a fresh clone boots with a ready database
+  (manual host-side migrate/seed against `localhost:5433` still possible).
+* **Cloudflare R2** — set `S3_BUCKET` + `S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com`
+  + the R2 access keys; the adapter auto-detects R2 (region `auto`, path-style).
+* **Any other S3 / AWS** — `S3_REGION` (+ `S3_FORCE_PATH_STYLE` for MinIO-style stores).
+
 ---
 
 ## 🔧 Scripts
@@ -226,6 +270,11 @@ Typecheck: `npx tsc --noEmit`.
   helper), `example_code.md` (db/auth/i18n/renderer reference code).
 * **[docs/SCHEMA.md](docs/SCHEMA.md)** — database schema reference, conventions,
   data-access mapping, migration and maintenance workflow.
+* **[docs/TOOLS.md](docs/TOOLS.md)** — tool selection per ITA/OIT indicator
+  (Craft.js / Tiptap / React Flow / React-PDF …) with implementation status.
+* **[docs/e-sarabun.md](docs/e-sarabun.md)** — enhanced e-Approval &
+  e-Saraban schema (digital signatures, e-CMS 2.0 exchange, OIT approval
+  workflow `TMP-OIT-APPROVAL`).
 
 ---
 

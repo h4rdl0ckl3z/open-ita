@@ -1,8 +1,9 @@
 "use client";
 
-import { Editor, Frame, useEditor } from "@craftjs/core";
+import { Editor, useEditor } from "@craftjs/core";
 import type { ReactElement } from "react";
 
+import { HydratedFrame } from "./hydrated-frame";
 import { builderResolver } from "./resolver";
 
 /** One draggable entry in the component palette. */
@@ -66,7 +67,9 @@ export function VisualBuilder({
           <BuilderPalette items={palette} />
         </div>
         <div className="min-h-[320px] flex-1 rounded-xl border border-border bg-background p-4">
-          <Frame data={serializedState} />
+          {/* Rehydrates in an effect (not during render) and keeps the canvas
+              in sync when `serializedState` changes — see hydrated-frame.tsx. */}
+          <HydratedFrame serializedState={serializedState} />
         </div>
       </div>
     </Editor>

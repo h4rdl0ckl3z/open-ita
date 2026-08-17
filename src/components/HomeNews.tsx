@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { NewsCover } from "@/components/news/NewsCover";
 import { formatDate } from "@/lib/format";
 import { getLocalizedText } from "@/lib/i18n-utils";
+import { getLocalizedMedia } from "@/lib/news-media";
 import { egpNoticeUrl, egpUrl, navUrl, newsItemUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
 import type { JobOpening, NewsItem, ProcurementNotice } from "@/types/open-ita";
@@ -211,7 +212,7 @@ function ItemCard({
         href={newsItemUrl(lang, newsItem.id)}
         title={getLocalizedText(newsItem.title, lang)}
         readMore={dict.homeNews.readMore}
-        image={newsItem.media?.coverImage}
+        image={getLocalizedMedia(newsItem.media, lang).coverImage}
         meta={
           <p className="text-sm leading-relaxed text-muted-foreground line-clamp-2">
             {getLocalizedText(newsItem.excerpt, lang)}

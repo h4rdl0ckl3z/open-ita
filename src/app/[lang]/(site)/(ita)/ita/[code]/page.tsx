@@ -10,6 +10,7 @@ import {
   Download,
   ExternalLink,
   FileDown,
+  FileText,
   FolderOpen,
   Link2,
   ListChecks,
@@ -20,6 +21,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { OrgChartCanvas } from "@/components/org-chart/OrgChartCanvas";
+import { PdfEmbed } from "@/components/ita/PdfEmbed";
+import { isEmbeddablePdf } from "@/lib/pdf-url";
 import { RelatedDocRow } from "@/components/RelatedDocRow";
 import { getDictionary, getLocale } from "@/i18n/request";
 import { categoryLabel, itaCodeSlug } from "@/lib/categories";
@@ -209,6 +212,26 @@ export default async function ItaDetailPage({
                 <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
                   {dict.docDetail.about}
                 </p>
+
+                {/* In-browser PDF viewer — assessors inspect the disclosure
+                    without downloading first (`docs/update/1.md` §1). */}
+                {isEmbeddablePdf(doc.documentUrl) && (
+                  <div className="mt-6">
+                    <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      <FileText className="size-3.5 text-primary" aria-hidden />
+                      {dict.docDetail.viewerTitle}
+                    </p>
+                    <PdfEmbed
+                      url={doc.documentUrl}
+                      title={getLocalizedText(doc.title, lang)}
+                      labels={{
+                        open: dict.docDetail.openNewTab,
+                        download: dict.docDetail.download,
+                      }}
+                      className="mt-3"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Meta sidebar */}

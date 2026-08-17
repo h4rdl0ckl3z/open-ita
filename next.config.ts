@@ -8,7 +8,10 @@ import type { NextConfig } from "next";
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
+  // SAMEORIGIN (not DENY): still blocks clickjacking from other origins,
+  // but allows the same-origin in-browser PDF viewer (PdfEmbed) to frame
+  // disclosure documents on /ita/* — see docs/TOOLS.md.
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
@@ -19,6 +22,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
+  // Minimal production image: `next build` emits `.next/standalone`
+  // (self-contained server.js) for the Docker runner stage (see Dockerfile).
+  output: "standalone",
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },

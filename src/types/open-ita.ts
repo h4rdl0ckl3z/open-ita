@@ -83,10 +83,22 @@ export interface NewsItem {
    * a plain text post needs none of them.
    */
   media?: {
-    /** Featured image shown as the card thumbnail and article hero. */
+    /**
+     * Legacy single cover — kept for backward compatibility and cards; the
+     * Thai editor keeps it in sync with `localized.th.coverImage`. Prefer
+     * `localized[lang]` when rendering (see `getLocalizedMedia`).
+     */
     coverImage?: string;
-    /** Photo gallery images rendered on the detail page (lightbox). */
+    /** Legacy gallery (same sync rule as `coverImage`). */
     images?: string[];
+    /**
+     * Per-language cover + photo gallery — posts can show different image
+     * sets for Thai and English. Each set falls back to the legacy fields.
+     */
+    localized?: {
+      th?: { coverImage?: string; images?: string[] };
+      en?: { coverImage?: string; images?: string[] };
+    };
     /** Self-hosted video file (mp4/webm) rendered with a <video> player. */
     videoUrl?: string;
     /** YouTube video ID embedded on the detail page (lazy iframe). */

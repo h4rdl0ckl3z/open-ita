@@ -27,8 +27,11 @@ import {
   approvalTemplateSteps,
   approvalTemplates,
   sysAuditLogs,
+  type ApprovalAttachment,
   type ApprovalDocumentRow,
   type ApprovalStatus,
+  type DocumentCategory,
+  type SarabanMetadata,
   type StepStatus,
 } from "@/db/schema/approval";
 import { can } from "@/lib/auth-permissions";
@@ -130,6 +133,11 @@ export async function createApprovalDocument(
     title: LocalizedText;
     description?: LocalizedText;
     templateCode: string;
+    /** internal_approval | official_letter | circular_letter. */
+    documentCategory?: DocumentCategory;
+    /** e-Saraban / e-CMS 2.0 exchange metadata. */
+    sarabanMetadata?: SarabanMetadata | null;
+    attachments?: ApprovalAttachment[];
   },
 ): Promise<ApprovalActionResult> {
   if (!can(actor.role, { approval: ["create"] })) {
@@ -167,6 +175,9 @@ export async function createApprovalDocument(
           title: params.title,
           description: params.description,
           status: "draft",
+          documentCategory: params.documentCategory ?? "internal_approval",
+          sarabanMetadata: params.sarabanMetadata ?? null,
+          attachments: params.attachments ?? [],
         })
         .returning({ id: approvalDocuments.id });
       await tx.insert(sysAuditLogs).values({
@@ -281,6 +292,11 @@ export async function approveApprovalStep(
   actor: ApprovalActor,
   documentId: number,
   stepOrder: number,
+  signature?: {
+    remarks?: string;
+    signatureUrl?: string;
+    digitalSignatureHash?: string;
+  },
 ): Promise<ApprovalActionResult> {
   if (!can(actor.role, { approval: ["approve"] })) {
     return permissionError(["approve"]);
@@ -334,7 +350,13 @@ export async function approveApprovalStep(
   await db.transaction(async (tx) => {
     await tx
       .update(approvalSteps)
-      .set({ status: "approved", actionTakenAt: new Date() })
+      .set({
+        status: "approved",
+        actionTakenAt: new Date(),
+        remarks: signature?.remarks ?? undefined,
+        signatureUrl: signature?.signatureUrl ?? undefined,
+        digitalSignatureHash: signature?.digitalSignatureHash ?? undefined,
+      })
       .where(
         and(
           eq(approvalSteps.documentId, documentId),
@@ -357,7 +379,12 @@ export async function approveApprovalStep(
       action: "APPROVE",
       entityId: doc.documentNumber,
       actorUserId: actor.id,
-      metadata: { documentId, stepOrder, completesDocument },
+      metadata: {
+        documentId,
+        stepOrder,
+        completesDocument,
+        hasDigitalSignature: !!signature?.digitalSignatureHash,
+      },
     });
     await tx.insert(approvalAuditLogs).values({
       documentId,
@@ -366,6 +393,11 @@ export async function approveApprovalStep(
       comment: completesDocument
         ? `Final step ${stepOrder} approved — document completed`
         : `Step ${stepOrder} approved`,
+      metadata: {
+        stepOrder,
+        completesDocument,
+        hasDigitalSignature: !!signature?.digitalSignatureHash,
+      },
     });
   });
 

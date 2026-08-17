@@ -1,6 +1,7 @@
 "use client";
 
-import { Editor, Frame } from "@craftjs/core";
+import { Editor } from "@craftjs/core";
+import { HydratedFrame } from "./hydrated-frame";
 import { builderResolver } from "./resolver";
 
 interface PageRendererProps {
@@ -13,15 +14,17 @@ interface PageRendererProps {
  * into static markup. `enabled={false}` disables editing, so the output is
  * identical to the builder's preview but inert for visitors. Supports every
  * node in `builderResolver` (Container / Image / Table / Widget).
+ *
+ * `HydratedFrame` rehydrates from the serialized state inside an effect, so
+ * the live preview in the admin editor updates on every edit WITHOUT the
+ * `key`-remount trick — Craft.js's `Frame data={...}` deserializes during
+ * render, which triggers React's "Cannot update a component while rendering
+ * a different component" warning on each remount.
  */
 export function PageRenderer({ serializedState }: PageRendererProps) {
   return (
     <Editor resolver={builderResolver} enabled={false}>
-      {/* `key` by value: Craft.js hydrates a Frame only on mount, so when the
-          serialized layout changes (e.g. the admin editor's live preview) we
-          remount it to reflect the new state. Identical strings keep the
-          same key, so the public renderer stays stable. */}
-      <Frame key={serializedState} data={serializedState} />
+      <HydratedFrame serializedState={serializedState} />
     </Editor>
   );
 }

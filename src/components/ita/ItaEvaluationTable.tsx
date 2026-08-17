@@ -9,6 +9,9 @@ import {
   TrendingUp,
 } from "lucide-react";
 
+import { PdfPreviewButton } from "@/components/ita/PdfEmbed";
+import { isEmbeddablePdf } from "@/lib/pdf-url";
+
 import type {
   ItaYearEvaluation,
   ItaYearEvaluationDocument,
@@ -99,32 +102,49 @@ function EvidenceLine({
     : (doc.fileType ?? t.typeUpload).toUpperCase();
 
   return (
-    <li className="flex items-center gap-3">
-      <span className="w-7 shrink-0 text-right font-mono text-[11px] text-muted-foreground/70">
-        {String(index).padStart(2, "0")}
-      </span>
-      <a
-        href={doc.documentUrl}
-        target={isExternal ? "_blank" : undefined}
-        rel={isExternal ? "noopener noreferrer" : undefined}
-        className="group/ev flex min-w-0 flex-1 items-center gap-2 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-      >
-        <span className="min-w-0 flex-1 truncate font-medium text-foreground transition-colors group-hover/ev:text-primary">
-          {getLocalizedText(doc.title, lang)}
+    <li className="space-y-1.5">
+      <div className="flex items-center gap-3">
+        <span className="w-7 shrink-0 text-right font-mono text-[11px] text-muted-foreground/70">
+          {String(index).padStart(2, "0")}
         </span>
-        <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground sm:inline">
-          {typeChip}
-        </span>
-        {fileSizeLabel(doc.fileSize) && (
-          <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground/70 md:inline">
-            {fileSizeLabel(doc.fileSize)}
+        <a
+          href={doc.documentUrl}
+          target={isExternal ? "_blank" : undefined}
+          rel={isExternal ? "noopener noreferrer" : undefined}
+          className="group/ev flex min-w-0 flex-1 items-center gap-2 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        >
+          <span className="min-w-0 flex-1 truncate font-medium text-foreground transition-colors group-hover/ev:text-primary">
+            {getLocalizedText(doc.title, lang)}
           </span>
+          <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground sm:inline">
+            {typeChip}
+          </span>
+          {fileSizeLabel(doc.fileSize) && (
+            <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground/70 md:inline">
+              {fileSizeLabel(doc.fileSize)}
+            </span>
+          )}
+          <ArrowUpRight
+            className="size-3.5 shrink-0 text-muted-foreground/60 transition-transform duration-200 group-hover/ev:translate-x-0.5 group-hover/ev:-translate-y-0.5 group-hover/ev:text-primary"
+            aria-hidden
+          />
+        </a>
+        {/* In-browser preview for local PDF disclosures — assessors verify the
+            evidence without leaving the dossier (`docs/update/1.md` §1). */}
+        {!isExternal && isEmbeddablePdf(doc.documentUrl) && (
+          <PdfPreviewButton
+            url={doc.documentUrl}
+            title={getLocalizedText(doc.title, lang)}
+            labels={{
+              view: t.viewDocument,
+              open: t.openNewTab,
+              download: dict.docDetail.download,
+              close: t.closePreview,
+            }}
+            className="shrink-0"
+          />
         )}
-        <ArrowUpRight
-          className="size-3.5 shrink-0 text-muted-foreground/60 transition-transform duration-200 group-hover/ev:translate-x-0.5 group-hover/ev:-translate-y-0.5 group-hover/ev:text-primary"
-          aria-hidden
-        />
-      </a>
+      </div>
     </li>
   );
 }

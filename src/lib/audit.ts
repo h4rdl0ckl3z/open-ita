@@ -22,7 +22,9 @@ export type AuditModule =
   | "THEME"
   | "E_SERVICE"
   | "USER_ADMIN"
-  | "ORG_CHART";
+  | "ORG_CHART"
+  | "MEDIA"
+  | "POSTS";
 
 export type AuditAction =
   | "CREATE"
@@ -32,7 +34,8 @@ export type AuditAction =
   | "REJECT"
   | "SUBMIT"
   | "BAN"
-  | "UNBAN";
+  | "UNBAN"
+  | "E_CMS_EXPORT";
 
 export interface LogAuditEventParams {
   /** Feature module the event belongs to (schema.md §5 taxonomy). */

@@ -364,10 +364,26 @@
       "subtitle": "ค้นหาเอกสาร ITA ข่าวสาร และประกาศจัดซื้อจัดจ้างได้ในที่เดียว พร้อมติดตามสถานะคำขอออนไลน์",
       "trendingLabel": "คำค้นหายอดนิยม",
       "trending": [
-        { "label": "#ยื่นภาษี", "target": "ita", "query": "ภาษี" },
-        { "label": "#ดาวน์โหลดฟอร์ม", "target": "ita", "query": "ดาวน์โหลด" },
-        { "label": "#สมัครงาน", "target": "news", "query": "สมัครงาน" },
-        { "label": "#ประกาศจัดซื้อจัดจ้าง", "target": "egp", "query": "จัดซื้อจัดจ้าง" }
+        {
+          "label": "#ยื่นภาษี",
+          "target": "ita",
+          "query": "ภาษี"
+        },
+        {
+          "label": "#ดาวน์โหลดฟอร์ม",
+          "target": "ita",
+          "query": "ดาวน์โหลด"
+        },
+        {
+          "label": "#สมัครงาน",
+          "target": "news",
+          "query": "สมัครงาน"
+        },
+        {
+          "label": "#ประกาศจัดซื้อจัดจ้าง",
+          "target": "egp",
+          "query": "จัดซื้อจัดจ้าง"
+        }
       ]
     },
     "executive": {
@@ -482,7 +498,11 @@
       "toolScoreHistory": "ประวัติคะแนน ITA",
       "toolAuditLogs": "บันทึกการใช้งาน",
       "toolUsers": "จัดการผู้ใช้และสิทธิ์",
-      "toolOrgChart": "ผังองค์กร"
+      "toolOrgChart": "ผังองค์กร",
+      "toolApproval": "งานอนุมัติ",
+      "toolApprovalDesc": "จัดการเอกสารอนุมัติ workflow + ลายเซ็นดิจิทัล + ส่ง e-CMS",
+      "toolPosts": "ข่าวสาร",
+      "toolPostsDesc": "จัดการข่าว/ประกาศ/รับสมัครงาน (CRUD posts)"
     },
     "orgChart": {
       "title": "ผังโครงสร้างองค์กร",
@@ -636,7 +656,41 @@
       "savingLabel": "กำลังบันทึก…",
       "savedLabel": "บันทึกแล้ว — สร้างเว็บไซต์ใหม่เพื่อเผยแพร่",
       "saveErrorLabel": "บันทึกไม่สำเร็จ",
-      "resetLabel": "คืนค่าเริ่มต้น"
+      "resetLabel": "คืนค่าเริ่มต้น",
+      "uploadTypeLabel": "ประเภทการอัปโหลดไฟล์",
+      "uploadTypeValue": "ค่า UPLOAD_TYPE จาก .env",
+      "uploadTypeLocal": "Local disk (public/uploads/)",
+      "uploadTypeS3": "S3 object storage",
+      "uploadDirLabel": "ตำแหน่งเก็บไฟล์",
+      "uploadNote": "เปลี่ยน backend ได้ที่ตัวแปรสภาพแวดล้อม UPLOAD_TYPE ใน .env (local = ดิสก์ภายใน, s3 = object storage ผ่าน @aws-sdk/client-s3 ใช้ S3_BUCKET + credentials จาก SDK default chain)",
+      "s3BucketLabel": "Bucket",
+      "s3EndpointLabel": "Endpoint / Region",
+      "mediaTitle": "ไฟล์ที่อัปโหลดล่าสุด",
+      "mediaSubtitle": "รายการจากตาราง media_files — ไฟล์ที่อัปโหลดผ่านระบบ (เช่น cover) พร้อมดาวน์โหลด/ลบ",
+      "mediaEmpty": "ยังไม่มีไฟล์ที่อัปโหลด",
+      "mediaNameCol": "ไฟล์",
+      "mediaTypeCol": "ประเภท",
+      "mediaSizeCol": "ขนาด",
+      "mediaUploadedCol": "อัปโหลดเมื่อ",
+      "mediaActionsCol": "จัดการ",
+      "mediaDownload": "ดาวน์โหลด",
+      "mediaDelete": "ลบ",
+      "mediaDeleteConfirm": "ลบไฟล์นี้? ({name})",
+      "mediaDeleteFailed": "ลบไฟล์ไม่สำเร็จ",
+      "mediaTypeFilter": "ประเภทไฟล์",
+      "mediaTypeAll": "ทุกประเภท",
+      "mediaTypeImage": "ภาพ",
+      "mediaTypePdf": "PDF",
+      "mediaTypeOther": "อื่น ๆ",
+      "mediaFromLabel": "จากวันที่",
+      "mediaToLabel": "ถึงวันที่",
+      "quickToday": "วันนี้",
+      "quick7Days": "7 วัน",
+      "quick30Days": "30 วัน",
+      "mediaClear": "ล้างตัวกรอง",
+      "mediaFilterEmpty": "ไม่พบไฟล์ที่ตรงกับตัวกรอง",
+      "mediaResultCount": "{count} ไฟล์",
+      "mediaLoadFailed": "โหลดรายการไฟล์ไม่สำเร็จ"
     },
     "login": {
       "title": "เข้าสู่ระบบผู้ดูแล",
@@ -1106,6 +1160,208 @@
       "accessLabel": "เข้าสู่ระบบ",
       "manualLabel": "คู่มือ",
       "inactiveLabel": "ปิดใช้งาน"
+    },
+    "approval": {
+      "title": "งานอนุมัติ e-Approval",
+      "subtitle": "จัดการเอกสารที่ต้องอนุมัติ — สร้างจากเทมเพลต workflow (เช่น รับรองข้อมูล OIT), อนุมัติ/ปฏิเสธแต่ละขั้นพร้อมลายเซ็นดิจิทัล และส่งต่อหน่วยงานปลายทางผ่าน e-CMS 2.0",
+      "docLabel": "เอกสาร",
+      "listHint": "เลือกเอกสารเพื่อดูขั้นตอนการอนุมัติ ไทม์ไลน์ และหลักฐานลายเซ็น หรือสร้างเอกสารใหม่จากเทมเพลต",
+      "listEmpty": "ยังไม่มีเอกสาร — กด \"สร้างเอกสาร\" เพื่อเริ่ม",
+      "createAction": "สร้างเอกสาร",
+      "numberLabel": "เลขที่หนังสือ",
+      "numberPlaceholder": "เช่น ทส.0023.2/2569",
+      "titleLabel": "ชื่อเรื่อง (ไทย)",
+      "titleLabelEn": "ชื่อเรื่อง (อังกฤษ)",
+      "categoryLabel": "ประเภท",
+      "category": {
+        "internal_approval": "อนุมัติภายใน",
+        "official_letter": "หนังสือราชการ",
+        "circular_letter": "หนังสือเวียน"
+      },
+      "speedLabel": "ชั้นความเร็ว",
+      "speed": {
+        "normal": "ปกติ",
+        "urgent": "ด่วน",
+        "very_urgent": "ด่วนมาก",
+        "top_secret": "ลับที่สุด"
+      },
+      "secretLabel": "ชั้นความลับ",
+      "secret": {
+        "normal": "ปกติ",
+        "secret": "ลับ",
+        "top_secret": "ลับที่สุด"
+      },
+      "statusLabel": "สถานะ",
+      "status": {
+        "draft": "ร่าง",
+        "pending": "รออนุมัติ",
+        "approved": "อนุมัติแล้ว",
+        "rejected": "ถูกปฏิเสธ",
+        "canceled": "ยกเลิก"
+      },
+      "stepLabel": "ขั้นตอน",
+      "templateLabel": "เทมเพลต",
+      "updatedLabel": "อัปเดตล่าสุด",
+      "actionsLabel": "จัดการ",
+      "openAction": "เปิด",
+      "backAction": "กลับรายการ",
+      "refreshAction": "รีเฟรช",
+      "loadError": "โหลดรายละเอียดเอกสารไม่สำเร็จ",
+      "formTitle": "สร้างเอกสารใหม่",
+      "formRequired": "กรุณากรอกเลขที่หนังสือและชื่อเรื่อง (ไทย)",
+      "senderAgencyLabel": "รหัสหน่วยงานผู้ส่ง",
+      "receiverAgencyLabel": "รหัสหน่วยงานผู้รับ",
+      "agencyPlaceholder": "รหัสหน่วยงาน (เช่น สท.00)",
+      "ecmsMessageLabel": "e-CMS Message ID",
+      "ecmsMessagePlaceholder": "ว่าง = สร้างอัตโนมัติ",
+      "attachmentsLabel": "เอกสารแนบ",
+      "fileNamePlaceholder": "ชื่อไฟล์",
+      "fileUrlPlaceholder": "URL ไฟล์",
+      "fileSizePlaceholder": "ขนาด (ไบต์)",
+      "addAttachment": "เพิ่มเอกสารแนบ",
+      "removeAttachment": "ลบเอกสารแนบ",
+      "saveAction": "บันทึก",
+      "cancelAction": "ยกเลิก",
+      "stepsTitle": "ขั้นตอนการอนุมัติ",
+      "stepApprover": "ผู้อนุมัติ",
+      "currentStep": "ขั้นตอนปัจจุบัน",
+      "stepStatus": {
+        "pending": "รอดำเนินการ",
+        "approved": "อนุมัติแล้ว",
+        "rejected": "ปฏิเสธแล้ว",
+        "skipped": "ข้าม"
+      },
+      "remarksLabel": "ความเห็น",
+      "signatureLabel": "ลายเซ็น",
+      "hashLabel": "Digital signature hash",
+      "approveAction": "อนุมัติขั้นนี้",
+      "rejectAction": "ปฏิเสธ",
+      "confirmApprove": "ยืนยันอนุมัติ",
+      "confirmReject": "ยืนยันปฏิเสธ",
+      "remarksPlaceholder": "ความเห็นประกอบการอนุมัติ (ไม่บังคับ)",
+      "signaturePlaceholder": "URL รูปลายเซ็น (ไม่บังคับ)",
+      "hashPlaceholder": "PKI / digital signature hash",
+      "rejectPlaceholder": "เหตุผลที่ปฏิเสธ (บังคับ)",
+      "rejectReasonRequired": "กรุณาระบุเหตุผลการปฏิเสธ",
+      "timelineTitle": "ไทม์ไลน์ (Audit)",
+      "timelineEmpty": "ยังไม่มีเหตุการณ์",
+      "exportAction": "ส่งออก JSON",
+      "exportTitle": "payload ส่งออก e-CMS 2.0",
+      "downloadJson": "ดาวน์โหลด",
+      "sendAction": "ส่ง e-CMS",
+      "sendOk": "ส่งสำเร็จ (adapter: {adapter}, message id: {messageId})",
+      "sendFail": "ส่งเอกสารไม่สำเร็จ",
+      "submitAction": "ส่งเรื่อง",
+      "historyAction": "ประวัติส่งออก e-CMS",
+      "historyTitle": "ประวัติส่งออก e-CMS",
+      "historySubtitle": "บันทึกการส่งเอกสารไปยังหน่วยงานปลายทางผ่าน e-CMS 2.0 ทุกครั้ง (adapter, message id, เวลา) — จาก sys_audit_logs action E_CMS_EXPORT สำหรับใช้เป็นหลักฐานการรับ-ส่งหนังสือ",
+      "historyCountLabel": "{count} รายการ",
+      "historyEmpty": "ยังไม่มีการส่งออก e-CMS",
+      "historyTimeCol": "เวลา",
+      "historyAdapterCol": "Adapter",
+      "historyMessageCol": "Message ID",
+      "historyActorCol": "ผู้ส่ง",
+      "historySearchLabel": "ค้นหา",
+      "historySearchPlaceholder": "เลขที่หนังสือ / ชื่อเรื่อง",
+      "fromLabel": "จากวันที่",
+      "toLabel": "ถึงวันที่",
+      "applyLabel": "กรอง",
+      "clearLabel": "ล้าง",
+      "quickToday": "วันนี้",
+      "quick7Days": "7 วัน",
+      "quick30Days": "30 วัน",
+      "noResults": "ไม่พบรายการที่ตรงกับตัวกรอง",
+      "speedFilterLabel": "ชั้นความเร็ว",
+      "speedSortLabel": "เรียงตามความเร็ว",
+      "speedAll": "ทั้งหมด",
+      "sortSpeedAsc": "เรียงความเร็ว น้อย→มาก",
+      "sortSpeedDesc": "เรียงความเร็ว มาก→น้อย",
+      "sortDefault": "เรียงตามเวลาล่าสุด",
+      "statusFilterLabel": "สถานะ",
+      "statusAll": "ทั้งหมด",
+      "pageInfo": "หน้า {page} จาก {total}",
+      "prevPage": "ก่อนหน้า",
+      "nextPage": "ถัดไป",
+      "exportCsv": "ส่งออก CSV"
+    },
+    "posts": {
+      "title": "จัดการข่าวสาร",
+      "subtitle": "CRUD ข่าว/ประกาศ/รับสมัครงาน (ตาราง posts) — ชื่อเรื่อง/สาระ/เนื้อหาแบบสองภาษา, หมวดหมู่, วันที่เผยแพร่, ไฟล์แนบ และสื่อ (ภาพปก/แกลเลอรี/วิดีโอ/YouTube)",
+      "countLabel": "รายการ",
+      "listHint": "สร้างข่าวใหม่ หรือเลือกแก้ไข/ลบรายการที่มี",
+      "listEmpty": "ยังไม่มีข่าว — กด \"สร้างข่าว\" เพื่อเริ่ม",
+      "createAction": "สร้างข่าว",
+      "createTitle": "สร้างข่าวใหม่",
+      "editTitle": "แก้ไขข่าว",
+      "editAction": "แก้ไข",
+      "deleteAction": "ลบ",
+      "deleteConfirm": "ลบข่าวนี้? ({name})",
+      "saveAction": "บันทึก",
+      "cancelAction": "ยกเลิก",
+      "idLabel": "ID (slug)",
+      "idPlaceholder": "เช่น news-01 (ห้ามซ้ำ)",
+      "titleLabel": "ชื่อเรื่อง (ไทย)",
+      "titleLabelEn": "ชื่อเรื่อง (อังกฤษ)",
+      "excerptLabel": "สาระสังเขป (ไทย)",
+      "excerptLabelEn": "สาระสังเขป (อังกฤษ)",
+      "excerptPlaceholder": "ประโยคสั้น ๆ แสดงบนการ์ด",
+      "bodyLabel": "เนื้อหา (ไทย)",
+      "bodyLabelEn": "เนื้อหา (อังกฤษ)",
+      "bodyPlaceholder": "ย่อหน้า คั่นด้วยบรรทัดว่าง",
+      "categoryLabel": "หมวดหมู่ (ไทย)",
+      "categoryLabelEn": "หมวดหมู่ (อังกฤษ)",
+      "categoryPlaceholder": "เช่น ข่าวประชาสัมพันธ์",
+      "publishDateLabel": "วันที่เผยแพร่",
+      "fileUrlLabel": "ไฟล์แนบ URL",
+      "fileUrlPlaceholder": "ลิงก์ไฟล์ประกาศ (เช่น PDF)",
+      "fileSizeLabel": "ขนาดไฟล์แนบ",
+      "fileSizePlaceholder": "เช่น 1.2 MB",
+      "coverImageLabel": "ภาพปก (URL)",
+      "coverImagePlaceholder": "ลิงก์รูปภาพปกการ์ด/หน้าเรื่อง",
+      "coverImagePreview": "ภาพตัวอย่างภาพปก",
+      "removeImageAction": "ลบรูปนี้",
+      "addImageAction": "เพิ่ม",
+      "imagesPickPlaceholder": "ค้นหา/เลือก URL รูปในระบบ…",
+      "urlGroupRoutes": "หน้า/เส้นทาง",
+      "urlGroupPages": "หน้า Tiptap",
+      "urlGroupDynamic": "หน้า Craft.js",
+      "urlEmpty": "ไม่พบรายการที่ตรง — พิมพ์ URL เองได้",
+      "openLabel": "เปิดลิงก์ในแท็บใหม่",
+      "youtubeLabel": "YouTube Video ID",
+      "youtubePlaceholder": "เช่น dQw4w9WgXcQ",
+      "videoUrlLabel": "วิดีโอในเว็บ (URL)",
+      "videoUrlPlaceholder": "ลิงก์ไฟล์ mp4/webm",
+      "imagesLabel": "แกลเลอรี (URL ต่อบรรทัด)",
+      "imagesPlaceholder": "หนึ่ง URL ต่อบรรทัด",
+      "itaIdLabel": "ITA รหัสตัวชี้วัด (ไม่บังคับ)",
+      "itaIdPlaceholder": "เช่น O1–O41",
+      "mediaCol": "สื่อ",
+      "hasMedia": "มีสื่อ",
+      "actionsCol": "จัดการ",
+      "errors": {
+        "post-id-required": "กรุณากรอก ID",
+        "post-id-invalid": "ID ใช้ได้เฉพาะตัวอักษร/ตัวเลข/ขีด",
+        "post-th-required": "กรุณากรอกชื่อเรื่อง/สาระ/เนื้อหา (ไทย)",
+        "post-category-required": "กรุณากรอกหมวดหมู่",
+        "post-date-required": "กรุณาเลือกวันที่เผยแพร่",
+        "post-id-exists": "ID นี้มีอยู่แล้ว — เปลี่ยน ID ใหม่",
+        "post-not-found": "ไม่พบข่าวนี้"
+      },
+      "categoryFilterLabel": "หมวดหมู่",
+      "categoryAll": "ทุกหมวดหมู่",
+      "dateFromLabel": "จากวันที่",
+      "dateToLabel": "ถึงวันที่",
+      "quickToday": "วันนี้",
+      "quick7Days": "7 วัน",
+      "quick30Days": "30 วัน",
+      "clearLabel": "ล้างตัวกรอง",
+      "filterNoResults": "ไม่พบข่าวที่ตรงกับตัวกรอง",
+      "uploadCoverAction": "อัปโหลดภาพ",
+      "uploadImagesAction": "อัปโหลดหลายรูป",
+      "uploadingLabel": "กำลังอัปโหลด…",
+      "uploadFailed": "อัปโหลดไม่สำเร็จ — ตรวจสอบว่าเป็นไฟล์รูปภาพและขนาดไม่เกิน 8 MB",
+      "mediaLangTh": "ภาษาไทย",
+      "mediaLangEn": "English"
     }
   },
   "auth": {
@@ -1220,7 +1476,11 @@
     "typeUpload": "ไฟล์",
     "typeExternal": "ลิงก์",
     "internalLink": "ลิงก์ภายใน",
-    "externalLink": "ลิงก์ภายนอก"
+    "externalLink": "ลิงก์ภายนอก",
+    "downloadReport": "ดาวน์โหลดรายงาน PDF (O1–O41)",
+    "viewDocument": "ดูเอกสาร",
+    "openNewTab": "เปิดในแท็บใหม่",
+    "closePreview": "ปิดตัวอย่าง"
   },
   "itaReports": {
     "title": "รายงานผลการประเมิน ITA",
@@ -1358,10 +1618,22 @@
     "published": "เผยแพร่เมื่อ",
     "download": "ดาวน์โหลด",
     "links": {
-      "ita": { "title": "เอกสารตามตัวชี้วัด ITA", "desc": "เอกสารครบทุกตัวชี้วัด O1–O41 พร้อมให้ดาวน์โหลด" },
-      "portal": { "title": "พอร์ทัล ITA", "desc": "แดชบอร์ดคะแนนและความคืบหน้าการเปิดเผยข้อมูล" },
-      "reports": { "title": "รายงานผลการประเมิน ITA", "desc": "รายงานการประเมินรายปีงบประมาณ ย้อนหลังหลายปี" },
-      "egp": { "title": "ประกาศจัดซื้อจัดจ้าง", "desc": "ประกาศ e-GP งบประมาณ และกำหนดยื่นเสนอราคา" }
+      "ita": {
+        "title": "เอกสารตามตัวชี้วัด ITA",
+        "desc": "เอกสารครบทุกตัวชี้วัด O1–O41 พร้อมให้ดาวน์โหลด"
+      },
+      "portal": {
+        "title": "พอร์ทัล ITA",
+        "desc": "แดชบอร์ดคะแนนและความคืบหน้าการเปิดเผยข้อมูล"
+      },
+      "reports": {
+        "title": "รายงานผลการประเมิน ITA",
+        "desc": "รายงานการประเมินรายปีงบประมาณ ย้อนหลังหลายปี"
+      },
+      "egp": {
+        "title": "ประกาศจัดซื้อจัดจ้าง",
+        "desc": "ประกาศ e-GP งบประมาณ และกำหนดยื่นเสนอราคา"
+      }
     }
   },
   "newsPage": {
@@ -1441,14 +1713,38 @@
     "empty": "ไม่พบตัววัดที่ตรงกับคำค้นหา",
     "emptyHint": "ลองค้นหาด้วยรหัส เช่น O14 หรือชื่อตัววัด",
     "categories": {
-      "basic": { "label": "ข้อมูลพื้นฐานของหน่วยงาน", "range": "O1–O9" },
-      "participation": { "label": "การเปิดโอกาสให้มีส่วนร่วม", "range": "O10" },
-      "procurement": { "label": "การจัดซื้อจัดจ้างและการบริหารพัสดุ", "range": "O11–O17" },
-      "hr": { "label": "การบริหารและพัฒนาทรัพยากรบุคคล", "range": "O18–O22" },
-      "budget": { "label": "การบริหารงบประมาณและการเงิน", "range": "O23–O24" },
-      "governance": { "label": "ความโปร่งใสและป้องกันการทุจริต", "range": "O25–O33" },
-      "eservices": { "label": "การบริการประชาชนและ e-Services", "range": "O34–O38" },
-      "ethics": { "label": "จริยธรรมและผลการประเมิน ITA", "range": "O39–O41" }
+      "basic": {
+        "label": "ข้อมูลพื้นฐานของหน่วยงาน",
+        "range": "O1–O9"
+      },
+      "participation": {
+        "label": "การเปิดโอกาสให้มีส่วนร่วม",
+        "range": "O10"
+      },
+      "procurement": {
+        "label": "การจัดซื้อจัดจ้างและการบริหารพัสดุ",
+        "range": "O11–O17"
+      },
+      "hr": {
+        "label": "การบริหารและพัฒนาทรัพยากรบุคคล",
+        "range": "O18–O22"
+      },
+      "budget": {
+        "label": "การบริหารงบประมาณและการเงิน",
+        "range": "O23–O24"
+      },
+      "governance": {
+        "label": "ความโปร่งใสและป้องกันการทุจริต",
+        "range": "O25–O33"
+      },
+      "eservices": {
+        "label": "การบริการประชาชนและ e-Services",
+        "range": "O34–O38"
+      },
+      "ethics": {
+        "label": "จริยธรรมและผลการประเมิน ITA",
+        "range": "O39–O41"
+      }
     }
   },
   "itaPage": {
@@ -1488,6 +1784,10 @@
     "linksYear": "ปีงบประมาณ",
     "internalLink": "ลิงก์ภายใน",
     "externalLink": "ลิงก์ภายนอก",
+    "viewerTitle": "ดูเอกสารในเบราว์เซอร์",
+    "viewDocument": "ดูเอกสาร",
+    "openNewTab": "เปิดในแท็บใหม่",
+    "closePreview": "ปิดตัวอย่าง",
     "related": "เอกสารที่เกี่ยวข้อง",
     "relatedNews": "ข่าวสารที่เกี่ยวข้อง",
     "notFoundTitle": "ไม่พบเอกสาร",

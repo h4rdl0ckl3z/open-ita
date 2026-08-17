@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { FileDown } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { ItaEvaluationNav } from "@/components/ita/ItaEvaluationNav";
 import { ItaEvaluationTable } from "@/components/ita/ItaEvaluationTable";
 import { getDictionary, getLocale } from "@/i18n/request";
@@ -57,6 +59,24 @@ export default async function ItaEvaluationYearPage({
       <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
         {t.subtitle}
       </p>
+
+      {/* On-demand annual report PDF — same dossier as this page, rendered
+          by GET /api/reports/ita-pdf (React-PDF, logged in generated_pdf_logs). */}
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <Button asChild>
+          <a
+            href={`/api/reports/ita-pdf?year=${evaluation.year}&lang=${lang}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <FileDown data-icon="inline-start" aria-hidden />
+            {t.downloadReport}
+          </a>
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          {t.fiscalYear} {evaluation.year} · O1–O41
+        </span>
+      </div>
 
       <div className="mt-8">
         <ItaEvaluationNav

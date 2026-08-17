@@ -14,6 +14,7 @@ import { navUrl, newsItemUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 import { formatDate } from "@/lib/format";
 import { getLocalizedText } from "@/lib/i18n-utils";
+import { getLocalizedMedia } from "@/lib/news-media";
 import { matchesQuery } from "@/lib/search";
 import type { NewsItem } from "@/types/open-ita";
 
@@ -239,7 +240,11 @@ function NewsCard({
     >
       {/* Always-rendered 3:2 cover — real photo or branded placeholder, so
           cards without media keep the same height as covered ones. */}
-      <NewsCover src={item.media?.coverImage} alt={getLocalizedText(item.title, lang)} icon={Newspaper} />
+      <NewsCover
+        src={getLocalizedMedia(item.media, lang).coverImage}
+        alt={getLocalizedText(item.title, lang)}
+        icon={Newspaper}
+      />
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-muted/40 px-5 py-3.5">
         <Badge variant="secondary">{getLocalizedText(item.category, lang)}</Badge>
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">

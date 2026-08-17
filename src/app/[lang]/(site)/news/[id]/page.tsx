@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { RelatedDocRow } from "@/components/RelatedDocRow";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
+import { getLocalizedMedia } from "@/lib/news-media";
 import {
   getNews,
   getNewsById,
@@ -48,7 +49,7 @@ export async function generateMetadata({
     title: getLocalizedText(item.title, lang),
     description: getLocalizedText(item.excerpt, lang),
     // Use the cover image (if any) as the social share card.
-    image: item.media?.coverImage,
+    image: getLocalizedMedia(item.media, lang).coverImage,
     type: "article",
   });
 }
@@ -115,7 +116,7 @@ export default async function NewsDetailPage({
                   so every article opens with the same cover footprint whether
                   or not the post has media. */}
               <NewsCover
-                src={item.media?.coverImage}
+                src={getLocalizedMedia(item.media, lang).coverImage}
                 alt={getLocalizedText(item.title, lang)}
                 icon={Newspaper}
                 loading="eager"
@@ -224,7 +225,7 @@ function RelatedCard({
     >
       {/* Same 3:2 cover treatment as the news list cards. */}
       <NewsCover
-        src={item.media?.coverImage}
+        src={getLocalizedMedia(item.media, lang).coverImage}
         alt={getLocalizedText(item.title, lang)}
         icon={Newspaper}
       />

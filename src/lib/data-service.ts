@@ -117,7 +117,14 @@ export async function getNewsById(id: string): Promise<NewsItem | undefined> {
 export async function getGalleryAlbums(): Promise<NewsItem[]> {
   const news = await getNews();
   return news
-    .filter((item) => Boolean(item.media?.coverImage))
+    .filter((item) => {
+      const media = item.media;
+      return Boolean(
+        media?.coverImage ||
+          media?.localized?.th?.coverImage ||
+          media?.localized?.en?.coverImage,
+      );
+    })
     .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
 }
 
