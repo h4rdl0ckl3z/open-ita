@@ -13,7 +13,7 @@
  * unreachable. Admin-guarded and audit-trailed (`sys_audit_logs`, module
  * `DYNAMIC_PAGE`).
  */
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
 
@@ -186,7 +186,7 @@ export async function saveDynamicPage(params: {
       metadata: { title },
     });
 
-    revalidatePath("/", "layout");
+    updateTag("pages");
     return { ok: true };
   } catch (error) {
     console.error("Failed to save dynamic page:", error);
@@ -220,7 +220,7 @@ export async function deleteDynamicPage(
       metadata: { title: existing.title },
     });
 
-    revalidatePath("/", "layout");
+    updateTag("pages");
     return { ok: true };
   } catch (error) {
     console.error("Failed to delete dynamic page:", error);
@@ -258,7 +258,7 @@ export async function toggleDynamicPagePublish(
       metadata: { isPublished, title: existing.title },
     });
 
-    revalidatePath("/", "layout");
+    updateTag("pages");
     return { ok: true };
   } catch (error) {
     console.error("Failed to toggle dynamic page publish state:", error);

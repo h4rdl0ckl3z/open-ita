@@ -154,8 +154,7 @@ export async function saveTheme(input: {
  * form. The public site is statically generated, so changes apply on the
  * next `npm run build` (same contract as the theme editor).
  *
- * NOTE: intentionally unauthenticated like `saveTheme` — gate behind admin
- * auth before deploying.
+ * Admin-gated (see below).
  */
 export async function saveSiteConfig(input: {
   siteConfig: SiteConfig;
@@ -263,10 +262,6 @@ export async function saveItaPostContent(input: {
 
 /**
  * Send a web push notification to every stored subscription.
- *
- * NOTE: this action is intentionally unauthenticated for the demo — in
- * production it must be gated behind an admin-only endpoint, otherwise any
- * visitor could push notifications to every subscriber.
  */
 export async function sendNotification(input: {
   title: string;

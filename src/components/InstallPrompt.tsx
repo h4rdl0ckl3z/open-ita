@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Download, Share, Smartphone, X } from "lucide-react";
+import { Download, Monitor, Share, Smartphone, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { Dictionary } from "@/i18n/request";
@@ -14,7 +14,7 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 }
 
-type InstallMode = "hidden" | "android" | "ios";
+type InstallMode = "hidden" | "android" | "desktop" | "ios" | "macos";
 
 // --- module-level store (client only) ---------------------------------------
 let mode: InstallMode = "hidden";
@@ -44,6 +44,16 @@ function dismiss() {
   setMode("hidden");
 }
 
+/** True on phones/tablets (touch primary input) — used to tell Android
+ *  installs apart from desktop Chrome/Edge installs, which fire the same
+ *  `beforeinstallprompt` event but warrant desktop-flavoured copy. */
+function isCoarsePointer() {
+  return (
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: coarse)").matches
+  );
+}
+
 function isIOS() {
   const { userAgent, platform, maxTouchPoints } = navigator;
   // iPadOS 13+ reports itself as a Macintosh, so also check for a touchscreen.
@@ -53,11 +63,26 @@ function isIOS() {
   return iOS && !(window as Window & { MSStream?: unknown }).MSStream;
 }
 
+/** Safari on macOS (not iPadOS). Safari never fires `beforeinstallprompt`, so
+ *  macOS Safari users get the Share → Add to Dock instructions instead
+ *  (macOS 14+/Safari 17+), mirroring the iOS fallback. */
+function isMacOSSafari() {
+  const { userAgent, platform, maxTouchPoints } = navigator;
+  return (
+    platform === "MacIntel" &&
+    maxTouchPoints <= 1 &&
+    /Version\/[\d.]+ Safari\//.test(userAgent) &&
+    !/Chrome|CriOS|Edg|OPR|Firefox/.test(userAgent)
+  );
+}
+
 function onBeforeInstallPrompt(event: Event) {
   event.preventDefault();
   if (dismissed) return;
   installEvent = event as BeforeInstallPromptEvent;
-  setMode("android");
+  // Chromium fires this on Android and on Windows/macOS/Linux desktop — pick
+  // the right presentation so every OS gets a first-class install prompt.
+  setMode(isCoarsePointer() ? "android" : "desktop");
 }
 
 function onAppInstalled() {
@@ -95,6 +120,7 @@ function getSnapshot(): InstallMode {
     }
     if (!dismissed && !window.matchMedia("(display-mode: standalone)").matches) {
       if (isIOS()) mode = "ios";
+      else if (isMacOSSafari()) mode = "macos";
     }
   }
   return mode;
@@ -116,11 +142,17 @@ async function handleInstall() {
 }
 
 /**
- * Install-to-home-screen prompt. Chromium/Android shows an "Install app"
- * button driven by `beforeinstallprompt`; iOS gets the Share → Add to Home
- * Screen instructions (no install event exists there). Hidden when the app is
- * already installed (standalone mode), on browsers without installability, or
- * after the visitor dismisses it (persisted under `openita-install-dismissed`).
+ * Install-to-home-screen prompt covering every OS:
+ * - Chromium (Android + Windows/macOS/Linux Chrome/Edge) shows an "Install
+ *   app" button driven by `beforeinstallprompt` — desktop gets desktop
+ *   copy, Android gets phone copy;
+ * - iOS (Safari) has no install event, so it gets Share → Add to Home
+ *   Screen instructions;
+ * - macOS Safari likewise never fires the event, so it gets Share → Add to
+ *   Dock instructions.
+ * Hidden when the app is already installed (standalone mode), on browsers
+ * without installability, or after the visitor dismisses it (persisted under
+ * `openita-install-dismissed`).
  *
  * State flows through useSyncExternalStore with a "hidden" server snapshot, so
  * the server HTML never contains the card (no hydration mismatch, no init
@@ -132,6 +164,9 @@ export function InstallPrompt({ dict }: { dict: Dictionary }) {
   if (mode === "hidden") return null;
 
   const isIos = mode === "ios";
+  const isMacos = mode === "macos";
+  const isDesktop = mode === "desktop";
+  const ModeIcon = isIos || isMacos ? Share : isDesktop ? Monitor : Smartphone;
 
   return (
     <aside
@@ -144,23 +179,23 @@ export function InstallPrompt({ dict }: { dict: Dictionary }) {
           aria-hidden
           className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
         >
-          <Smartphone className="size-5" />
+          <ModeIcon className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-heading text-sm font-semibold text-foreground">
             {dict.install.title}
           </h2>
-          {isIos ? (
+          {isIos || isMacos ? (
             <p className="mt-1 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
               <Share className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
-              <span>{dict.install.iosHint}</span>
+              <span>{isIos ? dict.install.iosHint : dict.install.macosHint}</span>
             </p>
           ) : (
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {dict.install.body}
+              {isDesktop ? dict.install.desktopHint : dict.install.body}
             </p>
           )}
-          {!isIos && (
+          {!isIos && !isMacos && (
             <Button
               type="button"
               size="sm"

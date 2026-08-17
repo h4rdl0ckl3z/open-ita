@@ -15,6 +15,12 @@ import { getDictionary } from "@/i18n/request";
 import { isLocale } from "@/i18n/config";
 import { getOrgStats, getSiteNavLinks } from "@/lib/data-service";
 
+// Public pages are ISR with a 60s window: data-cache tags (news / pages /
+// nav) invalidate them instantly on admin saves via `updateTag`, and the
+// window self-heals stale content (e.g. build-time mocks or an empty DB at
+// image build) so a fresh deployment picks up the seeded DB within a minute.
+export const revalidate = 60;
+
 /**
  * Public site chrome (Gov Web 3.0). Every page of the `(site)` route group
  * renders only its own content — the skip link, demo banner, full-width

@@ -26,6 +26,7 @@ services:
     volumes:
       - minio-data:/data
     healthcheck:
+      # Official MinIO pattern — the minio/minio image bundles the `mc` client.
       test: ["CMD", "mc", "ready", "local"]
       interval: 5s
       timeout: 5s
@@ -78,12 +79,26 @@ services:
     restart: "no"
     environment:
       NODE_ENV: production
-      DEMO_MODE: ${DEMO_MODE:-true}
+      # Compose deploys a real Postgres + seed, so demo mode is off by default
+      # (the stack serves the seeded DB, not mock data). Override with an .env.
+      DEMO_MODE: ${DEMO_MODE:-false}
       DATABASE_URL: postgresql://${POSTGRES_USER:-openita}:${POSTGRES_PASSWORD:-openita}@db:5432/${POSTGRES_DB:-openita}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-secret-change-me}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@thungsuk.go.th}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin1234}
+    # Checks the DB is reachable from this container. For a one-shot this is
+    # informational — startup ordering is enforced by `depends_on` below, and
+    # the app waits on `service_completed_successfully`.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const postgres = require('postgres'); const sql = postgres(process.env.DATABASE_URL, { max: 1 }); sql`select 1`.then(() => process.exit(0)).catch(() => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 5
     depends_on:
       db:
         condition: service_healthy
@@ -102,7 +117,8 @@ services:
       - "3000:3000"
     environment:
       NODE_ENV: production
-      DEMO_MODE: ${DEMO_MODE:-true}
+      # Demo mode off by default — the stack serves the seeded Postgres data.
+      DEMO_MODE: ${DEMO_MODE:-false}
       DATABASE_URL: postgresql://${POSTGRES_USER:-openita}:${POSTGRES_PASSWORD:-openita}@db:5432/${POSTGRES_DB:-openita}
       UPLOAD_TYPE: s3
       S3_BUCKET: ${S3_BUCKET:-open-ita-uploads}
@@ -116,12 +132,25 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin1234}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:info@thungsuk.go.th}
+      # Stable Server Actions encryption key — keeps action references
+      # decryptable across restarts/instances (Next rotates per-build IDs
+      # otherwise). Set a real secret in production.
+      NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY:-}
+    # App starts only once the DB is healthy AND migrations/seed + bucket init
+    # have finished, so it never races a not-yet-ready database.
     depends_on:
-      # `migrate` already waits for the DB; app starts only after migrate + seed.
+      db:
+        condition: service_healthy
       migrate:
         condition: service_completed_successfully
       minio-init:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
 volumes:
   minio-data:

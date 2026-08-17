@@ -9,7 +9,7 @@
  * `/api/web-settings` and the theme editor) and audit-trailed via
  * `sys_audit_logs` (module `DYNAMIC_PAGE`).
  */
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
 
@@ -115,7 +115,7 @@ export async function savePageContent(params: {
       metadata: { title },
     });
 
-    revalidatePath("/", "layout");
+    updateTag("pages");
     return { ok: true };
   } catch (error) {
     console.error("Failed to save Tiptap content:", error);
@@ -156,7 +156,7 @@ export async function deletePage(slug: string): Promise<SavePageResult> {
       metadata: { title: existing.title },
     });
 
-    revalidatePath("/", "layout");
+    updateTag("pages");
     return { ok: true };
   } catch (error) {
     console.error("Failed to delete Tiptap content:", error);

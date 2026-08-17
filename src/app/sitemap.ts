@@ -17,6 +17,9 @@ import {
   getProcurementNotices,
 } from "@/lib/data-service";
 
+// Required by `output: "export"` — mark this metadata route handler static.
+export const dynamic = "force-static";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = SITE_CONFIG.siteUrl;
   const [documents, news, services, notices] = await Promise.all([

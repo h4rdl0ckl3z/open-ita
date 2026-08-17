@@ -7,6 +7,7 @@
  */
 
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 
 import { DEFAULT_SITE_CONFIG, SITE_CONFIG, WEB_CONFIG_ID } from "./config";
 import {
@@ -60,9 +61,26 @@ import type { AnyPgTable } from "drizzle-orm/pg-core";
 
 const IS_DEMO_MODE = SITE_CONFIG.isDemoMode;
 
+/**
+ * Runs a DB-backed query, returning `fallback` when the database is
+ * unreachable. `next build` performs static generation without a live
+ * Postgres (e.g. `DATABASE_URL` is set in `.env` but the server is not
+ * running), so a query that throws (ECONNREFUSED) must degrade to the same
+ * empty result the no-`DATABASE_URL` path uses — the getters below already
+ * fall back to demo mocks or an empty list — instead of crashing the build.
+ */
+async function queryOr<T>(run: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    console.error("[data-service] DB query failed — using fallback:", error);
+    return fallback;
+  }
+}
+
 export async function getDocuments(): Promise<ItaDocument[]> {
   if (process.env.DATABASE_URL) {
-    const rows = await queryDocuments();
+    const rows = await queryOr(() => queryDocuments(), []);
     if (rows.length > 0) return rows;
   }
   if (IS_DEMO_MODE) return mockDocuments;
@@ -95,9 +113,19 @@ export async function getRecentDocuments(limit = 5): Promise<ItaDocument[]> {
     .slice(0, limit);
 }
 
+/** Cross-request `posts` rows for the news feed — cached with the `news`
+ *  tag so post-actions' `updateTag("news")` refreshes every public surface
+ *  immediately (read-your-own-writes). The 60s window self-heals stale
+ *  entries (e.g. a build-time empty result before Postgres is up). */
+const queryNewsCached = unstable_cache(
+  () => queryOr(() => queryNews(), []),
+  ["news-rows"],
+  { tags: ["news"], revalidate: 60 },
+);
+
 export async function getNews(): Promise<NewsItem[]> {
   if (process.env.DATABASE_URL) {
-    const rows = await queryNews();
+    const rows = await queryNewsCached();
     if (rows.length > 0) return rows;
   }
   if (IS_DEMO_MODE) return mockNews;
@@ -134,7 +162,7 @@ export async function getProcurementNotices(
 ): Promise<ProcurementNotice[]> {
   let notices: ProcurementNotice[];
   if (process.env.DATABASE_URL) {
-    notices = await queryProcurementNotices();
+    notices = await queryOr(() => queryProcurementNotices(), []);
     if (notices.length === 0 && IS_DEMO_MODE) notices = mockProcurementNotices;
   } else {
     notices = IS_DEMO_MODE ? mockProcurementNotices : [];
@@ -252,7 +280,7 @@ export async function getRelatedDocumentsForNews(
 
 export async function getIndicators(): Promise<ItaIndicator[]> {
   if (process.env.DATABASE_URL) {
-    const rows = await queryIndicators();
+    const rows = await queryOr(() => queryIndicators(), []);
     if (rows.length > 0) return rows;
   }
   if (IS_DEMO_MODE) return mockIndicators;
@@ -262,9 +290,9 @@ export async function getIndicators(): Promise<ItaIndicator[]> {
 export async function getOrgStats(): Promise<OrgStats> {
   if (process.env.DATABASE_URL) {
     const [documents, indicators, reports] = await Promise.all([
-      queryDocuments(),
-      queryIndicators(),
-      queryArchiveReports(),
+      queryOr(() => queryDocuments(), []),
+      queryOr(() => queryIndicators(), []),
+      queryOr(() => queryArchiveReports(), []),
     ]);
     if (documents.length > 0 || indicators.length > 0) {
       return {
@@ -295,7 +323,7 @@ export async function getCategoryCounts(): Promise<Record<ItaCategory, number>> 
 
 export async function getArchiveReports(): Promise<ArchiveReport[]> {
   if (process.env.DATABASE_URL) {
-    const rows = await queryArchiveReports();
+    const rows = await queryOr(() => queryArchiveReports(), []);
     if (rows.length > 0) return rows;
   }
   if (IS_DEMO_MODE) return mockArchiveReports;
@@ -323,7 +351,7 @@ export async function getItaScoreTrend(): Promise<ItaScoreTrendPoint[]> {
 
 export async function getEServices(): Promise<EService[]> {
   if (process.env.DATABASE_URL) {
-    const rows = await queryEServices();
+    const rows = await queryOr(() => queryEServices(), []);
     if (rows.length > 0) return rows;
   }
   if (IS_DEMO_MODE) return mockEServices;
@@ -572,7 +600,7 @@ export async function getPostByItaId(
 ): Promise<NewsItem | undefined> {
   const normalized = itaId.trim().toUpperCase();
   if (process.env.DATABASE_URL) {
-    const rows = await queryPostByItaId(normalized);
+    const rows = await queryOr(() => queryPostByItaId(normalized), []);
     if (rows.length > 0) return rows[0];
   }
   if (IS_DEMO_MODE) {
@@ -922,9 +950,11 @@ const getCachedWebSettingsRow = cache(
       import("@/db"),
       import("@/db/schema/web-settings"),
     ]);
-    const db = getDb();
-    const rows = await db.select().from(webSettings).limit(1);
-    return rows[0];
+    return queryOr(async () => {
+      const db = getDb();
+      const rows = await db.select().from(webSettings).limit(1);
+      return rows[0];
+    }, undefined);
   },
 );
 
@@ -1021,7 +1051,7 @@ export async function publishSiteConfig(siteConfig: SiteConfig): Promise<void> {
  */
 export async function getWebConfig(): Promise<WebConfig | undefined> {
   if (process.env.DATABASE_URL) {
-    const row = await queryWebConfigRow();
+    const row = await queryOr(() => queryWebConfigRow(), undefined);
     if (row) return row;
   }
   if (IS_DEMO_MODE) return demoWebConfig();
@@ -1036,7 +1066,7 @@ export async function getWebConfig(): Promise<WebConfig | undefined> {
  */
 export async function getOrgTheme(): Promise<ThemeConfig | undefined> {
   if (process.env.DATABASE_URL) {
-    const config = await queryWebConfigRow();
+    const config = await queryOr(() => queryWebConfigRow(), undefined);
     if (config?.theme) return config.theme;
   }
   if (IS_DEMO_MODE) return readThemeOverride() ?? mockTheme;
@@ -1056,19 +1086,21 @@ export async function getActiveThemeSettings(): Promise<
 > {
   if (!process.env.DATABASE_URL) return undefined;
 
-  const [{ themeSettings }, { getDb }, { desc, eq }] = await Promise.all([
-    import("@/db/schema/theme-settings"),
-    import("@/db"),
-    import("drizzle-orm"),
-  ]);
-  const db = getDb();
-  const rows = await db
-    .select()
-    .from(themeSettings)
-    .where(eq(themeSettings.isActive, true))
-    .orderBy(desc(themeSettings.id))
-    .limit(1);
-  return rows[0]?.config;
+  return queryOr(async () => {
+    const [{ themeSettings }, { getDb }, { desc, eq }] = await Promise.all([
+      import("@/db/schema/theme-settings"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(themeSettings)
+      .where(eq(themeSettings.isActive, true))
+      .orderBy(desc(themeSettings.id))
+      .limit(1);
+    return rows[0]?.config;
+  }, undefined);
 }
 
 /** A `theme_settings` row with its config parsed for admin UI use. */
@@ -1167,7 +1199,7 @@ export async function getThemePresets(): Promise<ThemePreset[]> {
  */
 export async function getCorporateContent(): Promise<CorporateContent> {
   if (process.env.DATABASE_URL) {
-    const content = await queryCorporateContent();
+    const content = await queryOr(() => queryCorporateContent(), undefined);
     if (content) return content;
   }
   if (IS_DEMO_MODE) return mockCorporateContent;
@@ -1400,6 +1432,7 @@ export async function getItaYearEvaluation(
 ): Promise<ItaYearEvaluation | undefined> {
   if (!process.env.DATABASE_URL) return undefined;
 
+  try {
   const [{ ita, itaYear, itaDocuments }, { getDb }, { asc, eq }] =
     await Promise.all([
       import("@/db/schema/ita"),
@@ -1487,6 +1520,10 @@ export async function getItaYearEvaluation(
       total: indicators.length,
     },
   };
+  } catch (error) {
+    console.error("[data-service] getItaYearEvaluation failed:", error);
+    return undefined;
+  }
 }
 
 /** Related links of an indicator's most recent `ita_year` disclosure. */
@@ -1890,6 +1927,7 @@ export async function getItaAssessmentByCode(
   const normalized = code.trim().toUpperCase();
 
   if (process.env.DATABASE_URL) {
+    try {
     const [{ ita, itaYear, itaDocuments }, { getDb }, { asc, desc, eq }] =
       await Promise.all([
         import("@/db/schema/ita"),
@@ -1947,6 +1985,10 @@ export async function getItaAssessmentByCode(
           })),
         })),
     };
+    } catch (error) {
+      console.error("[data-service] getItaAssessmentByCode failed:", error);
+      return undefined;
+    }
   }
 
   // Demo mode — one current-year disclosure per code from the mock dataset.
@@ -2013,7 +2055,7 @@ export async function getItaAssessmentIndex(
   // manifest is most useful in numeric O1–O41 order, so sort here.
   const indicators =
     process.env.DATABASE_URL
-      ? await queryIndicators(year)
+      ? await queryOr(() => queryIndicators(year), [])
       : IS_DEMO_MODE
         ? year === undefined || year === CURRENT_FISCAL_YEAR
           ? mockIndicators
@@ -2045,8 +2087,7 @@ export async function getPages(): Promise<PagesRow[]> {
     import("@/db"),
     import("drizzle-orm"),
   ]);
-  const db = getDb();
-  return db.select().from(pages).orderBy(asc(pages.slug));
+  const db = getDb();    return queryOr(() => db.select().from(pages).orderBy(asc(pages.slug)), []);
 }
 
 /** All Craft.js dynamic pages (admin list — includes unpublished rows). */
@@ -2060,8 +2101,7 @@ export async function getDynamicPages(): Promise<
     import("@/db"),
     import("drizzle-orm"),
   ]);
-  const db = getDb();
-  return db.select().from(dynamicPages).orderBy(asc(dynamicPages.slug));
+  const db = getDb();    return queryOr(() => db.select().from(dynamicPages).orderBy(asc(dynamicPages.slug)), []);
 }
 
 /** One selectable internal-URL option in the admin URL pickers. */
@@ -2168,19 +2208,31 @@ export async function getPageBySlug(
 ): Promise<PagesRow | undefined> {
   if (!process.env.DATABASE_URL) return undefined;
 
-  const [{ pages }, { getDb }, { eq }] = await Promise.all([
-    import("@/db/schema/pages"),
-    import("@/db"),
-    import("drizzle-orm"),
-  ]);
-  const db = getDb();
-  const rows = await db
-    .select()
-    .from(pages)
-    .where(eq(pages.slug, slug))
-    .limit(1);
-  return rows[0];
+  return getPageBySlugCached(slug);
 }
+
+/** Cross-request Tiptap `pages` lookup — cached with the `pages` tag so
+ *  `savePageContent` / `deletePage` refresh the public `[slug]` route. */
+const getPageBySlugCached = (slug: string) =>
+  unstable_cache(
+    () =>
+      queryOr(async () => {
+        const [{ pages }, { getDb }, { eq }] = await Promise.all([
+          import("@/db/schema/pages"),
+          import("@/db"),
+          import("drizzle-orm"),
+        ]);
+        const db = getDb();
+        const rows = await db
+          .select()
+          .from(pages)
+          .where(eq(pages.slug, slug))
+          .limit(1);
+        return rows[0];
+      }, undefined),
+    ["tiptap-page", slug],
+    { tags: ["pages"], revalidate: 60 },
+  )();
 
 /* ==========================================================================
    Dynamic pages (refactorCode/schema.md §2 — dynamic_pages)
@@ -2203,11 +2255,20 @@ export interface DynamicPageContent {
  * Returns `undefined` when the slug has no published page — the caller
  * decides the fallback (e.g. the ITA content-entry flow at `/[lang]/[slug]`).
  */
+/** Cross-request `dynamic_pages` lookup — cached with the `pages` tag so
+ *  page edits refresh the public `[slug]` route immediately. */
+const queryDynamicPageBySlugCached = (slug: string) =>
+  unstable_cache(
+    () => queryOr(() => queryDynamicPageBySlug(slug), undefined),
+    ["dynamic-page", slug],
+    { tags: ["pages"], revalidate: 60 },
+  )();
+
 export async function getDynamicPageBySlug(
   slug: string,
 ): Promise<DynamicPageContent | undefined> {
   if (process.env.DATABASE_URL) {
-    const page = await queryDynamicPageBySlug(slug);
+    const page = await queryDynamicPageBySlugCached(slug);
     if (page) return page;
   }
   if (IS_DEMO_MODE) {
@@ -2283,9 +2344,16 @@ export async function getSiteNavLinks(
 
 /** Request-scoped `sys_navigation` rows (React `cache` — one query per render pass). */
 const getCachedNavRows = cache(async (): Promise<SysNavigationRow[]> => {
-  const rows = await querySysNavigation();
-  return rows;
+  return queryNavRowsCached();
 });
+
+/** Cross-request `sys_navigation` rows — cached with the `nav` tag so the
+ *  nav editor's `updateTag("nav")` refreshes the chrome immediately. */
+const queryNavRowsCached = unstable_cache(
+  () => queryOr(() => querySysNavigation(), []),
+  ["sys-navigation-rows"],
+  { tags: ["nav"], revalidate: 60 },
+);
 
 async function querySysNavigation(): Promise<SysNavigationRow[]> {
   if (!process.env.DATABASE_URL) return [];

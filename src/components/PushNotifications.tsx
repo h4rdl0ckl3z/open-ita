@@ -106,7 +106,10 @@ export function PushNotifications({
     try {
       const existing = await navigator.serviceWorker.getRegistration("/sw.js");
       if (existing) return existing;
-      return await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      return await navigator.serviceWorker.register("/sw.js", {
+        scope: "/",
+        updateViaCache: "none",
+      });
     } catch {
       return null;
     }

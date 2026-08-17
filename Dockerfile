@@ -50,4 +50,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 USER nextjs
 EXPOSE 3000
 
+# NEXT_SERVER_ACTIONS_ENCRYPTION_KEY is a runtime secret (keeps Server Action
+# references decryptable across restarts / instances) — inject it via docker
+# compose / your runtime env, don't bake it into the image. See docker-compose.yml.
+
 CMD ["node", "server.js"]
