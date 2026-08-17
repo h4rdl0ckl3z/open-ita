@@ -60,6 +60,9 @@ export async function listMediaFiles(
   const actorUserId = await requireAdmin();
   if (!actorUserId) return [];
 
+  // Clamp the page size so a hand-crafted call can't force a giant result set.
+  const safeLimit = Math.min(Math.max(Math.floor(limit), 1), 500);
+
   const conditions: SQL[] = [];
   const { type, from, to } = filters;
   if (type && type !== "all") {
@@ -80,8 +83,8 @@ export async function listMediaFiles(
     ? base
         .where(and(...conditions))
         .orderBy(desc(mediaFiles.createdAt))
-        .limit(limit)
-    : base.orderBy(desc(mediaFiles.createdAt)).limit(limit);
+        .limit(safeLimit)
+    : base.orderBy(desc(mediaFiles.createdAt)).limit(safeLimit);
 }
 
 /**

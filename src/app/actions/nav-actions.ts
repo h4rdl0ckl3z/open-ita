@@ -9,7 +9,7 @@
  * `NAVIGATION`) and revalidates the site chrome so the header / footer /
  * sitemap pick the change up immediately.
  */
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { and, asc, desc, eq, isNull, max, sql } from "drizzle-orm";
 
@@ -29,15 +29,12 @@ async function requireAdmin(): Promise<string | null> {
   return user.id;
 }
 
-/** Invalidate every surface that renders the nav tree — revalidates the
- *  public chrome paths (the nav rows themselves are per-request React
- *  `cache()`, so no tag store exists to clear). */
+/** Invalidate every surface that renders the nav tree — the rows are read
+ *  via `unstable_cache` tagged `nav` (data-service `queryNavRowsCached`), so
+ *  `updateTag("nav")` expires the header / footer / sitemap / breadcrumb
+ *  instantly and the action response re-renders the current route. */
 function revalidateSiteNav(): void {
-  revalidatePath("/", "layout");
-  revalidatePath("/th", "layout");
-  revalidatePath("/en", "layout");
-  revalidatePath("/th/sitemap", "page");
-  revalidatePath("/en/sitemap", "page");
+  updateTag("nav");
 }
 
 /**

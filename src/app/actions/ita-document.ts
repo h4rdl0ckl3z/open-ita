@@ -84,6 +84,12 @@ export async function saveItaYearDocument(params: {
       score,
       attachments,
     } = params;
+    if (!itaCode?.trim()) {
+      return { ok: false, error: "ITA code is required" };
+    }
+    if (!Number.isFinite(year) || year < 2000 || year > 3000) {
+      return { ok: false, error: "Invalid fiscal year" };
+    }
     const db = getDb();
 
     const existing = await db

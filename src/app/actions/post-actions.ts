@@ -6,7 +6,7 @@
  * `POSTS`) and revalidates the site so the public news feed picks changes
  * up. Post ids are stable slugs (`news-01`) — create rejects duplicates.
  */
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { desc, eq } from "drizzle-orm";
 
@@ -97,9 +97,7 @@ export async function createPost(input: PostInput): Promise<PostActionResult> {
     actorUserId,
     newValues: { title: row.title, publishDate: row.publishDate },
   });
-  revalidatePath("/", "layout");
-  revalidatePath("/th", "layout");
-  revalidatePath("/en", "layout");
+  updateTag("news");
   return { ok: true, id: row.id };
 }
 
@@ -120,15 +118,12 @@ export async function updatePost(
   const row = toRow({ ...input, id });
   await db.update(posts).set(row).where(eq(posts.id, id));
   await logAuditEvent({
-    module: "POSTS",
-    action: "UPDATE",
-    entityId: id,
-    actorUserId,
-    newValues: { title: row.title, publishDate: row.publishDate },
-  });
-  revalidatePath("/", "layout");
-  revalidatePath("/th", "layout");
-  revalidatePath("/en", "layout");
+    module: "POSTS",      action: "UPDATE",
+      entityId: id,
+      actorUserId,
+      newValues: { title: row.title, publishDate: row.publishDate },
+    });
+  updateTag("news");
   return { ok: true, id };
 }
 
@@ -143,13 +138,10 @@ export async function deletePost(id: string): Promise<PostActionResult> {
 
   await db.delete(posts).where(eq(posts.id, id));
   await logAuditEvent({
-    module: "POSTS",
-    action: "DELETE",
-    entityId: id,
-    actorUserId,
-  });
-  revalidatePath("/", "layout");
-  revalidatePath("/th", "layout");
-  revalidatePath("/en", "layout");
+    module: "POSTS",      action: "DELETE",
+      entityId: id,
+      actorUserId,
+    });
+  updateTag("news");
   return { ok: true, id };
 }
