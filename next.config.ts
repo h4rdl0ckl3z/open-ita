@@ -1,3 +1,4 @@
+import { SITE_CONFIG } from "@/lib/config";
 import type { NextConfig } from "next";
 
 /**
@@ -19,12 +20,15 @@ const securityHeaders = [
   },
 ];
 
+const IS_DEMO_MODE = SITE_CONFIG.isDemoMode
+
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
-  // Minimal production image: `next build` emits `.next/standalone`
-  // (self-contained server.js) for the Docker runner stage (see Dockerfile).
-  output: "standalone",
+  // Demo mode → static export (`out/`) for host-anywhere demo deployments;
+  // otherwise the self-contained Docker runner (`next build` emits
+  // `.next/standalone` server.js, see Dockerfile).
+  output: IS_DEMO_MODE ? "export" : "standalone",
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },

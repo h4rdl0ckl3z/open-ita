@@ -50,9 +50,26 @@ export async function generateMetadata(): Promise<Metadata> {
       follow: true,
     },
     manifest: "/manifest.webmanifest",
+    applicationName: SITE_CONFIG.name,
+    // iOS home-screen web app (Safari ignores the manifest for these) + the
+    // legacy Android / Windows (Edge pinned tile) equivalents — makes the
+    // PWA installable and themed consistently on every OS.
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: SITE_CONFIG.name,
+    },
+    formatDetection: {
+      telephone: false,
+    },
     icons: {
-      icon: "/icon.svg",
+      // PNG (not icon.svg): the SVG referenced before doesn't ship in public/,
+      // and PNG is understood by every favicon consumer on every OS.
+      icon: "/icons/icon-192x192.png",
       apple: "/icons/apple-touch-icon.png",
+    },
+    other: {
+      "msapplication-TileColor": "#131f45",
     },
   };
 }

@@ -304,7 +304,9 @@
     "body": "Add OpenITA to your home screen for quick access to services and information.",
     "cta": "Install app",
     "iosHint": "Tap the Share button, then choose “Add to Home Screen” to install the app.",
-    "dismiss": "Dismiss install prompt"
+    "macosHint": "Open the Share menu in Safari, then choose “Add to Dock” to install OpenITA on your Mac.",
+    "dismiss": "Dismiss install prompt",
+    "desktopHint": "Install OpenITA on your computer for one-click access from your Start menu or taskbar."
   },
   "push": {
     "eyebrow": "Notifications",

@@ -13,9 +13,13 @@ export function PwaRegister() {
     if (process.env.NODE_ENV !== "production") return;
     if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
 
-    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
-      // Fail silently — the site works fine without a service worker.
-    });
+    // updateViaCache: none — paired with the no-cache headers on /sw.js so
+    // updated service workers propagate immediately on every OS.
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
+      .catch(() => {
+        // Fail silently — the site works fine without a service worker.
+      });
   }, []);
 
   return null;

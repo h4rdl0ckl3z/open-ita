@@ -200,6 +200,8 @@ export interface Dictionary {
     body: string;
     cta: string;
     iosHint: string;
+    macosHint: string;
+    desktopHint: string;
     dismiss: string;
   };
   push: {
