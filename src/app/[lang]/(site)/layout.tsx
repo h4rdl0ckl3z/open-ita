@@ -59,27 +59,29 @@ export default async function SiteLayout({
         {dict.common.skipToContent}
       </a>
       <DemoBanner dict={dict} />
-      <div className="flex min-h-svh flex-col">
-        <Header
-          dict={dict}
+      {/* Auth provider tree wraps the header too, so the header's UserButton
+          can read the session and open the sign-in/sign-up dropdown. */}
+      <TooltipProvider>
+        <Providers
           lang={currentLang}
-          indicatorCount={indicatorsTotal}
-          navLinks={navLinks}
-        />
-        <main id="main" className="min-w-0 flex-1 pt-0">
-          <TooltipProvider>
-            <Providers
+          basePaths={{
+            auth: `/${currentLang}/auth`,
+            settings: `/${currentLang}/settings`,
+          }}
+        >
+          <div className="flex min-h-svh flex-col">
+            <Header
+              dict={dict}
               lang={currentLang}
-              basePaths={{
-                auth: `/${currentLang}/auth`,
-                settings: `/${currentLang}/settings`,
-              }}
-            >
+              indicatorCount={indicatorsTotal}
+              navLinks={navLinks}
+            />
+            <main id="main" className="min-w-0 flex-1 pt-0">
               {children}
-            </Providers>
-          </TooltipProvider>
-        </main>
-      </div>
+            </main>
+          </div>
+        </Providers>
+      </TooltipProvider>
       <Footer dict={dict} lang={currentLang} navLinks={navLinks} />
       {/* Mobile-only bottom navigation (hidden at lg+) */}
       <BottomNav

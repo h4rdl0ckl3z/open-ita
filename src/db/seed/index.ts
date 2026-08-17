@@ -275,13 +275,14 @@ export async function seedAdmin(): Promise<void> {
 
 async function main() {
   const db = getDb();
-  // Production (`NODE_ENV=production`) seeds **only what the ITA/OIT
-  // evaluation needs**: site identity + theme, the admin account, the ITA
-  // indicators / disclosure records, and the portal structure (navigation +
-  // pages). The demo conveniences — mock news/e-GP/e-services/corporate
-  // content, e-service usage-stat rows and the e-approval demo workflow
-  // (with its sample document + audit trail) — are skipped so a fresh
-  // production DB carries no placeholder data.
+  // Production (`NODE_ENV=production`) seeds the full dataset: site identity
+  // + theme, the admin account, the ITA indicators / disclosure records
+  // (ITA year 2569), the portal structure (navigation + pages), **and** the
+  // content tables (news, e-GP notices, archive reports, e-services,
+  // corporate content, e-service usage stats) from the bundled mock dataset
+  // — so a fresh production DB boots fully populated. Only the e-approval
+  // demo workflow (sample in-flight document + audit trail) stays
+  // non-production: it is pure demo data with no public surface.
   const isProduction = process.env.NODE_ENV === "production";
   await seedWebConfig();
   await seedWebSettings();
@@ -290,11 +291,9 @@ async function main() {
   await seedIta();
   // Org chart — the O1 structure the evaluation links to.
   await seedOrgChart();
-  if (!isProduction) {
-    await seedContent();
-    // E-service usage stats — after content so the FK targets exist.
-    await seedEServiceStats();
-  }
+  await seedContent();
+  // E-service usage stats — after content so the FK targets exist.
+  await seedEServiceStats();
   // Navigation + pages (portal structure the evaluation links to).
   await seedNavigation();
   await seedPages();

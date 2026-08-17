@@ -20,6 +20,8 @@ import { AccessibilityControls } from "./AccessibilityControls";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { OrgLogo } from "./OrgLogo";
 import { ThemeToggle } from "./ThemeToggle";
+import { UserButton } from "./auth/user/user-button";
+import { AdminUserMenuLink } from "./auth/user/admin-menu-link";
 import { SITE_CONFIG } from "@/lib/config";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { cn } from "@/lib/utils";
@@ -165,6 +167,19 @@ export function HeaderSheet({
           <div className="mt-3 flex flex-col items-center gap-4 border-t border-border pt-4">
             <AccessibilityControls dict={dict} />
             <div className="flex items-center gap-3">
+              {/* Account / sign-in — icon-only avatar on mobile, with the
+                  role-gated admin entry (non-user roles). */}
+              <UserButton
+                size="icon"
+                className="size-10"
+                links={[
+                  <AdminUserMenuLink
+                    key="admin"
+                    lang={lang}
+                    label={dict.admin.dashboard.roleAdmin}
+                  />,
+                ]}
+              />
               <ThemeToggle dict={dict} />
               <LanguageSwitcher currentLang={lang} dict={dict} />
             </div>

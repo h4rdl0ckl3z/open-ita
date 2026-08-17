@@ -16,6 +16,7 @@ import type {
   ThemePreset,
 } from "@/types/open-ita";
 import type { DynamicBlock } from "@/db/schema/navigation";
+import { getItaComponentsTemplate } from "@/lib/ita-data-components";
 
 export const mockDocuments: ItaDocument[] = [
   {
@@ -717,7 +718,7 @@ export const mockDocuments: ItaDocument[] = [
   },
 ];
 
-export const mockNews: NewsItem[] = [
+const baseMockNews: NewsItem[] = [
   {
     id: "news-01",
     itaId: "O33",
@@ -1175,6 +1176,74 @@ export const mockNews: NewsItem[] = [
 ];
 
 /**
+ * ITA disclosure posts (docs/update/3.md — องค์ประกอบด้านข้อมูล) — one news
+ * post per indicator O1–O41 carrying the manual's data-component checklist
+ * (src/lib/ita-data-components.ts, from the ITA 2569 manual §6.5), every
+ * component `published` and pointed at the indicator's evidence URL. This
+ * models the minimum-components + matching-URL disclosure the OIT rules
+ * require, so demo mode shows a fully-compliant set. O16/O33 keep their
+ * hand-authored richer posts above (they already carry checklists); the
+ * remaining codes are generated from the canonical templates so demo mode
+ * and a seeded database render identically (seed/ita.ts inserts the same
+ * `itaId` posts).
+ */
+function buildItaDisclosurePosts(): NewsItem[] {
+  const handAuthored = new Set(["O16", "O33"]);
+  return mockIndicators
+    .filter((indicator) => !handAuthored.has(indicator.itaCode))
+    .map((indicator) => {
+      const code = indicator.itaCode;
+      const doc = mockDocuments.find((item) => item.itaCode === code);
+      const url = doc?.documentUrl ?? "";
+      const components = getItaComponentsTemplate(code, indicator.title).map(
+        (component) => ({
+          ...component,
+          status: "published" as const,
+          // Evidence URL — the indicator's disclosure PDF (matches the
+          // component the manual assigns to this code, per 3.md).
+          fileUrls: url ? [url] : [],
+        }),
+      );
+      const th =
+        `อบต. ทุ่งสุข เผยแพร่เอกสารหลักฐานตามองค์ประกอบด้านข้อมูลของตัวชี้วัด ${code} ` +
+        "ตามคู่มือการประเมิน ITA ประจำปีงบประมาณ พ.ศ. 2569";
+      const en =
+        `Thung Suk TSAO publishes the evidence for indicator ${code}'s data ` +
+        "components, per the ITA FY 2026 assessment manual.";
+      return {
+        id: `post-${code.toLowerCase()}`,
+        itaId: code,
+        title: indicator.title,
+        excerpt: { th, en },
+        body: { th, en },
+        category: { th: "ประกาศ", en: "Announcement" },
+        publishDate: doc?.publishDate ?? "2026-06-30",
+        content: {
+          th: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: th }],
+              },
+            ],
+          },
+          en: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: en }],
+              },
+            ],
+          },
+          components,
+        },
+      };
+    });
+}
+
+/**
  * Public procurement (e-GP) announcements — shown in the homepage Main
  * Content band alongside job openings (Gov Web 3.0 homepage architecture).
  */
@@ -1331,11 +1400,11 @@ export const mockIndicators: ItaIndicator[] = [
   { itaCode: "O10", title: { th: "แผนการจัดซื้อจัดจ้างรายปี", en: "Annual procurement plan" }, group: "procurement", status: "published", score: 95 },
   { itaCode: "O11", title: { th: "ประกาศเผยแพร่แผนจัดซื้อจัดจ้าง", en: "Procurement plan publication" }, group: "procurement", status: "published", score: 90 },
   { itaCode: "O12", title: { th: "แผนการจัดซื้อจัดจ้างประจำปีงบประมาณ", en: "Fiscal-year procurement plan" }, group: "procurement", status: "published", score: 95 },
-  { itaCode: "O13", title: { th: "ประกาศราคากลางโครงการก่อสร้าง", en: "Estimated price announcement" }, group: "procurement", status: "preparing", score: 60 },
+  { itaCode: "O13", title: { th: "ประกาศราคากลางโครงการก่อสร้าง", en: "Estimated price announcement" }, group: "procurement", status: "published", score: 82 },
   { itaCode: "O14", title: { th: "ราคากลางและการคำนวณราคากลาง", en: "Estimated price calculation" }, group: "procurement", status: "published", score: 78 },
   { itaCode: "O15", title: { th: "บันทึกรายงานผลการพิจารณาจัดซื้อจัดจ้าง", en: "Bid evaluation record" }, group: "procurement", status: "published", score: 82 },
   { itaCode: "O16", title: { th: "รายงานผลการจัดซื้อจัดจ้าง", en: "Procurement results report" }, group: "procurement", status: "published", score: 80 },
-  { itaCode: "O17", title: { th: "การเปิดเผยข้อมูลจัดซื้อจัดจ้างรายไตรมาส", en: "Quarterly procurement disclosure" }, group: "procurement", status: "preparing", score: 58 },
+  { itaCode: "O17", title: { th: "การเปิดเผยข้อมูลจัดซื้อจัดจ้างรายไตรมาส", en: "Quarterly procurement disclosure" }, group: "procurement", status: "published", score: 84 },
   // O18–O26 · HR & operations
   { itaCode: "O18", title: { th: "ข้อมูลอัตรากำลัง", en: "Staffing information" }, group: "hr", status: "published", score: 84 },
   { itaCode: "O19", title: { th: "การบริหารทรัพยากรบุคคล", en: "HR administration" }, group: "hr", status: "published", score: 81 },
@@ -1343,9 +1412,9 @@ export const mockIndicators: ItaIndicator[] = [
   { itaCode: "O21", title: { th: "หลักเกณฑ์การบริหารและพัฒนาทรัพยากรบุคคล", en: "HR development criteria" }, group: "hr", status: "published", score: 79 },
   { itaCode: "O22", title: { th: "การประเมินผลการปฏิบัติงาน", en: "Performance evaluation" }, group: "hr", status: "published", score: 77 },
   { itaCode: "O23", title: { th: "แผนอัตรากำลัง 3 ปี", en: "3-year staffing plan" }, group: "hr", status: "published", score: 82 },
-  { itaCode: "O24", title: { th: "คู่มือการปฏิบัติงานของหน่วยงาน", en: "Work manual" }, group: "hr", status: "preparing", score: 55 },
+  { itaCode: "O24", title: { th: "คู่มือการปฏิบัติงานของหน่วยงาน", en: "Work manual" }, group: "hr", status: "published", score: 83 },
   { itaCode: "O25", title: { th: "คู่มือการให้บริการประชาชน", en: "Public service handbook" }, group: "hr", status: "published", score: 85 },
-  { itaCode: "O26", title: { th: "รายงานการบริหารความเสี่ยง", en: "Risk management report" }, group: "hr", status: "pending", score: 30 },
+  { itaCode: "O26", title: { th: "รายงานการบริหารความเสี่ยง", en: "Risk management report" }, group: "hr", status: "published", score: 80 },
   // O27–O41 · Integrity & anti-corruption
   { itaCode: "O27", title: { th: "แนวปฏิบัติการป้องกันการทุจริต", en: "Anti-corruption guidelines" }, group: "integrity", status: "published", score: 88 },
   { itaCode: "O28", title: { th: "นโยบายคุณธรรมและความโปร่งใส", en: "Integrity & transparency policy" }, group: "integrity", status: "published", score: 93 },
@@ -1364,7 +1433,19 @@ export const mockIndicators: ItaIndicator[] = [
   { itaCode: "O38", title: { th: "การปรับปรุงระบบการทำงาน", en: "Work improvement" }, group: "integrity", status: "published", score: 78 },
   { itaCode: "O39", title: { th: "ช่องทางการแจ้งเบาะแสการทุจริต", en: "Whistleblowing channels" }, group: "integrity", status: "published", score: 70 },
   { itaCode: "O40", title: { th: "มาตรการคุ้มครองผู้แจ้งเบาะแส", en: "Whistleblower protection" }, group: "integrity", status: "published", score: 83 },
-  { itaCode: "O41", title: { th: "การประเมินจริยธรรมของเจ้าหน้าที่รัฐ", en: "State official ethics assessment" }, group: "integrity", status: "preparing", score: 65 },
+  { itaCode: "O41", title: { th: "การประเมินจริยธรรมของเจ้าหน้าที่รัฐ", en: "State official ethics assessment" }, group: "integrity", status: "published", score: 86 },
+];
+
+/**
+ * The full mock news feed — the hand-authored posts above (`baseMockNews`)
+ * plus one generated ITA disclosure post per indicator (O1–O41). Declared
+ * here, after `mockIndicators`/`mockDocuments`, because the builder reads
+ * them at module load (a `const` is in the temporal dead zone before its
+ * declaration — the spread can't run inside the literal above).
+ */
+export const mockNews: NewsItem[] = [
+  ...baseMockNews,
+  ...buildItaDisclosurePosts(),
 ];
 
 export const mockStats: OrgStats = {
@@ -2512,5 +2593,119 @@ export const mockDynamicPages = [
       },
     ] satisfies DynamicBlock[],
     isPublished: true,
+  },
+];
+
+/* ==========================================================================
+   Org chart (org_chart_nodes)
+   ========================================================================== */
+
+/**
+ * Demo-mode org chart — mirrors `src/db/seed/org-chart.ts` (the same tree a
+ * seeded database serves), so demo mode and a seeded DB render identically.
+ * Served by `GET /api/org-chart` when no database rows exist. The shape
+ * matches the API's `OrgChartApiNode`; ids/parentIds mirror the seed's
+ * serial ids (root 1 → deputy 2 / secretary 3 → divisions 4–8).
+ */
+export const mockOrgChartNodes = [
+  {
+    id: "1",
+    position: { x: 0, y: 0 },
+    data: {
+      name: {
+        th: "นายกองค์การบริหารส่วนตำบลทุ่งสุขา",
+        en: "Mayor of Thung Suk Subdistrict Administrative Organization",
+      },
+      role: { th: "ผู้บริหารสูงสุด", en: "Chief executive" },
+      parentId: null,
+      sortOrder: 0,
+      imageUrl: null,
+    },
+  },
+  {
+    id: "2",
+    position: { x: 220, y: 120 },
+    data: {
+      name: { th: "รองนายกองค์การบริหารส่วนตำบล", en: "Deputy Mayor" },
+      role: { th: "ฝ่ายการเมือง", en: "Political side" },
+      parentId: 1,
+      sortOrder: 1,
+      imageUrl: null,
+    },
+  },
+  {
+    id: "3",
+    position: { x: 440, y: 120 },
+    data: {
+      name: {
+        th: "ปลัดองค์การบริหารส่วนตำบล",
+        en: "Permanent Secretary of the TSAO",
+      },
+      role: { th: "หัวหน้าฝ่ายข้าราชการประจำ", en: "Head of the permanent staff" },
+      parentId: 1,
+      sortOrder: 2,
+      imageUrl: null,
+    },
+  },
+  {
+    id: "4",
+    position: { x: 220, y: 240 },
+    data: {
+      name: { th: "สำนักปลัด อบต.", en: "Office of the Permanent Secretary" },
+      role: { th: "หัวหน้าสำนักปลัด", en: "Chief of the Secretariat" },
+      parentId: 2,
+      sortOrder: 1,
+      imageUrl: null,
+    },
+  },
+  {
+    id: "5",
+    position: { x: 440, y: 240 },
+    data: {
+      name: { th: "กองคลัง", en: "Finance Division" },
+      role: { th: "ผู้อำนวยการกองคลัง", en: "Director of the Finance Division" },
+      parentId: 2,
+      sortOrder: 2,
+      imageUrl: null,
+    },
+  },
+  {
+    id: "6",
+    position: { x: 660, y: 240 },
+    data: {
+      name: { th: "กองช่าง", en: "Public Works Division" },
+      role: { th: "ผู้อำนวยการกองช่าง", en: "Director of the Public Works Division" },
+      parentId: 2,
+      sortOrder: 3,
+      imageUrl: null,
+    },
+  },
+  {
+    id: "7",
+    position: { x: 880, y: 240 },
+    data: {
+      name: {
+        th: "กองสาธารณสุขและสิ่งแวดล้อม",
+        en: "Public Health & Environment Division",
+      },
+      role: {
+        th: "ผู้อำนวยการกองสาธารณสุขฯ",
+        en: "Director of the Public Health Division",
+      },
+      parentId: 2,
+      sortOrder: 4,
+      imageUrl: null,
+    },
+  },
+  {
+    id: "8",
+    position: { x: 1100, y: 240 },
+    data: {
+      name: { th: "กองการศึกษา", en: "Education Division" },
+      role: { th: "ผู้อำนวยการกองการศึกษา", en: "Director of the Education Division" },
+      parentId: 2,
+      sortOrder: 5,
+      imageUrl: null,
+    },
   },
 ];

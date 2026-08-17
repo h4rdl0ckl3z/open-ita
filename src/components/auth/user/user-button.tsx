@@ -156,7 +156,10 @@ export function UserButton({
         }
       >
         {size === "icon" ? (
-          <UserAvatar />
+          // Icon mode: the avatar fills the whole trigger (the trigger's
+          // `rounded-full` + className already size it), so a bare avatar
+          // would render at its own fixed size and leave a gap ring.
+          <UserAvatar className={className} />
         ) : (
           <>
             {session || sessionPending || settingActiveSession ? (

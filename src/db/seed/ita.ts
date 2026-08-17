@@ -67,7 +67,7 @@ export async function seedIta(): Promise<void> {
             doc.itaCode === "O1"
               ? "/org-chart"
               : `/ita/${doc.itaCode}`,
-          externalUrl: "https://example.com/ita",
+          externalUrl: null,
           group: indicator?.group ?? null,
           status: indicator?.status ?? null,
           score: indicator?.score ?? null,

@@ -1,8 +1,10 @@
 import { asc, eq, isNull, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
+import { mockOrgChartNodes } from "@/data/mock-data";
 import { getDb } from "@/db";
 import { orgChartNodes } from "@/db/schema";
+import { SITE_CONFIG } from "@/lib/config";
 import { auth } from "@/lib/auth";
 import { isAdminRole } from "@/lib/auth-permissions";
 import { logAuditEvent } from "@/lib/audit";
@@ -51,8 +53,18 @@ export async function GET() {
       },
     }));
 
+    // Empty table (fresh DB before `db:seed`) → demo dataset in demo mode.
+    if (nodes.length === 0 && SITE_CONFIG.isDemoMode) {
+      return NextResponse.json({ nodes: mockOrgChartNodes });
+    }
     return NextResponse.json({ nodes });
   } catch (error) {
+    // Unreachable DB (no server, or demo mode without DATABASE_URL) → the
+    // bundled demo tree, so the public /org-chart canvas never error-blanks.
+    if (SITE_CONFIG.isDemoMode) {
+      console.warn("GET org-chart DB query failed — serving demo tree:", error);
+      return NextResponse.json({ nodes: mockOrgChartNodes });
+    }
     console.error("GET org-chart failed:", error);
     return NextResponse.json(
       { error: "Failed to load org chart" },
