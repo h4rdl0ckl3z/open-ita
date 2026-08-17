@@ -8,6 +8,8 @@ import { OrgLogo } from "./OrgLogo";
 import { HeaderSheet } from "./HeaderSheet";
 import { SearchBox } from "./SearchBox";
 import { ThemeToggle } from "./ThemeToggle";
+import { UserButton } from "./auth/user/user-button";
+import { AdminUserMenuLink } from "./auth/user/admin-menu-link";
 import { SITE_CONFIG } from "@/lib/config";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { navUrl } from "@/lib/nav-url";
@@ -45,6 +47,23 @@ export function Header({
           <ThemeToggle dict={dict} />
           <span className="h-5 w-px bg-border" aria-hidden />
           <LanguageSwitcher currentLang={lang} dict={dict} />
+          <span className="h-5 w-px bg-border" aria-hidden />
+          {/* Account / sign-in — session-aware dropdown (avatar + label),
+              localized by the auth provider (เข้าสู่ระบบ / บัญชี). Sized to
+              match the theme toggle so the utility bar stays uniform. The
+              role-gated admin entry links to /[lang]/admin for non-user
+              roles (superAdmin, officer, …). */}
+          <UserButton
+            size="icon"
+            className="size-10"
+            links={[
+              <AdminUserMenuLink
+                key="admin"
+                lang={lang}
+                label={dict.admin.dashboard.roleAdmin}
+              />,
+            ]}
+          />
         </div>
       </div>
 

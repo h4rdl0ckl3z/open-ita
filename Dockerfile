@@ -1,6 +1,11 @@
-# OpenITA — production image (Next.js `output: "standalone"`).
+# OpenITA — production image (Next.js default output; runs `next start`).
 # Build + run the whole stack with:  docker compose up -d --build app
 # (compose also starts the self-hosted MinIO CDN + Postgres — see docker-compose.yml).
+#
+# The image deliberately does NOT depend on `output: "standalone"` in
+# next.config.ts: that line is currently commented out (Vercel deploy), so the
+# standalone bundle no longer exists. The runner runs the standard Next server
+# (`next start`), which works in any output mode.
 
 # ---- deps: install production + dev dependencies ----
 FROM node:22-alpine AS deps
@@ -30,7 +35,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 ENTRYPOINT ["sh", "-c", "npx drizzle-kit migrate && npx tsx src/db/seed/index.ts"]
 
-# ---- runner: minimal image with just the standalone server ----
+# ---- runner: the standard Next.js server (output mode-agnostic) ----
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
@@ -40,12 +45,18 @@ ENV HOSTNAME=0.0.0.0
 
 RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
 
+# `next start` needs the full runtime (unlike the old standalone bundle):
+# node_modules, the compiled app, package.json, and the framework config.
+# next.config.ts resolves `@/lib/config` via tsconfig paths, so the module it
+# actually loads (src/lib/config.ts) and tsconfig.json ship too.
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/next.config.ts ./next.config.ts
+COPY --from=builder /app/tsconfig.json ./tsconfig.json
+COPY --from=builder /app/src/lib/config.ts ./src/lib/config.ts
 # Public assets (fonts, images, icons, service worker).
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-# The self-contained server + traced node_modules.
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-# Static chunks referenced by the server.
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
 USER nextjs
 EXPOSE 3000
@@ -54,4 +65,4 @@ EXPOSE 3000
 # references decryptable across restarts / instances) — inject it via docker
 # compose / your runtime env, don't bake it into the image. See docker-compose.yml.
 
-CMD ["node", "server.js"]
+CMD ["node_modules/.bin/next", "start", "-p", "3000"]
