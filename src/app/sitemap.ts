@@ -14,7 +14,7 @@ import {
   getDocuments,
   getEServices,
   getNews,
-  getProcurementNotices,
+  getProcurementItems,
 } from "@/lib/data-service";
 
 // Required by `output: "export"` — mark this metadata route handler static.
@@ -26,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getDocuments(),
     getNews(),
     getEServices(),
-    getProcurementNotices(),
+    getProcurementItems(),
   ]);
 
   const entries: MetadataRoute.Sitemap = [];

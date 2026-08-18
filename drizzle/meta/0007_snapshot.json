@@ -1675,8 +1675,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.procurement_notices": {
-      "name": "procurement_notices",
+    "public.procurement_items": {
+      "name": "procurement_items",
       "schema": "",
       "columns": {
         "id": {
@@ -1761,8 +1761,8 @@
         }
       },
       "indexes": {
-        "procurement_notices_publish_date_idx": {
-          "name": "procurement_notices_publish_date_idx",
+        "procurement_items_publish_date_idx": {
+          "name": "procurement_items_publish_date_idx",
           "columns": [
             {
               "expression": "publish_date",

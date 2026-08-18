@@ -12,6 +12,8 @@
  * available for every table re-exported here.
  */
 export * from "./approval";
+export * from "./chat";
+export * from "./user-profiles";
 export * from "./auth-schema";
 export * from "./content";
 export * from "./e-service-basic";

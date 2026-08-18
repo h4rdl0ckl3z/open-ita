@@ -17,7 +17,7 @@ import {
   mockIndicators,
   mockDynamicPages,
   mockNews,
-  mockProcurementNotices,
+  mockProcurementItems,
   mockStats,
   mockTheme,
   mockThemePresets,
@@ -33,7 +33,7 @@ import type {
   LocalizedText,
   NewsItem,
   OrgStats,
-  ProcurementNotice,
+  ProcurementItem,
   SiteConfig,
   ThemeConfig,
   ThemePreset,
@@ -163,15 +163,15 @@ export async function getGalleryAlbums(): Promise<NewsItem[]> {
 }
 
 /** Public procurement (e-GP) announcements — homepage Main Content + /e-gp hub, newest first. */
-export async function getProcurementNotices(
+export async function getProcurementItems(
   limit?: number,
-): Promise<ProcurementNotice[]> {
-  let notices: ProcurementNotice[];
+): Promise<ProcurementItem[]> {
+  let notices: ProcurementItem[];
   if (process.env.DATABASE_URL) {
-    notices = await queryOr(() => queryProcurementNotices(), []);
-    if (notices.length === 0 && IS_DEMO_MODE) notices = mockProcurementNotices;
+    notices = await queryOr(() => queryProcurementItems(), []);
+    if (notices.length === 0 && IS_DEMO_MODE) notices = mockProcurementItems;
   } else {
-    notices = IS_DEMO_MODE ? mockProcurementNotices : [];
+    notices = IS_DEMO_MODE ? mockProcurementItems : [];
   }
   const sorted = [...notices].sort((a, b) =>
     b.publishDate.localeCompare(a.publishDate),
@@ -180,19 +180,19 @@ export async function getProcurementNotices(
 }
 
 /** Single procurement notice for the /e-gp/[id] detail page. */
-export async function getProcurementNoticeById(
+export async function getProcurementItemById(
   id: string,
-): Promise<ProcurementNotice | undefined> {
-  const notices = await getProcurementNotices();
+): Promise<ProcurementItem | undefined> {
+  const notices = await getProcurementItems();
   return notices.find((notice) => notice.id === id);
 }
 
 /** Other procurement notices, newest first (detail-page “other notices”). */
-export async function getRelatedProcurementNotices(
-  notice: ProcurementNotice,
+export async function getRelatedProcurementItems(
+  notice: ProcurementItem,
   limit = 3,
-): Promise<ProcurementNotice[]> {
-  const notices = await getProcurementNotices();
+): Promise<ProcurementItem[]> {
+  const notices = await getProcurementItems();
   return notices
     .filter((candidate) => candidate.id !== notice.id)
     .slice(0, limit);
@@ -822,7 +822,7 @@ async function queryWebConfigRow(): Promise<WebConfig | undefined> {
    Content-entity DB queries (production path)
    --------------------------------------------------------------------------
    Lazy DB queries for the content tables in `src/db/schema/content.ts`
-   (`ita_documents`, `ita_indicators`, `posts`, `procurement_notices`,
+   (`ita_documents`, `ita_indicators`, `posts`, `procurement_items`,
    `archive_reports`, `e_services`, `corporate_content`). Each is guarded by
    `DATABASE_URL` at the call site and maps rows back onto the domain types
    field-for-field (JSONB columns are `$type<…>()`'d, so a row already has
@@ -1086,8 +1086,8 @@ async function queryPostByItaId(itaId: string): Promise<NewsItem[]> {
   }));
 }
 
-async function queryProcurementNotices(): Promise<ProcurementNotice[]> {
-  const [{ procurementNotices }, { getDb }, { desc }] = await Promise.all([
+async function queryProcurementItems(): Promise<ProcurementItem[]> {
+  const [{ procurementItems }, { getDb }, { desc }] = await Promise.all([
     import("@/db/schema/content"),
     import("@/db"),
     import("drizzle-orm"),
@@ -1095,8 +1095,8 @@ async function queryProcurementNotices(): Promise<ProcurementNotice[]> {
   const db = getDb();
   const rows = await db
     .select()
-    .from(procurementNotices)
-    .orderBy(desc(procurementNotices.publishDate));
+    .from(procurementItems)
+    .orderBy(desc(procurementItems.publishDate));
   return rows.map((row) => ({
     id: row.id,
     title: row.title,

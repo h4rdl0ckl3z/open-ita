@@ -201,7 +201,7 @@ CREATE TABLE "posts" (
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "procurement_notices" (
+CREATE TABLE "procurement_items" (
 	"id" text PRIMARY KEY NOT NULL,
 	"title" jsonb NOT NULL,
 	"ref_no" jsonb NOT NULL,
@@ -360,7 +360,7 @@ CREATE UNIQUE INDEX "e_service_stats_service_period_idx" ON "e_service_stats" US
 CREATE INDEX "e_service_stats_period_idx" ON "e_service_stats" USING btree ("year","month");--> statement-breakpoint
 CREATE INDEX "e_services_category_idx" ON "e_services" USING btree ("category");--> statement-breakpoint
 CREATE INDEX "posts_publish_date_idx" ON "posts" USING btree ("publish_date");--> statement-breakpoint
-CREATE INDEX "procurement_notices_publish_date_idx" ON "procurement_notices" USING btree ("publish_date");--> statement-breakpoint
+CREATE INDEX "procurement_items_publish_date_idx" ON "procurement_items" USING btree ("publish_date");--> statement-breakpoint
 CREATE UNIQUE INDEX "departments_code_idx" ON "departments" USING btree ("code");--> statement-breakpoint
 CREATE INDEX "ita_docs_year_id_idx" ON "ita_documents" USING btree ("ita_year_id");--> statement-breakpoint
 CREATE INDEX "ita_docs_sort_order_idx" ON "ita_documents" USING btree ("sort_order");--> statement-breakpoint

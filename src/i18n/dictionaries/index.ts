@@ -145,6 +145,14 @@ export interface DictionaryBase {
   fab: {
     report: string;
     scrollTop: string;
+    chat: string;
+  };
+  notifications: {
+    title: string;
+    empty: string;
+    markAllRead: string;
+    newChatMessage: string;
+    pendingApproval: string;
   };
   install: {
     title: string;
@@ -292,6 +300,7 @@ export interface DictionaryBase {
       toolEServicesDesc: string;
       toolEServiceDashboard: string;
       toolEServiceStats: string;
+      toolEServiceSubmissions: string;
       toolNavigation: string;
       toolNavigationDesc: string;
       toolDynamicPages: string;

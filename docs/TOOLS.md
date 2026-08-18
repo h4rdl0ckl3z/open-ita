@@ -61,6 +61,6 @@ as follows (naming follows `refactorCode/schema.md`; see `docs/SCHEMA.md`):
 | --- | --- |
 | `ita_items` + `ita_contents` (contentType `tiptap` / `react_flow` / `custom_page`) | `ita` → `ita_year` → `ita_documents` + the renderer chosen per indicator (Tiptap body, org-chart embed, dynamic page) |
 | `custom_pages` / `sys_layout_config` | `dynamic_pages` (Craft.js), `pages` (Tiptap), single-row `web_config` |
-| `procurement_items` (O11–O17) | `procurement_notices` (e-GP hub + admin) |
+| `procurement_items` (O11–O17) | `procurement_items` (e-GP hub + admin) |
 | `media_files` | ✅ `media_files` (files.ts) |
 | `generated_pdf_logs` | ✅ `generated_pdf_logs` (files.ts) |

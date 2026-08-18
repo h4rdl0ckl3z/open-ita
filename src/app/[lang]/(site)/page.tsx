@@ -10,7 +10,7 @@ import {
   getJobOpenings,
   getNews,
   getOrgTheme,
-  getProcurementNotices,
+  getProcurementItems,
 } from "@/lib/data-service";
 import { renderHero } from "@/lib/hero-registry";
 import { FALLBACK_HOME_SECTIONS, renderSections } from "@/lib/section-registry";
@@ -42,7 +42,7 @@ export default async function Page() {
     getOrgTheme(),
     getNews(),
     getEServices(),
-    getProcurementNotices(),
+    getProcurementItems(),
     getJobOpenings(),
   ]);
 

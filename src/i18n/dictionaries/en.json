@@ -245,7 +245,15 @@
   },
   "fab": {
     "report": "File a complaint",
-    "scrollTop": "Scroll to top"
+    "scrollTop": "Scroll to top",
+    "chat": "Q&A Chat"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No new notifications",
+    "markAllRead": "Mark all as read",
+    "newChatMessage": "New message from a visitor",
+    "pendingApproval": "Pending approval"
   },
   "install": {
     "title": "Install the OpenITA app",
@@ -408,6 +416,7 @@
       "toolEServicesDesc": "Add/edit/disable online services with login and manual links (ITA O28)",
       "toolEServiceDashboard": "My tasks (e-Approval)",
       "toolEServiceStats": "E-Service usage stats",
+      "toolEServiceSubmissions": "All submissions",
       "toolNavigation": "Manage navigation",
       "toolDynamicPages": "Structure pages (Craft.js)",
       "toolDynamicPagesDesc": "Manage component pages (dynamic_pages)",

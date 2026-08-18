@@ -17,7 +17,7 @@
  *
  * Finally, seeds the **content tables** (`src/db/schema/content.ts`) from the
  * mock dataset — the production target for `getDocuments()` / `getNews()` /
- * `getProcurementNotices()` / `getArchiveReports()` / `getIndicators()` /
+ * `getProcurementItems()` / `getArchiveReports()` / `getIndicators()` /
  * `getEServices()` / `getCorporateContent()`. Each insert is
  * `onConflictDoNothing()`, so re-running is a no-op for already-seeded rows
  * (existing rows — including any edited in production — are never touched).
@@ -33,7 +33,7 @@ import {
   eServiceStats,
   eServices,
   posts,
-  procurementNotices,
+  ProcurementItems,
 } from "@/db/schema/content";
 import {
   basicEServiceApprovalSteps,
@@ -57,7 +57,7 @@ import {
   mockArchiveReports,
   mockCorporateContent,
   mockNews,
-  mockProcurementNotices,
+  mockProcurementItems,
   mockTheme,
 } from "@/data/mock-data";
 import { mockBasicEServices, mockEServices } from "@/data/mock-eservices";
@@ -122,7 +122,7 @@ export async function seedContent(): Promise<void> {
     .onConflictDoNothing();
 
   // e-GP procurement notices.
-  await db.insert(procurementNotices).values(mockProcurementNotices).onConflictDoNothing();
+  await db.insert(ProcurementItems).values(mockProcurementItems).onConflictDoNothing();
 
   // Annual ITA assessment reports.
   await db.insert(archiveReports).values(mockArchiveReports).onConflictDoNothing();

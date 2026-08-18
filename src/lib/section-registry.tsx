@@ -29,7 +29,7 @@ import type {
   EService,
   JobOpening,
   NewsItem,
-  ProcurementNotice,
+  ProcurementItem,
   SectionType,
   ThemeSection,
 } from "@/types/open-ita";
@@ -44,7 +44,7 @@ export interface SectionRenderProps {
   news: NewsItem[];
   /** e-Service list — matches the `services` prop of `EServicesPreview`. */
   services: EService[];
-  notices: ProcurementNotice[];
+  notices: ProcurementItem[];
   jobs: JobOpening[];
   jobsViewAllHref?: string;
 }

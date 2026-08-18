@@ -10,7 +10,7 @@ import type {
   CorporateContent,
   NewsItem,
   OrgStats,
-  ProcurementNotice,
+  ProcurementItem,
   ThemeConfig,
   ThemePreset,
 } from "@/types/open-ita";
@@ -1246,7 +1246,7 @@ function buildItaDisclosurePosts(): NewsItem[] {
  * Public procurement (e-GP) announcements — shown in the homepage Main
  * Content band alongside job openings (Gov Web 3.0 homepage architecture).
  */
-export const mockProcurementNotices: ProcurementNotice[] = [
+export const mockProcurementItems: ProcurementItem[] = [
   {
     id: "egp-01",
     title: {

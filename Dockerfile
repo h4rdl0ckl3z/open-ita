@@ -6,20 +6,29 @@
 # next.config.ts: that line is currently commented out (Vercel deploy), so the
 # standalone bundle no longer exists. The runner runs the standard Next server
 # (`next start`), which works in any output mode.
+#
+# Build context is the repo root so both open-ita/ and open-ita-eservices/
+# are available. Paths below are relative to root.
 
 # ---- deps: install production + dev dependencies ----
 FROM node:22-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY open-ita/package.json open-ita/package-lock.json ./
 RUN npm ci
 
 # ---- builder: compile the standalone server + static assets ----
 FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+COPY open-ita/ ./
+# Vendor open-ita-client from the sibling eservices workspace.
+COPY open-ita-eservices/clients/open-ita/ ./node_modules/open-ita-client/
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_PUBLIC_VAPID_PUBLIC_KEY=${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
+# DEMO_MODE=true at build time so Next.js prerender uses mock data
+# instead of querying a database that doesn't exist yet.
+# The runtime compose override sets DEMO_MODE=false.
+ENV DEMO_MODE=true
 # Public env vars are inlined at build time — pass any others you need via
 # `docker compose build --build-arg NEXT_PUBLIC_...=...`.
 RUN npm run build
@@ -30,7 +39,7 @@ RUN npm run build
 FROM node:22-alpine AS migrator
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+COPY open-ita/ ./
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 ENTRYPOINT ["sh", "-c", "npx drizzle-kit migrate && npx tsx src/db/seed/index.ts"]

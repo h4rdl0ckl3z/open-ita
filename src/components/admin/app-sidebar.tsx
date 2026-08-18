@@ -12,14 +12,18 @@ import {
   FolderOpen,
   History,
   Inbox,
+  Landmark,
   LayoutDashboard,
   LayoutTemplate,
   Menu,
   Network,
   Newspaper,
   Palette,
+  ReceiptText,
   ScrollText,
   Settings2,
+  ShieldCheck,
+  Stamp,
   Users,
 } from "lucide-react";
 
@@ -49,18 +53,56 @@ import {
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 
-/** localStorage key for the Configuration group open/closed state. */
+// ---------------------------------------------------------------------------
+// Health status dot (color coded)
+// ---------------------------------------------------------------------------
+function HealthDot({ status }: { status?: string }) {
+  const color =
+    status === "healthy"
+      ? "bg-green-500"
+      : status === "degraded"
+        ? "bg-yellow-500"
+        : status === "down"
+          ? "bg-red-500"
+          : "bg-gray-400";
+  return (
+    <span
+      className={`inline-block size-2 shrink-0 rounded-full ${color}`}
+      title={
+        status === "healthy"
+          ? "Online"
+          : status === "degraded"
+            ? "Degraded"
+            : status === "down"
+              ? "Offline"
+              : "Unknown"
+      }
+      aria-label={
+        status === "healthy"
+          ? "Online"
+          : status === "degraded"
+            ? "Degraded"
+            : status === "down"
+              ? "Offline"
+              : "Unknown"
+      }
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// localStorage keys
+// ---------------------------------------------------------------------------
 const CONFIG_OPEN_KEY = "open-ita:admin-config-open";
+const ESERVICES_OPEN_KEY = "open-ita:admin-eservices-open";
 
 /**
- * Admin sidebar content built on the official shadcn `sidebar-07` block
- * (`npx shadcn@latest add -p src/components/admin sidebar-07`). Desktop
- * collapses to an icon rail (`Sidebar` with `collapsible="icon"` — labels
- * become tooltips); mobile becomes a Sheet. The main tools sit in a flat
- * group, the "Configuration" group is a collapsible (open state persisted
- * in localStorage), and the signed-in user lives in a `NavUser` footer
- * dropdown. Keyboard shortcuts (`[`/`]`) and the settings-page reset are
- * wired through the shared custom events.
+ * Admin sidebar — with collapsible e-Services dropdown.
+ *
+ * e-Services group contains:
+ *   - Management links (จัดการ, งานของฉัน, สถิติ)
+ *   - Divider
+ *   - 4 microservices with live health-dot indicators
  */
 export function AppSidebar({
   dict,
@@ -69,9 +111,6 @@ export function AppSidebar({
 }: {
   dict: Dictionary;
   lang: Locale;
-  /** Server-side session email — passed to NavUser so SSR and client render
-   *  identical avatar initials (the client-only session hook is null during
-   *  the server pass, which used to cause a hydration mismatch). */
   userEmail: string;
 }) {
   const t = dict.admin.dashboard;
@@ -79,25 +118,17 @@ export function AppSidebar({
   const pathname = usePathname();
   const { toggleSidebar, setOpen } = useSidebar();
 
-  // Persisted per-browser (localStorage): whether the "Configuration" group
-  // is expanded. Applied after mount (two-pass) so the server render always
-  // matches the client's first render; `configHydratedRef` makes the write
-  // effect skip its first run so it never overwrites the stored value before
-  // the read applies it.
+  // ── Config group state ────────────────────────────────────────────
   const [configOpen, setConfigOpen] = useState(true);
   const configHydratedRef = useRef(false);
 
   useEffect(() => {
-    // Async read so the server render (expanded) matches the client's first
-    // render; the stored preference is applied right after mount.
     queueMicrotask(() => {
       try {
         if (window.localStorage.getItem(CONFIG_OPEN_KEY) === "0") {
           setConfigOpen(false);
         }
-      } catch {
-        // Private mode / storage disabled — preference just won't persist.
-      }
+      } catch {}
       configHydratedRef.current = true;
     });
   }, []);
@@ -106,19 +137,57 @@ export function AppSidebar({
     if (!configHydratedRef.current) return;
     try {
       window.localStorage.setItem(CONFIG_OPEN_KEY, configOpen ? "1" : "0");
-    } catch {
-      // Private mode / storage disabled — preference just won't persist.
-    }
+    } catch {}
   }, [configOpen]);
 
-  // [ / ] keyboard shortcuts (dispatched by AdminKeyboardShortcuts) toggle
-  // the sidebar; the settings-page reset restores defaults (expanded, config
-  // group open).
+  // ── e-Services group state ────────────────────────────────────────
+  const [eservicesOpen, setEservicesOpen] = useState(true);
+  const eservicesHydratedRef = useRef(false);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      try {
+        if (window.localStorage.getItem(ESERVICES_OPEN_KEY) === "0") {
+          setEservicesOpen(false);
+        }
+      } catch {}
+      eservicesHydratedRef.current = true;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!eservicesHydratedRef.current) return;
+    try {
+      window.localStorage.setItem(
+        ESERVICES_OPEN_KEY,
+        eservicesOpen ? "1" : "0",
+      );
+    } catch {}
+  }, [eservicesOpen]);
+
+  // ── Health status cache ───────────────────────────────────────────
+  const [healthStatus, setHealthStatus] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    fetch("/api/eservice-health")
+      .then((r) => r.json())
+      .then((data) => {
+        const map: Record<string, string> = {};
+        for (const s of data.services ?? []) {
+          map[s.slug] = s.status;
+        }
+        setHealthStatus(map);
+      })
+      .catch(() => {});
+  }, []);
+
+  // ── Keyboard shortcuts & reset ────────────────────────────────────
   useEffect(() => {
     const onToggle = () => toggleSidebar();
     const onReset = () => {
       setOpen(true);
       setConfigOpen(true);
+      setEservicesOpen(true);
     };
     window.addEventListener(SIDEBAR_TOGGLE_EVENT, onToggle);
     window.addEventListener(SIDEBAR_RESET_EVENT, onReset);
@@ -128,11 +197,13 @@ export function AppSidebar({
     };
   }, [toggleSidebar, setOpen]);
 
+  // ── Helpers ───────────────────────────────────────────────────────
   const isActive = (href: string) => {
     if (href === base) return pathname === href || pathname === `${href}/`;
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
+  // ── Navigation data ───────────────────────────────────────────────
   const mainNav = useMemo(
     () => [
       {
@@ -166,24 +237,6 @@ export function AppSidebar({
         icon: History,
       },
       {
-        key: "eservices",
-        href: `${base}/eservices`,
-        label: t.toolEServices,
-        icon: LayoutTemplate,
-      },
-      {
-        key: "eservice-dashboard",
-        href: `${base}/eservices/dashboard`,
-        label: t.toolEServiceDashboard,
-        icon: Inbox,
-      },
-      {
-        key: "eservice-stats",
-        href: `${base}/eservices/statistics`,
-        label: t.toolEServiceStats,
-        icon: BarChart3,
-      },
-      {
         key: "navigation",
         href: `${base}/navigation`,
         label: t.toolNavigation,
@@ -205,9 +258,84 @@ export function AppSidebar({
     [base, t],
   );
 
+  /** Management links inside the e-Services dropdown. */
+  const eserviceMgmtNav = useMemo(
+    () => [
+      {
+        key: "eservices",
+        href: `${base}/eservices`,
+        label: t.toolEServices,
+        icon: LayoutTemplate,
+      },
+      {
+        key: "eservice-dashboard",
+        href: `${base}/eservices/dashboard`,
+        label: t.toolEServiceDashboard,
+        icon: Inbox,
+      },
+      {
+        key: "eservice-submissions",
+        href: `${base}/eservices/submissions`,
+        label: t.toolEServiceSubmissions,
+        icon: FileCheck2,
+      },
+      {
+        key: "eservice-stats",
+        href: `${base}/eservices/statistics`,
+        label: t.toolEServiceStats,
+        icon: BarChart3,
+      },
+    ],
+    [base, t],
+  );
+
+  /** Microservice catalog items with health-status dots. */
+  const microserviceNav = useMemo(
+    () => [
+      {
+        key: "tax",
+        href: `${base}/eservices/tax`,
+        label: "e-Tax",
+        desc: "ชำระภาษี",
+        icon: ReceiptText,
+        slug: "tax",
+      },
+      {
+        key: "permits",
+        href: `${base}/eservices/permits`,
+        label: "e-Building",
+        desc: "ใบอนุญาตก่อสร้าง",
+        icon: Landmark,
+        slug: "permits",
+      },
+      {
+        key: "licenses",
+        href: `${base}/eservices/licenses`,
+        label: "e-Licensing",
+        desc: "ใบอนุญาตประกอบกิจการ",
+        icon: Stamp,
+        slug: "licenses",
+      },
+      {
+        key: "certificates",
+        href: `${base}/eservices/certificates`,
+        label: "e-Certificate",
+        desc: "หนังสือรับรอง",
+        icon: ShieldCheck,
+        slug: "certificates",
+      },
+    ],
+    [base],
+  );
+
   const configNav = useMemo(
     () => [
-      { key: "theme", href: `${base}/theme`, label: t.toolTheme, icon: Palette },
+      {
+        key: "theme",
+        href: `${base}/theme`,
+        label: t.toolTheme,
+        icon: Palette,
+      },
       {
         key: "settings",
         href: `${base}/settings`,
@@ -230,16 +358,13 @@ export function AppSidebar({
     [base, t],
   );
 
+  // ── Render ────────────────────────────────────────────────────────
   return (
     <Sidebar
       collapsible="icon"
       className="border-r border-border bg-background print:hidden"
     >
-      {/* Header keeps just the app logo; the collapse/expand toggle lives in
-          the breadcrumb bar (SidebarToggle) so it is not duplicated. The logo
-          icon stays centered when the sidebar is collapsed to the icon rail.
-          `p-0` removes the shadcn default padding so the header is exactly
-          h-14 — the same height as the breadcrumb bars in AdminShell. */}
+      {/* Header — app logo */}
       <SidebarHeader className="p-0">
         <div className="flex h-14 shrink-0 items-center border-b border-border px-2 group-data-[collapsible=icon]:justify-center">
           <Link
@@ -257,7 +382,7 @@ export function AppSidebar({
       </SidebarHeader>
 
       <SidebarContent>
-        {/* Main tools */}
+        {/* ── Main tools ─────────────────────────────────────────────── */}
         <SidebarGroup>
           <SidebarGroupLabel>{t.tools}</SidebarGroupLabel>
           <SidebarMenu>
@@ -286,7 +411,66 @@ export function AppSidebar({
           </SidebarMenu>
         </SidebarGroup>
 
-        {/* Configuration group (collapsible, persisted) */}
+        {/* ── e-Services dropdown (collapsible, persisted) ────────────── */}
+        <Collapsible
+          open={eservicesOpen}
+          onOpenChange={setEservicesOpen}
+          className="group/collapsible"
+        >
+          <SidebarGroup>
+            <SidebarGroupLabel
+              render={
+                <CollapsibleTrigger className="cursor-pointer select-none" />
+              }
+            >
+              <LayoutTemplate className="size-4" aria-hidden />
+              <span className="ml-1">e-Services</span>
+              <ChevronRight
+                className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90"
+                aria-hidden
+              />
+            </SidebarGroupLabel>
+            <CollapsibleContent>
+              <SidebarMenu>
+                {/* Management links */}
+                {eserviceMgmtNav.map((item) => (
+                  <SidebarMenuItem key={item.key}>
+                    <SidebarMenuButton
+                      isActive={isActive(item.href)}
+                      tooltip={item.label}
+                      render={<Link href={item.href} />}
+                    >
+                      <item.icon aria-hidden />
+                      <span>{item.label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+
+                {/* Divider */}
+                <div className="my-1 border-t border-border" />
+
+                {/* Microservice catalog with health dots */}
+                {microserviceNav.map((item) => (
+                  <SidebarMenuItem key={item.key}>
+                    <SidebarMenuButton
+                      isActive={isActive(item.href)}
+                      tooltip={`${item.label} — ${item.desc}`}
+                      render={<Link href={item.href} />}
+                    >
+                      <item.icon aria-hidden />
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate">{item.label}</span>
+                        <HealthDot status={healthStatus[item.slug]} />
+                      </span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </CollapsibleContent>
+          </SidebarGroup>
+        </Collapsible>
+
+        {/* ── Configuration group (collapsible, persisted) ────────────── */}
         <Collapsible
           open={configOpen}
           onOpenChange={setConfigOpen}

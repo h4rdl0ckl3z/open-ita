@@ -16,7 +16,7 @@ import {
 import { buildMetadata } from "@/lib/seo";
 import {
   getNews,
-  getProcurementNotices,
+  getProcurementItems,
   getRecentDocuments,
   getSiteNavLinks,
 } from "@/lib/data-service";
@@ -53,7 +53,7 @@ export default async function SitemapPage() {
     getLocale(),
     getRecentDocuments(6),
     getNews(),
-    getProcurementNotices(),
+    getProcurementItems(),
   ]);
   const mainLinks = await getSiteNavLinks(lang, dict);
 

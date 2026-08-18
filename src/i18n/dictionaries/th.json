@@ -245,7 +245,15 @@
   },
   "fab": {
     "report": "แจ้งเรื่องร้องเรียน",
-    "scrollTop": "เลื่อนกลับขึ้นด้านบน"
+    "scrollTop": "เลื่อนกลับขึ้นด้านบน",
+    "chat": "ถาม-ตอบ"
+  },
+  "notifications": {
+    "title": "การแจ้งเตือน",
+    "empty": "ไม่มีการแจ้งเตือนใหม่",
+    "markAllRead": "ทำเครื่องหมายอ่านแล้วทั้งหมด",
+    "newChatMessage": "ข้อความใหม่จากประชาชน",
+    "pendingApproval": "รอการอนุมัติ"
   },
   "install": {
     "title": "ติดตั้งแอป OpenITA",
@@ -408,6 +416,7 @@
       "toolEServicesDesc": "เพิ่ม/แก้ไข/ปิดใช้งานบริการออนไลน์ พร้อมลิงก์เข้าสู่ระบบและคู่มือ (ITA O28)",
       "toolEServiceDashboard": "งานของฉัน (e-Approval)",
       "toolEServiceStats": "สถิติผู้ใช้ e-Service",
+      "toolEServiceSubmissions": "คำขอทั้งหมด (Submissions)",
       "toolNavigation": "จัดการเมนูนำทาง",
       "toolDynamicPages": "หน้าโครงสร้าง (Craft.js)",
       "toolDynamicPagesDesc": "จัดการหน้าแบบ component (dynamic_pages)",

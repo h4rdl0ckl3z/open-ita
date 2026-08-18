@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import { formatDate } from "@/lib/format";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { egpNoticeUrl, egpUrl, navUrl, newsItemUrl } from "@/lib/nav-url";
-import type { JobOpening, ProcurementNotice } from "@/types/open-ita";
+import type { JobOpening, ProcurementItem } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -35,7 +35,7 @@ export function HomeAnnouncements({
 }: {
   dict: Dictionary;
   lang: Locale;
-  notices: ProcurementNotice[];
+  notices: ProcurementItem[];
   jobs: JobOpening[];
   jobsViewAllHref?: string;
 }) {

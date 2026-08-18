@@ -24,7 +24,7 @@ import { getLocalizedText } from "@/lib/i18n-utils";
 import { getLocalizedMedia } from "@/lib/news-media";
 import { egpNoticeUrl, egpUrl, navUrl, newsItemUrl } from "@/lib/nav-url";
 import { cn } from "@/lib/utils";
-import type { JobOpening, NewsItem, ProcurementNotice } from "@/types/open-ita";
+import type { JobOpening, NewsItem, ProcurementItem } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 
@@ -34,7 +34,7 @@ const TAB_KEYS: TabKey[] = ["all", "announcements", "procurement", "jobs"];
 
 type FeedItem =
   | { kind: "news"; item: NewsItem }
-  | { kind: "notice"; item: ProcurementNotice }
+  | { kind: "notice"; item: ProcurementItem }
   | { kind: "job"; item: JobOpening };
 
 const KIND_ICONS: Record<FeedItem["kind"], LucideIcon> = {
@@ -61,7 +61,7 @@ export function HomeNews({
   dict: Dictionary;
   lang: Locale;
   news: NewsItem[];
-  notices: ProcurementNotice[];
+  notices: ProcurementItem[];
   jobs: JobOpening[];
   jobsViewAllHref?: string;
 }) {

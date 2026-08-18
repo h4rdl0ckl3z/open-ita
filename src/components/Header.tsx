@@ -7,6 +7,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { OrgLogo } from "./OrgLogo";
 import { HeaderSheet } from "./HeaderSheet";
 import { SearchBox } from "./SearchBox";
+import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserButton } from "./auth/user/user-button";
 import { AdminUserMenuLink } from "./auth/user/admin-menu-link";
@@ -47,6 +48,8 @@ export function Header({
           <ThemeToggle dict={dict} />
           <span className="h-5 w-px bg-border" aria-hidden />
           <LanguageSwitcher currentLang={lang} dict={dict} />
+          <span className="h-5 w-px bg-border" aria-hidden />
+          <NotificationBell dict={dict} lang={lang} />
           <span className="h-5 w-px bg-border" aria-hidden />
           {/* Account / sign-in — session-aware dropdown (avatar + label),
               localized by the auth provider (เข้าสู่ระบบ / บัญชี). Sized to

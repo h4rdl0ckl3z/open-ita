@@ -153,7 +153,7 @@ export interface EServiceStep {
 }
 
 /** A public procurement (e-GP) announcement — homepage Main Content + /e-gp hub. */
-export interface ProcurementNotice {
+export interface ProcurementItem {
   id: string;
   title: LocalizedText;
   /** Announcement reference number, e.g. "ฉ. 12/2569". */

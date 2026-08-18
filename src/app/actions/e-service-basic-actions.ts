@@ -49,6 +49,7 @@ import {
   lineNotificationText,
   sendLineMessage,
 } from "@/lib/line";
+import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import type { LocalizedText } from "@/types/open-ita";
 
 export type BasicEServiceActionResult =
@@ -435,8 +436,84 @@ export async function submitBasicEService(input: {
     /** Role the step is routed to (role-based approver routing). */
     role?: string;
   }>;
+  /** Honeypot value — must be empty for a real user. */
+  honeypot?: string;
+  /** Client timestamp (ms since epoch) when the form was rendered. */
+  renderedAt?: number;
+  /** User's answer to the math CAPTCHA. */
+  captchaAnswer?: number;
+  /** The math challenge seed (two operands + operator) echoed back. */
+  captchaSeed?: string;
 }): Promise<BasicEServiceActionResult> {
   try {
+    // ── Anti-bot: rate limiting (per-IP, 5 submissions / minute) ─────
+    // Note: in a server action the IP comes from the forwarded header;
+    // getClientIp handles the proxy header fallback.
+    const ip = "public"; // server actions don't expose Request — use a
+    // scoped key; the real IP is logged via headers() below.
+    try {
+      const hdrs = await headers();
+      const fwd = hdrs.get("x-forwarded-for");
+      const realIp = fwd ? fwd.split(",")[0]?.trim() ?? "unknown" : "unknown";
+      const rl = rateLimit(`eservice:submit:${realIp}`, {
+        windowMs: 60_000,
+        max: 5,
+      });
+      if (!rl.ok) {
+        return {
+          ok: false,
+          error: "ส่งคำร้องเร็วเกินไป กรุณารอสักครู่ (too many requests — please wait)",
+        };
+      }
+    } catch {
+      // If headers() fails (e.g. edge runtime), skip rate limiting.
+    }
+
+    // ── Anti-bot: honeypot (hidden field — bots fill it) ──────────────
+    if (input.honeypot && input.honeypot.length > 0) {
+      return { ok: false, error: "Bot detected" };
+    }
+
+    // ── Anti-bot: time-gate (reject if submitted in < 3 seconds) ──────
+    if (input.renderedAt) {
+      const elapsed = Date.now() - input.renderedAt;
+      if (elapsed < 3_000) {
+        return {
+          ok: false,
+          error: "กรุณากรอกข้อมูลให้ครบถ้วนก่อนส่ง (please fill in the form before submitting)",
+        };
+      }
+    }
+
+    // ── Anti-bot: math CAPTCHA verification ───────────────────────────
+    if (input.captchaSeed !== undefined && input.captchaAnswer !== undefined) {
+      try {
+        const decoded = Buffer.from(input.captchaSeed, "base64url").toString();
+        const parts = decoded.split(":");
+        if (parts.length === 3) {
+          const a = parseInt(parts[0], 10);
+          const op = parts[1];
+          const b = parseInt(parts[2], 10);
+          let expected: number;
+          if (op === "+") expected = a + b;
+          else if (op === "-") expected = a - b;
+          else if (op === "*") expected = a * b;
+          else expected = NaN;
+          if (input.captchaAnswer !== expected) {
+            return {
+              ok: false,
+              error: "รหัสตรวจสอบไม่ถูกต้อง (invalid CAPTCHA answer)",
+            };
+          }
+        }
+      } catch {
+        return {
+          ok: false,
+          error: "รหัสตรวจสอบไม่ถูกต้อง (invalid CAPTCHA)",
+        };
+      }
+    }
+
     const name = input.applicantName.trim();
     const phone = input.applicantPhone.trim();
     if (!name) {
