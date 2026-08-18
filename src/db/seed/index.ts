@@ -33,7 +33,7 @@ import {
   eServiceStats,
   eServices,
   posts,
-  ProcurementItems,
+  procurementItems,
 } from "@/db/schema/content";
 import {
   basicEServiceApprovalSteps,
@@ -122,7 +122,7 @@ export async function seedContent(): Promise<void> {
     .onConflictDoNothing();
 
   // e-GP procurement notices.
-  await db.insert(ProcurementItems).values(mockProcurementItems).onConflictDoNothing();
+  await db.insert(procurementItems).values(mockProcurementItems).onConflictDoNothing();
 
   // Annual ITA assessment reports.
   await db.insert(archiveReports).values(mockArchiveReports).onConflictDoNothing();

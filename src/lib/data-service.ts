@@ -465,6 +465,7 @@ export async function getBasicEServiceSubmissionsForAdmin(): Promise<
 > {
   if (!process.env.DATABASE_URL) return [];
 
+  try {
   const [
     {
       basicEServices,
@@ -1148,10 +1149,14 @@ export async function getEServicesForAdmin(): Promise<EService[]> {
     import("drizzle-orm"),
   ]);
   const db = getDb();
-  const rows = await db
-    .select()
-    .from(eServices)
-    .orderBy(asc(eServices.sortOrder), asc(eServices.id));
+  const rows = await queryOr(
+    () =>
+      db
+        .select()
+        .from(eServices)
+        .orderBy(asc(eServices.sortOrder), asc(eServices.id)),
+    [],
+  );
   return rows.map(mapEServiceRow);
 }
 
