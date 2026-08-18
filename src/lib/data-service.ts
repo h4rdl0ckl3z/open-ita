@@ -583,6 +583,10 @@ export async function getBasicEServiceSubmissionsForAdmin(): Promise<
       ),
     })),
   );
+  } catch (error) {
+    console.error("[data-service] getBasicEServiceSubmissionsForAdmin failed:", error);
+    return [];
+  }
 }
 
 /**
