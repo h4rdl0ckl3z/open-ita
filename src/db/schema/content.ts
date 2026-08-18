@@ -47,6 +47,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import type {
+  CitizenManualDetail,
   CorporateContent,
   EServiceCategory,
   EServiceStatus,
@@ -186,6 +187,13 @@ export const eServices = pgTable(
     serviceUrl: text("service_url").notNull(),
     /** URL to the usage manual / guide page (required for ITA O28). */
     manualUrl: text("manual_url"),
+    /**
+     * Structured citizen manual — the 6 ITA O28 elements as one JSONB
+     * document (ชื่องาน / ขั้นตอน / ระยะเวลา / ช่องทาง / ค่าธรรมเนียม /
+     * เอกสาร). Nullable for legacy rows; `getCitizenManual()` derives a
+     * complete manual from the flat fields when it is absent.
+     */
+    manualDetail: jsonb("manual_detail").$type<CitizenManualDetail>(),
     /** Hide from public listing without deleting the row. */
     isActive: boolean("is_active").default(true).notNull(),
     /** Manual ordering within a category listing. */

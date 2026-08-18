@@ -12,6 +12,9 @@ export const NAV_PATHS = {
   /** Homepage — scrolls to the top section anchor. */
   home: "#top",
   eservices: "/eservices",
+  /** On-site application status lookup (basic e-services). */
+  eservicesTrack: "/eservices/track",
+  eservicesMy: "/eservices/my",
   ita: "/ita",
   itaPortal: "/ita-portal",
   itaReports: "/ita-reports",
@@ -49,6 +52,11 @@ export function newsItemUrl(lang: Locale, id: string): string {
 /** e-Service detail page, e.g. /eservices/tax-payment. */
 export function eserviceUrl(lang: Locale, slug: string): string {
   return siteUrl(`/eservices/${slug}`, lang);
+}
+
+/** Basic e-service application page, e.g. /eservices/apply/SERV-COMPLAINT. */
+export function basicEServiceApplyUrl(lang: Locale, serviceCode: string): string {
+  return siteUrl(`/eservices/apply/${serviceCode}`, lang);
 }
 
 /** e-GP procurement announcements hub, e.g. /e-gp. */

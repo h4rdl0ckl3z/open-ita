@@ -11,6 +11,7 @@ import {
   FileCheck2,
   FolderOpen,
   History,
+  Inbox,
   LayoutDashboard,
   LayoutTemplate,
   Menu,
@@ -169,6 +170,12 @@ export function AppSidebar({
         href: `${base}/eservices`,
         label: t.toolEServices,
         icon: LayoutTemplate,
+      },
+      {
+        key: "eservice-dashboard",
+        href: `${base}/eservices/dashboard`,
+        label: t.toolEServiceDashboard,
+        icon: Inbox,
       },
       {
         key: "eservice-stats",

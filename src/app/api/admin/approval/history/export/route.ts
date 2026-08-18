@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { listECmsExportLogs } from "@/app/actions/approval";
 import { auth } from "@/lib/auth";
 import { isAdminRole } from "@/lib/auth-permissions";
-import type { Dictionary } from "@/i18n/request";
+import type { DictionaryBase } from "@/i18n/request";
 
 export const runtime = "nodejs";
 
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
       lang === "en"
         ? await import("@/i18n/dictionaries/en.json")
         : await import("@/i18n/dictionaries/th.json")
-    ).default as Dictionary;
+    ).default as DictionaryBase;
     const t = dict.admin.approval;
 
     const csv = buildCsv(rows, lang, t);
@@ -72,7 +72,7 @@ function csvCell(value: string | number | null | undefined): string {
 function buildCsv(
   rows: Awaited<ReturnType<typeof listECmsExportLogs>>["rows"],
   lang: "th" | "en",
-  t: Dictionary["admin"]["approval"],
+  t: DictionaryBase["admin"]["approval"],
 ): string {
   const header = [
     t.historyTimeCol,

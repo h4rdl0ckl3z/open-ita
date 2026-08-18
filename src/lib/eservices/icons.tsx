@@ -1,3 +1,11 @@
+/**
+ * OpenITA — e-Services icon helpers.
+ *
+ * Resolves a lucide icon for an e-Service from its persisted `icon` key
+ * (`e_services.icon`, e-services.md §2 — e.g. "receipt", "building") with a
+ * slug-based fallback, and renders it. Grouped with the other e-service lib
+ * helpers (categories, citizen manual).
+ */
 import { createElement } from "react";
 import {
   BookOpen,
@@ -15,8 +23,6 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import type { EServiceCategory } from "@/types/open-ita";
-import type { Dictionary } from "@/i18n/request";
 
 /**
  * Icon per e-Service `icon` key (the `e_services.icon` column, e-services.md
@@ -85,37 +91,4 @@ export function EServiceIcon({
     className,
     "aria-hidden": true,
   });
-}
-
-/** Canonical display order for e-Service groups (LAO menu structure). */
-export const ESERVICE_CATEGORY_ORDER: EServiceCategory[] = [
-  "citizen",
-  "business",
-  "tracking",
-];
-
-/**
- * Slugs of the e-Services shown in the homepage "Popular services" quick
- * access grid, in display order (e-Service Design Guideline #1: the most
- * used services stay above the fold). Unknown slugs are skipped safely.
- */
-export const POPULAR_ESERVICE_SLUGS: string[] = [
-  "tax-payment",
-  "waste-fee",
-  "welfare-registration",
-  "requests-complaints",
-  "business-license",
-  "track-application",
-];
-
-export function isEServiceCategory(value: string): value is EServiceCategory {
-  return (ESERVICE_CATEGORY_ORDER as readonly string[]).includes(value);
-}
-
-/** Localized label for an e-Service group (from the `eservices` dictionary section). */
-export function eserviceCategoryLabel(
-  dict: Dictionary,
-  category: EServiceCategory,
-): string {
-  return dict.eservices[category].title;
 }

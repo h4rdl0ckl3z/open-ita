@@ -7,6 +7,8 @@ import { getDb } from "@/db";
 import { accounts, sessions, users, verifications } from "@/db/schema/auth-schema";
 import { authI18n } from "@/lib/auth-i18n";
 import { ac, roles } from "@/lib/auth-permissions";
+import { sendMail } from "@/lib/mail";
+import { passwordResetEmail, verificationEmail } from "@/lib/mail-templates";
 import { i18n } from "@better-auth/i18n";
 
 /**
@@ -42,6 +44,19 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
+    // Password-reset emails through the Resend mailer (src/lib/mail.ts).
+    // Without RESEND_API_KEY the mailer logs and skips, so dev stays usable.
+    sendResetPassword: async ({ user, url }) => {
+      await sendMail(passwordResetEmail({ to: user.email, url }));
+    },
+  },
+  // Email verification through Resend. `requireEmailVerification` stays off
+  // so demo sign-ins keep working out of the box; the verify-email card
+  // (better-auth-ui) still sends verification emails on demand.
+  emailVerification: {
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendMail(verificationEmail({ to: user.email, url }));
+    },
   },
   plugins: [
     // Translates auth error messages: Thai for /th routes, English otherwise
@@ -55,6 +70,20 @@ export const auth = betterAuth({
     // Tracks the last auth method (email / OAuth) so the sign-in view can
     // show a "last used" badge (LastUsedBadge) — cookie-backed, no DB table.
     lastLoginMethod(),
-    jwt(),
+    jwt({
+      jwks: {
+        keyPairConfig: {
+          alg: "EdDSA",
+          crv: "Ed25519"
+        }
+      },
+      jwt: {
+        definePayload: ({ user }) => ({
+          id: user.id,
+          email: user.email,
+          role: user.role,
+        })
+      }
+    }),
   ],
 });

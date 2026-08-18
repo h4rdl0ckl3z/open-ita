@@ -24,7 +24,7 @@
  * The ITA portion (documents, indicators, ITA-linked posts) lives in
  * `seed/ita.ts` (`seedIta()`).
  */
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import {
@@ -35,6 +35,16 @@ import {
   posts,
   procurementNotices,
 } from "@/db/schema/content";
+import {
+  basicEServiceApprovalSteps,
+  basicEServiceAuditLogs,
+  basicEServices,
+  basicEServiceSubmissions,
+  type BasicApprovalStepStatus,
+  type BasicAttachmentItem,
+  type BasicEmailCheck,
+  type BasicSubmissionStatus,
+} from "@/db/schema/e-service-basic";
 import { webConfig } from "@/db/schema/settings";
 import { users } from "@/db/schema/auth-schema";
 import { seedApproval } from "./approval";
@@ -46,13 +56,14 @@ import { seedWebSettings } from "./web-settings";
 import {
   mockArchiveReports,
   mockCorporateContent,
-  mockEServices,
   mockNews,
   mockProcurementNotices,
   mockTheme,
 } from "@/data/mock-data";
+import { mockBasicEServices, mockEServices } from "@/data/mock-eservices";
 import { auth } from "@/lib/auth";
 import { DEFAULT_SITE_CONFIG, SITE_CONFIG, WEB_CONFIG_ID } from "@/lib/config";
+import type { LocalizedText } from "@/types/open-ita";
 import { seedIta } from "./ita";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@thungsuk.go.th";
@@ -138,6 +149,7 @@ export async function seedContent(): Promise<void> {
         prerequisites: sql.raw(`excluded.prerequisites`),
         steps: sql.raw(`excluded.steps`),
         documents: sql.raw(`excluded.documents`),
+        manualDetail: sql.raw(`excluded.manual_detail`),
         thaId: sql.raw(`excluded.tha_id`),
         code: sql.raw(`excluded.code`),
         icon: sql.raw(`excluded.icon`),
@@ -153,6 +165,426 @@ export async function seedContent(): Promise<void> {
     .insert(corporateContent)
     .values({ id: "default", content: mockCorporateContent })
     .onConflictDoNothing();
+}
+
+/**
+ * Seeds the basic (on-site) e-service catalog (docs/eservices/build_in.md §1)
+ * — complaints, welfare, information requests, assistance and booking — from
+ * the mock dataset. Upsert keyed on `serviceCode`, so re-running refreshes
+ * the 6-element citizen manual and the dynamic form schema without touching
+ * submissions (they FK to `id`).
+ */
+export async function seedBasicEServices(): Promise<void> {
+  const db = getDb();
+  await db
+    .insert(basicEServices)
+    .values(mockBasicEServices)
+    .onConflictDoUpdate({
+      target: basicEServices.serviceCode,
+      set: {
+        title: sql.raw(`excluded.title`),
+        category: sql.raw(`excluded.category`),
+        manualUrl: sql.raw(`excluded.manual_url`),
+        manualDetail: sql.raw(`excluded.manual_detail`),
+        formSchema: sql.raw(`excluded.form_schema`),
+        isActive: sql.raw(`excluded.is_active`),
+        sortOrder: sql.raw(`excluded.sort_order`),
+      },
+    });
+}
+
+/**
+ * Demo citizen submissions for the basic e-services (Approach-1 flow) — one
+ * per workflow state so the admin review screen and the public tracking
+ * page are demonstrable out of the box:
+ *
+ * - SERV-COMPLAINT — `pending`, first step awaiting review (no email);
+ * - SERV-BOOKING   — `pending`, first step awaiting review (with email);
+ * - SERV-WELFARE   — `in_review`: step 1 approved + signed, step 2 pending;
+ * - SERV-INFO      — `approved` with staff response + notification email;
+ * - SERV-ASSIST    — `rejected` with remarks + notification email.
+ *
+ * Fixed tracking codes make the seed idempotent (skips existing codes). The
+ * demo data is gated to non-production, like the e-approval demo, because
+ * it contains fake citizen personal data.
+ */
+type DemoBasicSubmission = {
+  trackingCode: string;
+  serviceCode: string;
+  status: BasicSubmissionStatus;
+  applicantName: string;
+  applicantPhone: string;
+  applicantEmail?: string;
+  /** LINE user ID — when set, results are also pushed via LINE OA. */
+  lineUserId?: string;
+  /** Submit-time deliverability status (defaults to "ok" when an email is set). */
+  emailCheckStatus?: BasicEmailCheck["status"];
+  /** Uploaded attachments (optional — most demo rows have none). */
+  attachments?: BasicAttachmentItem[];
+  formData: Record<string, unknown>;
+  /** Days before now the application was submitted. */
+  submittedDaysAgo: number;
+  steps: Array<{
+    stepName: LocalizedText;
+    status: BasicApprovalStepStatus;
+    /** Role the step is routed to (role-based approver routing). */
+    role?: string;
+    /** Whether the assigned approver was already notified of this step. */
+    notified?: boolean;
+    remarks?: string;
+    signed?: boolean;
+    resolvedDaysAgo?: number;
+  }>;
+  adminResponse?: string;
+};
+
+const DEMO_BASIC_SUBMISSIONS: DemoBasicSubmission[] = [
+  {
+    trackingCode: "TRK-20260818-5F1A",
+    serviceCode: "SERV-COMPLAINT",
+    status: "pending",
+    applicantName: "สมชาย ใจดี",
+    applicantPhone: "081-234-5678",
+    formData: {
+      issueType: "ถนนชำรุด",
+      location: "หมู่ 4 ถนนสุขใจ ซอย 3",
+      detail: "ถนนเป็นหลุมขนาดใหญ่บริเวณหน้าซอย 3 ทำให้รถสัญจรลำบาก",
+    },
+    submittedDaysAgo: 2 / 24,
+    steps: [
+      {
+        stepName: {
+          th: "ตรวจสอบเอกสารและอนุมัติคำร้อง",
+          en: "Review documents & approve the request",
+        },
+        status: "pending",
+      },
+    ],
+  },
+  {
+    trackingCode: "TRK-20260818-7C3B",
+    serviceCode: "SERV-BOOKING",
+    status: "pending",
+    applicantName: "ปราณี แซ่ลิ้ม",
+    applicantPhone: "089-765-4321",
+    applicantEmail: "pranee@example.com",
+    formData: {
+      bookingType: "ห้องประชุม",
+      bookingDate: "2026-08-25",
+      bookingTime: "13.00–16.30 น.",
+      detail: "ประชุมคณะกรรมการพัฒนาชุมชน 20 ท่าน",
+    },
+    submittedDaysAgo: 0.5 / 24,
+    steps: [
+      {
+        stepName: {
+          th: "ตรวจสอบและยืนยันการจอง",
+          en: "Review & confirm the booking",
+        },
+        status: "pending",
+      },
+    ],
+  },
+  {
+    trackingCode: "TRK-20260817-2D8E",
+    serviceCode: "SERV-WELFARE",
+    status: "in_review",
+    applicantName: "ประภาพร ศรีสุข",
+    applicantPhone: "086-111-2233",
+    applicantEmail: "prapaporn@example.com",
+    formData: {
+      welfareType: "เบี้ยยังชีพผู้สูงอายุ",
+      nationalId: "3-1015-00123-45-6",
+      address: "123 หมู่ 4 ต.ทุ่งสุข อ.เมือง จ.สมุทรปราการ 10270",
+      bankAccount: "123-4-56789-0",
+    },
+    submittedDaysAgo: 1,
+    steps: [
+      {
+        stepName: {
+          th: "ตรวจสอบเอกสารสิทธิ์",
+          en: "Verify eligibility documents",
+        },
+        status: "approved",
+        remarks: "เอกสารครบถ้วน อยู่ระหว่างตรวจสอบสิทธิ์",
+        signed: true,
+        resolvedDaysAgo: 0.5,
+      },
+      {
+        stepName: {
+          th: "อนุมัติการจ่ายเบี้ยยังชีพ",
+          en: "Approve the allowance payment",
+        },
+        status: "pending",
+        // Role-based routing: this step awaits the division head (director).
+        role: "director",
+        notified: true,
+      },
+    ],
+  },
+  {
+    trackingCode: "TRK-20260815-9A2F",
+    serviceCode: "SERV-INFO",
+    status: "approved",
+    applicantName: "วิไล รักเรียน",
+    applicantPhone: "082-333-4455",
+    applicantEmail: "wilai@example.com",
+    lineUserId: "U1234567890abcdef0123456789abcdef",
+    formData: {
+      requestType: "หนังสือรับรองถิ่นที่อยู่",
+      detail: "ขอหนังสือรับรองถิ่นที่อยู่เพื่อใช้ยื่นกับธนาคาร",
+    },
+    submittedDaysAgo: 3,
+    steps: [
+      {
+        stepName: {
+          th: "ตรวจสอบคำขอและออกเอกสาร",
+          en: "Review the request & issue the certificate",
+        },
+        status: "approved",
+        remarks: "อนุมัติแล้ว รอรับเอกสาร ณ สำนักงาน",
+        signed: true,
+        resolvedDaysAgo: 2,
+      },
+    ],
+    adminResponse:
+      "พิจารณาแล้ว อนุญาตให้ออกหนังสือรับรองถิ่นที่อยู่ — กรุณารับเอกสาร ณ สำนักงาน อบต. ทุ่งสุข",
+    attachments: [
+      {
+        fileName: "scan-บัตรประชาชน-วิไล.pdf",
+        fileUrl: "/uploads/demo/wilai-id-card.pdf",
+        fileSize: 245760,
+        fileKey: "demo/wilai-id-card.pdf",
+      },
+    ],
+  },
+  {
+    trackingCode: "TRK-20260813-4B7C",
+    serviceCode: "SERV-ASSIST",
+    status: "rejected",
+    applicantName: "มานพ ทองดี",
+    applicantPhone: "085-556-7788",
+    applicantEmail: "manop@example.com",
+    formData: {
+      assistType: "น้ำอุปโภค-บริโภค",
+      detail: "ขอรับการสนับสนุนน้ำอุปโภค-บริโภคช่วงฤดูแล้ง",
+    },
+    submittedDaysAgo: 5,
+    // `no_mx` demonstrates the amber "no mail server" badge in the admin
+    // review screen — the notification for this submission cannot be
+    // delivered to the domain.
+    emailCheckStatus: "no_mx",
+    steps: [
+      {
+        stepName: {
+          th: "ตรวจสอบข้อมูลผู้ขอรับความช่วยเหลือ",
+          en: "Verify the assistance request",
+        },
+        status: "rejected",
+        remarks: "ไม่พบข้อมูลการลงทะเบียนผู้มีสิทธิในพื้นที่",
+        resolvedDaysAgo: 4,
+      },
+    ],
+    adminResponse:
+      "ไม่สามารถอนุมัติได้ เนื่องจากไม่พบหลักฐานการเป็นผู้มีสิทธิในเขตพื้นที่ — ติดต่อเจ้าหน้าที่เพื่อขอรับคำปรึกษา",
+  },
+];
+
+/**
+ * Seeds the demo submissions (fixed tracking codes → idempotent), their
+ * approval steps, the per-submission audit trail, and the `EMAIL_SENT`
+ * entries for terminal states so the admin email preview works out of the
+ * box. Only inserts submissions whose tracking code is not already present;
+ * steps/audit rows are only written for newly inserted submissions.
+ */
+export async function seedBasicEServiceSubmissions(
+  approverUserId: string,
+): Promise<void> {
+  const db = getDb();
+  const codes = DEMO_BASIC_SUBMISSIONS.map((demo) => demo.trackingCode);
+  const existing = new Set(
+    (
+      await db
+        .select({ trackingCode: basicEServiceSubmissions.trackingCode })
+        .from(basicEServiceSubmissions)
+        .where(inArray(basicEServiceSubmissions.trackingCode, codes))
+    ).map((row) => row.trackingCode),
+  );
+
+  const services = await db
+    .select({ id: basicEServices.id, serviceCode: basicEServices.serviceCode })
+    .from(basicEServices)
+    .where(
+      inArray(
+        basicEServices.serviceCode,
+        DEMO_BASIC_SUBMISSIONS.map((demo) => demo.serviceCode),
+      ),
+    );
+  const serviceIdByCode = new Map(services.map((row) => [row.serviceCode, row.id]));
+
+  let inserted = 0;
+  for (const demo of DEMO_BASIC_SUBMISSIONS) {
+    if (existing.has(demo.trackingCode)) continue;
+    const serviceId = serviceIdByCode.get(demo.serviceCode);
+    if (!serviceId) continue; // catalog row missing — skip quietly
+
+    const submittedAt = new Date(Date.now() - demo.submittedDaysAgo * 86_400_000);
+    const pendingIndex = demo.steps.findIndex((step) => step.status === "pending");
+    const terminal = demo.status === "approved" || demo.status === "rejected";
+
+    const [submission] = await db
+      .insert(basicEServiceSubmissions)
+      .values({
+        trackingCode: demo.trackingCode,
+        serviceId,
+        formData: demo.formData,
+        attachments: demo.attachments ?? [],
+        status: demo.status,
+        currentStepOrder: pendingIndex === -1 ? demo.steps.length : pendingIndex + 1,
+        applicantName: demo.applicantName,
+        applicantPhone: demo.applicantPhone,
+        applicantEmail: demo.applicantEmail ?? null,
+        lineUserId: demo.lineUserId ?? null,
+        emailCheck: demo.applicantEmail
+          ? {
+              status: demo.emailCheckStatus ?? "ok",
+              checkedAt: submittedAt.toISOString(),
+            }
+          : null,
+        adminResponse: demo.adminResponse ?? null,
+        submittedAt,
+        completedAt: terminal
+          ? new Date(submittedAt.getTime() + 86_400_000)
+          : null,
+      })
+      .onConflictDoNothing()
+      .returning();
+    if (!submission) continue;
+    inserted += 1;
+
+    for (const [index, step] of demo.steps.entries()) {
+      const resolved = step.status !== "pending";
+      const resolvedAt = resolved
+        ? new Date(
+            submittedAt.getTime() +
+              (step.resolvedDaysAgo ?? 1) * 86_400_000,
+          )
+        : null;
+      await db.insert(basicEServiceApprovalSteps).values({
+        submissionId: submission.id,
+        stepOrder: index + 1,
+        stepName: step.stepName,
+        approverUserId,
+        approverRole: step.role ?? null,
+        notifiedAt: step.notified ? resolvedAt ?? submittedAt : null,
+        status: step.status,
+        remarks: step.remarks ?? null,
+        digitalSignatureHash: step.signed
+          ? `DEMO-${demo.trackingCode}-${index + 1}`
+          : null,
+        actionTakenAt: resolvedAt,
+      });
+    }
+
+    // Per-submission audit trail, in timeline order.
+    await db.insert(basicEServiceAuditLogs).values({
+      submissionId: submission.id,
+      actorUserId: demo.applicantName,
+      action: "SUBMIT",
+      metadata: { trackingCode: demo.trackingCode, serviceCode: demo.serviceCode },
+      createdAt: submittedAt,
+    });
+    for (const [index, step] of demo.steps.entries()) {
+      if (step.status === "approved") {
+        await db.insert(basicEServiceAuditLogs).values({
+          submissionId: submission.id,
+          actorUserId: approverUserId,
+          action: "APPROVE_AND_SIGN",
+          metadata: {
+            stepOrder: index + 1,
+            hasDigitalSignature: Boolean(step.signed),
+          },
+          createdAt: new Date(
+            submittedAt.getTime() +
+              (step.resolvedDaysAgo ?? 1) * 86_400_000,
+          ),
+        });
+      } else if (step.status === "rejected") {
+        await db.insert(basicEServiceAuditLogs).values({
+          submissionId: submission.id,
+          actorUserId: approverUserId,
+          action: "REJECT",
+          metadata: { stepOrder: index + 1, remarks: step.remarks },
+          createdAt: new Date(
+            submittedAt.getTime() +
+              (step.resolvedDaysAgo ?? 1) * 86_400_000,
+          ),
+        });
+      }
+    }
+
+    // Role-based approver routing: record the step notification sent to the
+    // assigned approver (so the admin timeline shows APPROVER_NOTIFIED).
+    const notifiedStep = demo.steps.find((step) => step.notified);
+    if (notifiedStep) {
+      await db.insert(basicEServiceAuditLogs).values({
+        submissionId: submission.id,
+        actorUserId: "system",
+        action: "APPROVER_NOTIFIED",
+        metadata: {
+          to: "director@thungsuk.go.th",
+          stepOrder:
+            demo.steps.findIndex((step) => step === notifiedStep) + 1,
+          role: notifiedStep.role ?? null,
+          deliveryStatus: "sent",
+          subject: `[OpenITA] มีคำร้องรอการพิจารณา ${demo.trackingCode} / awaiting your approval`,
+        },
+        createdAt: new Date(submittedAt.getTime() + 86_400_000),
+      });
+    }
+
+    // LINE OA push sent to the applicant (terminal states only) — so the
+    // admin LINE-notification preview has data without a real LINE channel.
+    if (demo.lineUserId && terminal) {
+      await db.insert(basicEServiceAuditLogs).values({
+        submissionId: submission.id,
+        actorUserId: "system",
+        action: "LINE_SENT",
+        metadata: {
+          to: demo.lineUserId,
+          status: demo.status,
+          deliveryStatus: "sent",
+        },
+        createdAt: new Date(submittedAt.getTime() + 86_400_000),
+      });
+    }
+
+    // Notification email sent to the applicant (terminal states only) — so
+    // the admin email preview has data without running the real mailer.
+    if (demo.applicantEmail && terminal) {
+      const subject =
+        demo.status === "approved"
+          ? `[OpenITA] คำร้อง ${demo.trackingCode} ได้รับการอนุมัติแล้ว / approved`
+          : `[OpenITA] คำร้อง ${demo.trackingCode} ไม่อนุมัติ / rejected`;
+      await db.insert(basicEServiceAuditLogs).values({
+        submissionId: submission.id,
+        actorUserId: "system",
+        action: "EMAIL_SENT",
+        metadata: {
+          to: demo.applicantEmail,
+          status: demo.status,
+          deliveryStatus: "sent",
+          subject,
+        },
+        createdAt: new Date(submittedAt.getTime() + 86_400_000),
+      });
+    }
+  }
+
+  console.log(
+    `Seeded ${inserted} demo basic e-service submissions` +
+      ` (${DEMO_BASIC_SUBMISSIONS.length - inserted} already present).`,
+  );
 }
 
 /**
@@ -292,6 +724,8 @@ async function main() {
   // Org chart — the O1 structure the evaluation links to.
   await seedOrgChart();
   await seedContent();
+  // Basic (on-site) e-services — Approach-1 catalog.
+  await seedBasicEServices();
   // E-service usage stats — after content so the FK targets exist.
   await seedEServiceStats();
   // Navigation + pages (portal structure the evaluation links to).
@@ -306,7 +740,10 @@ async function main() {
       .from(users)
       .where(sql`lower(${users.email}) = lower(${ADMIN_EMAIL})`)
       .limit(1);
-    await seedApproval(admin?.id ?? "");
+    const approverUserId = admin?.id ?? "";
+    await seedApproval(approverUserId);
+    // Basic e-service demo submissions (every workflow state) + audit trail.
+    await seedBasicEServiceSubmissions(approverUserId || "admin");
   }
 }
 

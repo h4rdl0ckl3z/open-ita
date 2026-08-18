@@ -14,6 +14,7 @@
 export * from "./approval";
 export * from "./auth-schema";
 export * from "./content";
+export * from "./e-service-basic";
 export * from "./files";
 export * from "./ita";
 export * from "./navigation";

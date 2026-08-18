@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Plus, Radio, Wrench } from "lucide-react";
+import { ArrowRight, Inbox, Plus, Radio, Wrench } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -59,12 +59,20 @@ export default async function EServicesAdminPage() {
         <h2 className="font-heading text-xl font-bold text-foreground">
           {t.listTitle}
         </h2>
-        <Button asChild>
-          <Link href={`/${lang}/admin/eservices/new`}>
-            <Plus data-icon="inline-start" aria-hidden />
-            {t.newService}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href={`/${lang}/admin/eservices/submissions`}>
+              <Inbox data-icon="inline-start" aria-hidden />
+              {t.submissionsLink}
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href={`/${lang}/admin/eservices/new`}>
+              <Plus data-icon="inline-start" aria-hidden />
+              {t.newService}
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {services.length === 0 ? (

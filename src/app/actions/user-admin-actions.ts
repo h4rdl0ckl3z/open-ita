@@ -16,6 +16,7 @@ import { auth } from "@/lib/auth";
 import { logAuditEvent } from "@/lib/audit";
 import { getAdminSession } from "@/lib/auth-guard";
 import { isAdminRole, type ItaRole } from "@/lib/auth-permissions";
+import type { UserNotificationPrefs } from "@/db/schema/auth-schema";
 
 export type UserAdminResult = { ok: true } | { ok: false; error: string };
 
@@ -38,6 +39,10 @@ export interface AdminUserRow {
   banReason: string | null;
   createdAt: Date;
   updatedAt: Date;
+  /** Alert channel preferences — null means both channels on. */
+  notificationPrefs: UserNotificationPrefs | null;
+  /** Staff LINE user id for LINE approver alerts. */
+  lineUserId: string | null;
 }
 
 async function requireSuperAdmin(): Promise<string | null> {
@@ -62,17 +67,39 @@ export async function listAdminUsers(): Promise<
       query: { limit: 200, sortBy: "createdAt", sortDirection: "desc" },
       headers: await headers(),
     });
-    const users: AdminUserRow[] = result.users.map((user) => ({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      username: (user as { username?: string }).username ?? null,
-      role: user.role ?? "public",
-      banned: !!user.banned,
-      banReason: user.banReason ?? null,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    }));
+    // Merge the custom notification columns (not exposed by the admin plugin)
+    // from the users table directly.
+    const [{ users: usersTable }, { getDb }, { inArray }] = await Promise.all([
+      import("@/db/schema/auth-schema"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+    const custom = await getDb()
+      .select({
+        id: usersTable.id,
+        notificationPrefs: usersTable.notificationPrefs,
+        lineUserId: usersTable.lineUserId,
+      })
+      .from(usersTable)
+      .where(inArray(usersTable.id, result.users.map((user) => user.id)));
+    const customById = new Map(custom.map((row) => [row.id, row]));
+
+    const users: AdminUserRow[] = result.users.map((user) => {
+      const extra = customById.get(user.id);
+      return {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        username: (user as { username?: string }).username ?? null,
+        role: user.role ?? "public",
+        banned: !!user.banned,
+        banReason: user.banReason ?? null,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+        notificationPrefs: extra?.notificationPrefs ?? null,
+        lineUserId: extra?.lineUserId ?? null,
+      };
+    });
     return { ok: true, users, total: result.total };
   } catch (error) {
     return {
@@ -205,6 +232,50 @@ export async function deleteUser(userId: string): Promise<UserAdminResult> {
     return {
       ok: false,
       error: error instanceof Error ? error.message : "Failed to delete user",
+    };
+  }
+}
+
+/**
+ * Update a user's alert-channel preferences (email and/or LINE). These drive
+ * which channels the e-approval workflow uses when notifying the user about
+ * tasks awaiting their role. superAdmin-only, audit-logged.
+ */
+export async function setUserNotificationPrefs(
+  userId: string,
+  prefs: { email: boolean; line: boolean },
+): Promise<UserAdminResult> {
+  const actorUserId = await requireSuperAdmin();
+  if (!actorUserId) {
+    return { ok: false, error: "Unauthorized — superAdmin session required" };
+  }
+  const normalized: UserNotificationPrefs = {
+    email: Boolean(prefs.email),
+    line: Boolean(prefs.line),
+  };
+  try {
+    const [{ users }, { getDb }, { eq }] = await Promise.all([
+      import("@/db/schema/auth-schema"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+    await getDb()
+      .update(users)
+      .set({ notificationPrefs: normalized })
+      .where(eq(users.id, userId));
+    await logAuditEvent({
+      module: "USER_ADMIN",
+      action: "UPDATE_NOTIFICATION_PREFS",
+      entityId: userId,
+      actorUserId,
+      metadata: normalized,
+    });
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error ? error.message : "Failed to update notification prefs",
     };
   }
 }

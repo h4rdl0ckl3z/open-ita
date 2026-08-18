@@ -23,12 +23,22 @@ import { eServices } from "@/db/schema/content";
 import { auth } from "@/lib/auth";
 import { isAdminRole } from "@/lib/auth-permissions";
 import { logAuditEvent } from "@/lib/audit";
+import { buildCitizenManual, normalizeCitizenManual } from "@/lib/eservices";
 import type {
+  CitizenManualDetail,
   EServiceCategory,
   EServiceStatus,
   EServiceStep,
   LocalizedText,
 } from "@/types/open-ita";
+
+/**
+ * Normalize an admin-provided citizen manual into a complete, non-blank
+ * 6-element document (ITA O28). Elements the admin left empty fall back to
+ * the flat service fields, then to explicit defaults — "ไม่มีค่าธรรมเนียมในการขอรับบริการ"
+ * / "ไม่มีรายการเอกสารหลักฐาน" — so a saved service can never carry a blank
+ * manual element (docs/eservices/build_in.md §3).
+ */
 
 export type EServiceActionResult =
   | { ok: true; slug: string }
@@ -75,6 +85,8 @@ export async function saveEService(params: {
   steps: EServiceStep[];
   documents: LocalizedText[];
   thaId: boolean;
+  /** Structured 6-element citizen manual (ITA O28) — normalized on save. */
+  manualDetail?: CitizenManualDetail | null;
 }): Promise<EServiceActionResult> {
   try {
     const actorUserId = await requireAdmin();
@@ -97,11 +109,28 @@ export async function saveEService(params: {
       .where(eq(eServices.slug, slug))
       .limit(1);
 
+    // Rebuild a complete, non-blank 6-element citizen manual (ITA O28): the
+    // editor's structured values win, empty elements fall back to the flat
+    // fields, then to the explicit no-fee / no-documents defaults.
+    const manualDetail = normalizeCitizenManual(
+      params.manualDetail ?? null,
+      buildCitizenManual({
+        title: params.title,
+        steps: params.steps,
+        processingTime: params.processingTime,
+        fees: params.fees,
+        documents: params.documents,
+        status: params.status,
+        audience: params.audience,
+      }),
+    );
+
     const values = {
       code: params.code?.trim() || null,
       icon: params.icon?.trim() || null,
       serviceUrl: params.serviceUrl.trim(),
       manualUrl: params.manualUrl?.trim() || null,
+      manualDetail,
       isActive: params.isActive,
       sortOrder: params.sortOrder,
       title: params.title,

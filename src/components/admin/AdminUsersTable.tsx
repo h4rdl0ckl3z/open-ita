@@ -1,17 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Ban, ShieldCheck, Trash2, Undo2 } from "lucide-react";
+import {
+  Ban,
+  Mail,
+  MessageCircle,
+  ShieldCheck,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 
 import {
   deleteUser,
+  setUserNotificationPrefs,
   setUserRole,
   toggleUserBan,
   type AdminUserRow,
 } from "@/app/actions/user-admin-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -93,6 +103,26 @@ export function AdminUsersTable({
     }
   }
 
+  async function handlePrefsChange(
+    row: AdminUserRow,
+    channel: "email" | "line",
+    enabled: boolean,
+  ) {
+    const prefs = {
+      email: channel === "email" ? enabled : (row.notificationPrefs?.email ?? true),
+      line: channel === "line" ? enabled : (row.notificationPrefs?.line ?? true),
+    };
+    setBusyId(row.id);
+    setError(null);
+    const result = await setUserNotificationPrefs(row.id, prefs);
+    setBusyId(null);
+    if (result.ok) {
+      setRow({ notificationPrefs: prefs }, row.id);
+    } else {
+      setError(result.error);
+    }
+  }
+
   return (
     <div>
       {error && (
@@ -118,6 +148,7 @@ export function AdminUsersTable({
                   <th className="px-4 py-3">{t.roleLabel}</th>
                   <th className="px-4 py-3">{t.statusLabel}</th>
                   <th className="px-4 py-3">{t.joinedLabel}</th>
+                  <th className="px-4 py-3">{t.notificationsLabel}</th>
                   <th className="px-4 py-3 text-right">{t.actionsLabel}</th>
                 </tr>
               </thead>
@@ -197,6 +228,44 @@ export function AdminUsersTable({
                         )}
                       </td>
 
+                      {/* Notification channels */}
+                      <td className="px-4 py-3">
+                        <div className="flex flex-col gap-2">
+                          <label className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                            <span className="flex items-center gap-1.5">
+                              <Mail className="size-3.5" aria-hidden />
+                              {t.emailNotif}
+                            </span>
+                            <Switch
+                              checked={row.notificationPrefs?.email ?? true}
+                              disabled={busy}
+                              onCheckedChange={(checked) =>
+                                handlePrefsChange(row, "email", checked)
+                              }
+                            />
+                          </label>
+                          <label className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                            <span className="flex items-center gap-1.5">
+                              <MessageCircle className="size-3.5" aria-hidden />
+                              {t.lineNotif}
+                            </span>
+                            <Switch
+                              checked={row.notificationPrefs?.line ?? true}
+                              disabled={busy}
+                              onCheckedChange={(checked) =>
+                                handlePrefsChange(row, "line", checked)
+                              }
+                            />
+                          </label>
+                          {row.lineUserId && (
+                            <span className="truncate text-[11px] text-muted-foreground/80">
+                              {t.lineLabel}: {row.lineUserId.slice(0, 12)}
+                              {row.lineUserId.length > 12 ? "…" : ""}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
                       {/* Actions */}
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
@@ -230,6 +299,22 @@ export function AdminUsersTable({
                           >
                             <Trash2 className="size-4" aria-hidden />
                           </Button>
+                          {isSelf && (
+                            <Button
+                              asChild
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                            >
+                              <Link
+                                href={`/api/auth/line?return=/${lang}/admin/users`}
+                                className="gap-1.5"
+                              >
+                                <MessageCircle className="size-3.5" aria-hidden />
+                                {row.lineUserId ? t.reconnectLine : t.connectLine}
+                              </Link>
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>

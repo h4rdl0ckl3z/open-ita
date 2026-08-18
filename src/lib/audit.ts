@@ -35,7 +35,8 @@ export type AuditAction =
   | "SUBMIT"
   | "BAN"
   | "UNBAN"
-  | "E_CMS_EXPORT";
+  | "E_CMS_EXPORT"
+  | "UPDATE_NOTIFICATION_PREFS";
 
 export interface LogAuditEventParams {
   /** Feature module the event belongs to (schema.md §5 taxonomy). */

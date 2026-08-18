@@ -1,0 +1,1 @@
+ALTER TABLE "basic_e_service_submissions" ADD COLUMN "line_user_id" varchar(64);

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
+  BookOpen,
   CheckCircle2,
   Link2,
   ListPlus,
@@ -28,7 +29,9 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 import type { InternalUrlOption } from "@/lib/data-service";
+import { buildCitizenManual } from "@/lib/eservices";
 import type {
+  CitizenManualDetail,
   EService,
   EServiceCategory,
   EServiceStatus,
@@ -280,6 +283,21 @@ export function EServiceEditor({
   const [documents, setDocuments] = useState<LocalizedText[]>(
     initialService?.documents ?? [],
   );
+  // Structured 6-element citizen manual (ITA O28). Pre-filled from the flat
+  // fields when the service has none yet, so the editor always shows a
+  // complete manual; the server normalizes any remaining blanks on save.
+  const [manualDetail, setManualDetail] = useState<CitizenManualDetail>(
+    initialService?.manualDetail ??
+      buildCitizenManual({
+        title: initialService?.title ?? { th: "", en: "" },
+        steps: initialService?.steps ?? [],
+        processingTime: initialService?.processingTime ?? { th: "", en: "" },
+        fees: initialService?.fees ?? { th: "", en: "" },
+        documents: initialService?.documents ?? [],
+        status: initialService?.status ?? "online",
+        audience: initialService?.audience ?? { th: "", en: "" },
+      }),
+  );
   const [thaId, setThaId] = useState(initialService?.thaId ?? true);
   const [isActive, setIsActive] = useState(initialService?.isActive ?? true);
 
@@ -317,6 +335,7 @@ export function EServiceEditor({
         steps,
         documents,
         thaId,
+        manualDetail,
       });
       if (response.ok) {
         setResult({ kind: "saved", message: t.savedLabel });
@@ -624,6 +643,65 @@ export function EServiceEditor({
             {t.addStep}
           </Button>
         </div>
+      </section>
+
+      {/* Citizen manual (ITA O28) — the structured 6-element manual */}
+      <section className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <div>
+          <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-foreground">
+            <BookOpen className="size-4 text-primary" aria-hidden />
+            {t.manualDetailLabel}
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            {t.manualDetailHint}
+          </p>
+        </div>
+        <LocalizedField
+          label={t.manualServiceNameLabel}
+          value={manualDetail.serviceName}
+          onChange={(serviceName) =>
+            setManualDetail((current) => ({ ...current, serviceName }))
+          }
+        />
+        <LocalizedListEditor
+          label={t.manualProcessStepsLabel}
+          addLabel={t.addManualStep}
+          values={manualDetail.processSteps}
+          onChange={(processSteps) =>
+            setManualDetail((current) => ({ ...current, processSteps }))
+          }
+        />
+        <LocalizedField
+          label={t.manualDurationLabel}
+          value={manualDetail.duration}
+          onChange={(duration) =>
+            setManualDetail((current) => ({ ...current, duration }))
+          }
+        />
+        <LocalizedListEditor
+          label={t.manualChannelsLabel}
+          addLabel={t.addManualChannel}
+          values={manualDetail.channels}
+          onChange={(channels) =>
+            setManualDetail((current) => ({ ...current, channels }))
+          }
+        />
+        <LocalizedField
+          label={t.manualFeeInfoLabel}
+          value={manualDetail.feeInfo}
+          onChange={(feeInfo) =>
+            setManualDetail((current) => ({ ...current, feeInfo }))
+          }
+        />
+        <LocalizedListEditor
+          label={t.manualRequiredDocumentsLabel}
+          addLabel={t.addManualDocument}
+          values={manualDetail.requiredDocuments}
+          onChange={(requiredDocuments) =>
+            setManualDetail((current) => ({ ...current, requiredDocuments }))
+          }
+        />
+        <p className="text-xs text-muted-foreground">{t.manualSyncHint}</p>
       </section>
 
       {/* Save */}
