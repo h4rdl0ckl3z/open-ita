@@ -4,12 +4,17 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import { admin, jwt, lastLoginMethod, username } from "better-auth/plugins";
 
 import { getDb } from "@/db";
-import { accounts, sessions, users, verifications } from "@/db/schema/auth-schema";
+import { accounts, jwkss, sessions, users, verifications } from "@/db/schema/auth-schema";
 import { authI18n } from "@/lib/auth-i18n";
 import { ac, roles } from "@/lib/auth-permissions";
 import { sendMail } from "@/lib/mail";
 import { passwordResetEmail, verificationEmail } from "@/lib/mail-templates";
 import { i18n } from "@better-auth/i18n";
+
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+const lineClientId = process.env.LINE_CLIENT_ID;
+const lineClientSecret = process.env.LINE_CLIENT_SECRET;
 
 /**
  * Better Auth server instance — the /api/auth/* catch-all handler and the
@@ -30,7 +35,7 @@ export const auth = betterAuth({
       // schema on the instance — pass the auth tables explicitly so the
       // adapter can resolve the "users"/"sessions"/"accounts"/"verifications"
       // models (plural keys match `usePlural: true`).
-      schema: { users, sessions, accounts, verifications },
+      schema: { users, sessions, accounts, verifications, jwkss },
     })
     : memoryAdapter({}),
   /** Signing secret — required in production; dev auto-generates per process. */
@@ -57,6 +62,36 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, url }) => {
       await sendMail(verificationEmail({ to: user.email, url }));
     },
+  },
+  // Google social sign-in ("Continue with Google" on the auth views). The
+  // provider is only registered when GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET
+  // are set, so email/password-only demo and dev setups keep working. The
+  // callback registered in the Google Cloud Console must be
+  // <site>/api/auth/callback/google.
+  // Docs: https://www.better-auth.com/docs/authentication/social-providers/google
+  //
+  // LINE social sign-in ("Login with LINE" on the auth views). The provider
+  // is only registered when LINE_CLIENT_ID / LINE_CLIENT_SECRET are set; the
+  // callback registered in the LINE Developers Console must be
+  // <site>/api/auth/callback/line.
+  // Docs: https://www.better-auth.com/docs/authentication/social-providers/line
+  socialProviders: {
+    ...(googleClientId && googleClientSecret
+      ? {
+        google: {
+          clientId: googleClientId,
+          clientSecret: googleClientSecret,
+        },
+      }
+      : {}),
+    ...(lineClientId && lineClientSecret
+      ? {
+        line: {
+          clientId: lineClientId,
+          clientSecret: lineClientSecret,
+        },
+      }
+      : {}),
   },
   plugins: [
     // Translates auth error messages: Thai for /th routes, English otherwise

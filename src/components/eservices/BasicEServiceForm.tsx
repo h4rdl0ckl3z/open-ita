@@ -14,11 +14,8 @@ import Link from "next/link";
 import {
   BadgeCheck,
   CheckCircle2,
-  Globe,
   Loader2,
-  MessageCircle,
   Send,
-  Unlink,
   XCircle,
 } from "lucide-react";
 
@@ -43,46 +40,19 @@ export function BasicEServiceForm({
   service,
   dict,
   lang,
-  lineIdentity,
-  googleIdentity,
-  oauthError,
-  oauthEnabled,
 }: {
   service: BasicEServiceRow;
   dict: Dictionary;
   lang: Locale;
-  /** Verified LINE Login identity (from the signed oa_line_identity cookie). */
-  lineIdentity: {
-    userId: string;
-    displayName: string;
-    pictureUrl?: string | null;
-  } | null;
-  /** Verified Google Login identity (from the signed oa_google_identity cookie). */
-  googleIdentity: {
-    email: string;
-    name: string;
-    emailVerified: boolean;
-  } | null;
-  /** `line` | `google` when the OAuth callback failed (redirect query param). */
-  oauthError: "line" | "google" | null;
-  /** Which providers are configured (env) and should render buttons. */
-  oauthEnabled: { line: boolean; google: boolean };
 }) {
   const t = dict.eservices;
   const [values, setValues] = useState<Record<string, string>>({});
   const [applicantName, setApplicantName] = useState("");
   const [applicantPhone, setApplicantPhone] = useState("");
   const [applicantEmail, setApplicantEmail] = useState("");
-  const [lineConnected, setLineConnected] = useState(Boolean(lineIdentity));
-  const [googleConnected, setGoogleConnected] = useState(Boolean(googleIdentity));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [trackingCode, setTrackingCode] = useState<string | null>(null);
-
-  // A verified Google identity locks the email field to the verified address.
-  const effectiveEmail =
-    googleConnected && googleIdentity ? googleIdentity.email : applicantEmail;
-  const oauthReturn = `/${lang}/eservices/apply/${service.serviceCode}`;
 
   function setField(name: string, value: string) {
     setValues((current) => ({ ...current, [name]: value }));
@@ -102,7 +72,7 @@ export function BasicEServiceForm({
       setError(t.formRequired);
       return;
     }
-    const email = effectiveEmail.trim();
+    const email = applicantEmail.trim();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
       setError(t.formEmailInvalid);
       return;
@@ -117,8 +87,6 @@ export function BasicEServiceForm({
         applicantName: applicantName.trim(),
         applicantPhone: applicantPhone.trim(),
         applicantEmail: email || undefined,
-        lineUserId:
-          lineConnected && lineIdentity ? lineIdentity.userId : undefined,
       });
       if (response.ok) {
         setTrackingCode(response.trackingCode);
@@ -232,98 +200,14 @@ export function BasicEServiceForm({
           <label className="block sm:col-span-2">
             <span className="mb-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
               {t.formApplicantEmail}
-              {googleConnected && googleIdentity && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
-                  <BadgeCheck className="size-3" aria-hidden />
-                  {t.formEmailVerified}
-                </span>
-              )}
             </span>
             <Input
               type="email"
-              value={effectiveEmail}
-              readOnly={googleConnected && googleIdentity ? true : false}
+              value={applicantEmail}
               onChange={(event) => setApplicantEmail(event.target.value)}
             />
           </label>
 
-          {/* Sign-in with Google / LINE Login — verified identity instead of
-              typing a LINE user id manually. */}
-          <div className="space-y-2 sm:col-span-2">
-            <span className="block text-xs font-medium text-muted-foreground">
-              {t.formOauthHint}
-            </span>
-            {oauthError && (
-              <p role="alert" className="text-xs font-medium text-destructive">
-                {t.formOauthError}
-              </p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {oauthEnabled.google &&
-                (googleConnected && googleIdentity ? (
-                  <span className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm">
-                    <Globe className="size-4 text-primary" aria-hidden />
-                    <span className="min-w-0">
-                      <span className="font-medium text-foreground">
-                        {t.formGoogleConnected}
-                      </span>{" "}
-                      <span className="text-muted-foreground">
-                        {googleIdentity.name} ({googleIdentity.email})
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setGoogleConnected(false)}
-                      className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-destructive"
-                    >
-                      <Unlink className="size-3" aria-hidden />
-                      {t.formOauthDisconnect}
-                    </button>
-                  </span>
-                ) : (
-                  <Button asChild variant="outline" size="sm">
-                    <Link
-                      href={`/api/auth/google?return=${encodeURIComponent(oauthReturn)}`}
-                    >
-                      <Globe data-icon="inline-start" aria-hidden />
-                      {t.formGoogleConnect}
-                    </Link>
-                  </Button>
-                ))}
-
-              {oauthEnabled.line &&
-                (lineConnected && lineIdentity ? (
-                  <span className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm">
-                    <MessageCircle className="size-4 text-[#06c755]" aria-hidden />
-                    <span className="min-w-0">
-                      <span className="font-medium text-foreground">
-                        {t.formLineConnected}
-                      </span>{" "}
-                      <span className="text-muted-foreground">
-                        {lineIdentity.displayName}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setLineConnected(false)}
-                      className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-destructive"
-                    >
-                      <Unlink className="size-3" aria-hidden />
-                      {t.formOauthDisconnect}
-                    </button>
-                  </span>
-                ) : (
-                  <Button asChild variant="outline" size="sm">
-                    <Link
-                      href={`/api/auth/line?return=${encodeURIComponent(oauthReturn)}`}
-                    >
-                      <MessageCircle data-icon="inline-start" aria-hidden />
-                      {t.formLineConnect}
-                    </Link>
-                  </Button>
-                ))}
-            </div>
-          </div>
         </div>
       </fieldset>
 

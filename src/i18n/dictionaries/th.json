@@ -1001,8 +1001,6 @@
       "notificationsLabel": "การแจ้งเตือน",
       "emailNotif": "อีเมล",
       "lineNotif": "LINE",
-      "connectLine": "เชื่อมต่อ LINE",
-      "reconnectLine": "เชื่อมต่อ LINE ใหม่",
       "lineLabel": "LINE ID"
     },
     "approval": {

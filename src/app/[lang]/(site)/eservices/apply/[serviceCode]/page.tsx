@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cookies } from "next/headers";
 import {
   ArrowLeft,
   BookOpen,
@@ -19,12 +18,6 @@ import { getDictionary, getLocale } from "@/i18n/request";
 import { getBasicEServiceByCode } from "@/lib/data-service";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { navUrl, siteUrl } from "@/lib/nav-url";
-import {
-  GOOGLE_IDENTITY_COOKIE,
-  LINE_IDENTITY_COOKIE,
-  oauthProvidersEnabled,
-  readIdentityCookie,
-} from "@/lib/oauth";
 import { buildMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
@@ -51,31 +44,16 @@ export async function generateMetadata({
  */
 export default async function BasicEServiceApplyPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ serviceCode: string }>;
-  searchParams: Promise<{ oauth_error?: string }>;
 }) {
-  const [{ serviceCode }, dict, lang, { oauth_error: oauthError }] = await Promise.all([
+  const [{ serviceCode }, dict, lang] = await Promise.all([
     params,
     getDictionary(),
     getLocale(),
-    searchParams,
   ]);
   const service = await getBasicEServiceByCode(serviceCode);
   if (!service) notFound();
-
-  // Verified OAuth identities from the /api/auth/{line,google} callbacks
-  // (signed httpOnly cookies — tampered values are rejected server-side).
-  const cookieStore = await cookies();
-  const lineIdentity = readIdentityCookie(
-    LINE_IDENTITY_COOKIE,
-    cookieStore.get(LINE_IDENTITY_COOKIE)?.value,
-  );
-  const googleIdentity = readIdentityCookie(
-    GOOGLE_IDENTITY_COOKIE,
-    cookieStore.get(GOOGLE_IDENTITY_COOKIE)?.value,
-  );
 
   const manual = service.manualDetail;
   const manualRows = [
@@ -113,23 +91,7 @@ export default async function BasicEServiceApplyPage({
             {/* Application form */}
             <div className="min-w-0 space-y-8">
               <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                <BasicEServiceForm
-                  service={service}
-                  dict={dict}
-                  lang={lang}
-                  lineIdentity={
-                    lineIdentity && lineIdentity.provider === "line"
-                      ? lineIdentity
-                      : null
-                  }
-                  googleIdentity={
-                    googleIdentity && googleIdentity.provider === "google"
-                      ? googleIdentity
-                      : null
-                  }
-                  oauthError={oauthError === "line" || oauthError === "google" ? oauthError : null}
-                  oauthEnabled={oauthProvidersEnabled()}
-                />
+                <BasicEServiceForm service={service} dict={dict} lang={lang} />
               </section>
             </div>
 

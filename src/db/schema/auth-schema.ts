@@ -112,4 +112,22 @@ export const verifications = pgTable(
   (table) => [index("verifications_identifier_idx").on(table.identifier)],
 );
 
+/**
+ * JWT public/private key pairs for the `jwt` plugin's stateless JWT
+ * verification (docs/jwt_verify.md). Served to microservices via
+ * /api/auth/jwks and managed automatically by Better Auth.
+ */
+export const jwkss = pgTable("jwks", {
+  id: uuid("id")
+    .default(sql`pg_catalog.gen_random_uuid()`)
+    .primaryKey(),
+  publicKey: text("public_key").notNull(),
+  privateKey: text("private_key").notNull(),
+  createdAt: timestamp("created_at").notNull(),
+  expiresAt: timestamp("expires_at"),
+  alg: text("alg"),
+  crv: text("crv"),
+});
+
+
 

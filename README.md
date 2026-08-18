@@ -275,6 +275,10 @@ Typecheck: `npx tsc --noEmit`.
 * **[docs/e-sarabun.md](docs/e-sarabun.md)** — enhanced e-Approval &
   e-Saraban schema (digital signatures, e-CMS 2.0 exchange, OIT approval
   workflow `TMP-OIT-APPROVAL`).
+* **[docs/google-provider.md](docs/google-provider.md)** — Google social
+  sign-in setup & usage (Better Auth `/api/auth/callback/google`).
+* **[docs/line-provider.md](docs/line-provider.md)** — LINE social sign-in
+  setup & usage (Better Auth `/api/auth/callback/line`).
 
 ---
 

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -299,22 +298,6 @@ export function AdminUsersTable({
                           >
                             <Trash2 className="size-4" aria-hidden />
                           </Button>
-                          {isSelf && (
-                            <Button
-                              asChild
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                            >
-                              <Link
-                                href={`/api/auth/line?return=/${lang}/admin/users`}
-                                className="gap-1.5"
-                              >
-                                <MessageCircle className="size-3.5" aria-hidden />
-                                {row.lineUserId ? t.reconnectLine : t.connectLine}
-                              </Link>
-                            </Button>
-                          )}
                         </div>
                       </td>
                     </tr>

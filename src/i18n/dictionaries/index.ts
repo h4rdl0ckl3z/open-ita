@@ -1037,8 +1037,6 @@ export interface DictionaryBase {
       notificationsLabel: string;
       emailNotif: string;
       lineNotif: string;
-      connectLine: string;
-      reconnectLine: string;
       lineLabel: string;
     };
 

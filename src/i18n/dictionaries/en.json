@@ -1001,8 +1001,6 @@
       "notificationsLabel": "Notifications",
       "emailNotif": "Email",
       "lineNotif": "LINE",
-      "connectLine": "Connect LINE",
-      "reconnectLine": "Reconnect LINE",
       "lineLabel": "LINE ID"
     },
     "approval": {

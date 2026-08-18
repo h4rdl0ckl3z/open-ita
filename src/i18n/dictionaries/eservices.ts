@@ -108,13 +108,6 @@ export interface EServicesDictionary {
     formApplicantPhone: string;
     formApplicantEmail: string;
     formEmailVerified: string;
-    formGoogleConnect: string;
-    formGoogleConnected: string;
-    formLineConnect: string;
-    formLineConnected: string;
-    formOauthDisconnect: string;
-    formOauthError: string;
-    formOauthHint: string;
     formSubmit: string;
     formSubmitting: string;
     formSuccessTitle: string;
@@ -480,13 +473,6 @@ export const eservicesTh: EServicesDictionary = {
     formApplicantPhone: "เบอร์โทรติดต่อ",
     formApplicantEmail: "อีเมล (ไม่บังคับ)",
     formEmailVerified: "อีเมลยืนยันแล้ว",
-    formGoogleConnect: "เข้าสู่ระบบด้วย Google",
-    formGoogleConnected: "เชื่อมต่อ Google แล้ว",
-    formLineConnect: "เข้าสู่ระบบด้วย LINE",
-    formLineConnected: "เชื่อมต่อ LINE แล้ว",
-    formOauthDisconnect: "ตัดการเชื่อมต่อ",
-    formOauthError: "ไม่สามารถยืนยันตัวตนผ่านระบบภายนอกได้ กรุณาลองอีกครั้ง",
-    formOauthHint: "ยืนยันตัวตนเพื่อกรอกข้อมูลอัตโนมัติและรับการแจ้งเตือนผล",
     formSubmit: "ส่งคำร้อง",
     formSubmitting: "กำลังส่ง…",
     formSuccessTitle: "ส่งคำร้องเรียบร้อย",
@@ -852,13 +838,6 @@ export const eservicesEn: EServicesDictionary = {
     formApplicantPhone: "Phone number",
     formApplicantEmail: "Email (optional)",
     formEmailVerified: "Verified email",
-    formGoogleConnect: "Sign in with Google",
-    formGoogleConnected: "Google connected",
-    formLineConnect: "Sign in with LINE",
-    formLineConnected: "LINE connected",
-    formOauthDisconnect: "Disconnect",
-    formOauthError: "Could not verify your identity through the external provider. Please try again.",
-    formOauthHint: "Sign in to auto-fill your details and receive result notifications.",
     formSubmit: "Submit application",
     formSubmitting: "Submitting…",
     formSuccessTitle: "Application submitted",
