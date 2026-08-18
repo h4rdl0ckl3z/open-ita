@@ -25,6 +25,11 @@ const IS_DEMO_MODE = SITE_CONFIG.isDemoMode
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
+  // The generated microservice client ships TypeScript source — let Next
+  // transpile it during builds (see clients/open-ita in open-ita-eservices).
+  // open-ita-client is vendored into node_modules by `bun run sync:client`
+  // (real files — Windows junctions from file: deps break Turbopack).
+  transpilePackages: ["open-ita-client"],
   // Demo mode → static export (`out/`) for host-anywhere demo deployments;
   // otherwise the self-contained Docker runner (`next build` emits
   // `.next/standalone` server.js, see Dockerfile).
