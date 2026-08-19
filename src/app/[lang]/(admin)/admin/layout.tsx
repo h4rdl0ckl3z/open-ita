@@ -22,6 +22,8 @@ import { siteUrl } from "@/lib/nav-url";
  * admin page. The collapse preference is read from a cookie here so the
  * first paint already matches the stored state.
  */
+export const dynamic = "force-dynamic";
+
 export default async function AdminLayout({
   children,
 }: {

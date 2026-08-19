@@ -28,7 +28,7 @@ import {
  * (issuer/audience = MAIN_PORTAL_URL).
  */
 
-export type MicroserviceSlug = "tax" | "permits" | "licenses" | "certificates";
+export type MicroserviceSlug = "tax" | "permits" | "licenses" | "certificates" | "chat";
 
 export interface LocalizedLabel {
   th: string;
@@ -129,6 +129,18 @@ export const MICROSERVICES: Microservice[] = [
       { key: "issuedAt", label: { th: "วันที่ออก", en: "Issued" }, date: true },
     ],
   },
+  {
+    slug: "chat",
+    name: { th: "แชท Q&A (e-Chat)", en: "Chat Q&A (e-Chat)" },
+    description: {
+      th: "บริการแชท Q&A แบบ two-way สำหรับประชาชนและเจ้าหน้าที่",
+      en: "Two-way Q&A chat service for citizens and staff",
+    },
+    envVar: "CHAT_SERVICE_URL",
+    defaultBaseUrl: "http://localhost:4005",
+    listPath: "/api/v1/chat/sessions",
+    columns: [],
+  },
 ];
 
 export function getMicroservice(slug: string): Microservice | undefined {
@@ -167,11 +179,12 @@ interface ListCallResult {
 /** Generated list SDK function per service slug. */
 type ListSdk = (options: { client: ReturnType<typeof createClient> }) => Promise<ListCallResult>;
 
-const LIST_SDK_BY_SLUG: Record<MicroserviceSlug, ListSdk> = {
+const LIST_SDK_BY_SLUG: Partial<Record<MicroserviceSlug, ListSdk>> = {
   tax: getApiV1TaxAssessments,
   permits: getApiV1Permits,
   licenses: getApiV1Licenses,
   certificates: getApiV1Certificates,
+  // chat-service has no generated list SDK yet — health checks still work
 };
 
 /**
@@ -189,7 +202,11 @@ export async function fetchMicroserviceList(
       auth: () => jwt,
     });
 
-    const result = await LIST_SDK_BY_SLUG[service.slug]({ client });
+    const sdkFn = LIST_SDK_BY_SLUG[service.slug];
+    if (!sdkFn) {
+      return { ok: false, error: `No list SDK for service: ${service.slug}` };
+    }
+    const result = await sdkFn({ client });
 
     const response = result.response;
     if (!response?.ok) {

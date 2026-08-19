@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Building2,
   FileCheck2,
+  MessageCircle,
   ReceiptText,
   Store,
   UserRound,
@@ -31,6 +32,7 @@ const SERVICE_ICONS = {
   permits: Building2,
   licenses: Store,
   certificates: FileCheck2,
+  chat: MessageCircle,
 } as const;
 
 interface CatalogUi {

@@ -25,6 +25,7 @@ import {
   ShieldCheck,
   Stamp,
   Users,
+  MessageCircle,
 } from "lucide-react";
 
 import {
@@ -165,20 +166,36 @@ export function AppSidebar({
     } catch {}
   }, [eservicesOpen]);
 
-  // ── Health status cache ───────────────────────────────────────────
+  // ── Health status polling (every 30 s) ──────────────────────────
   const [healthStatus, setHealthStatus] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    fetch("/api/eservice-health")
-      .then((r) => r.json())
-      .then((data) => {
+    const HEALTH_POLL_MS = 30_000;
+
+    async function fetchHealth(isInitial: boolean) {
+      try {
+        // First call uses the server cache; subsequent calls force a fresh check.
+        const url = isInitial
+          ? "/api/eservice-health"
+          : "/api/eservice-health?refresh=true";
+        const r = await fetch(url);
+        const data = await r.json();
         const map: Record<string, string> = {};
         for (const s of data.services ?? []) {
           map[s.slug] = s.status;
         }
         setHealthStatus(map);
-      })
-      .catch(() => {});
+      } catch {
+        // Ignore — stale dots are better than a crash.
+      }
+    }
+
+    // Initial fetch (uses server-side cache)
+    fetchHealth(true);
+
+    // Subsequent polls force a fresh check so the server re-pings services.
+    const id = setInterval(() => fetchHealth(false), HEALTH_POLL_MS);
+    return () => clearInterval(id);
   }, []);
 
   // ── Keyboard shortcuts & reset ────────────────────────────────────
@@ -323,6 +340,14 @@ export function AppSidebar({
         desc: "หนังสือรับรอง",
         icon: ShieldCheck,
         slug: "certificates",
+      },
+      {
+        key: "chat",
+        href: `${base}/eservices/chat`,
+        label: "e-Chat",
+        desc: "แชท Q&A",
+        icon: MessageCircle,
+        slug: "chat",
       },
     ],
     [base],
