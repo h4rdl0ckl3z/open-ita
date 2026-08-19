@@ -114,7 +114,7 @@ export const verifications = pgTable(
 
 /**
  * JWT public/private key pairs for the `jwt` plugin's stateless JWT
- * verification (docs/jwt_verify.md). Served to microservices via
+ * verification (docs/jwt_verify.md). Served via
  * /api/auth/jwks and managed automatically by Better Auth.
  */
 export const jwkss = pgTable("jwks", {

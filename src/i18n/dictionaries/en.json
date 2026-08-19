@@ -457,6 +457,7 @@
       "trendTarget": "Target",
       "toolScoreHistory": "ITA score history",
       "toolAuditLogs": "Audit logs",
+      "toolHealth": "Service health",
       "toolUsers": "Users & roles",
       "toolOrgChart": "Org chart",
       "toolApproval": "Approval",

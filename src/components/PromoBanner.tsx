@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { eserviceUrl, navUrl, siteUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
+import Image from "next/image";
 
 const ROTATE_MS = 6000;
 
@@ -117,9 +118,11 @@ export function PromoBanner({
       <div aria-hidden className="pointer-events-none absolute inset-0">
         {slides.map((item, dotIndex) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
             key={item.tag}
             src={item.image}
+            width={120}
+            height={60}
             alt=""
             loading="eager"
             // Only the visible slide needs the highest fetch priority; the

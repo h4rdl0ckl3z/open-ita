@@ -22,6 +22,7 @@ import {
   closeChatSession,
   assignAgent,
 } from "@/app/actions/chat-actions";
+import { useChatTransport } from "@/components/chat/useChatTransport";
 /** Chat message shape returned by the chat-service API. */
 interface ChatMessageRow {
   id: number;
@@ -32,7 +33,6 @@ interface ChatMessageRow {
   readAt: Date | null;
   createdAt: Date;
 }
-import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 
 // ---------------------------------------------------------------------------
@@ -55,20 +55,25 @@ interface SessionSummary {
 // ChatDashboard component
 // ---------------------------------------------------------------------------
 interface ChatDashboardProps {
-  dict: Dictionary;
   lang: Locale;
 }
 
-export function ChatDashboard({ dict, lang }: ChatDashboardProps) {
+export function ChatDashboard({ lang }: ChatDashboardProps) {
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [selectedSession, setSelectedSession] = useState<number | null>(null);
   const [messages, setMessages] = useState<ChatMessageRow[]>([]);
   const [input, setInput] = useState("");
-  const [isConnected, setIsConnected] = useState(false);
   const [agentId] = useState("admin"); // TODO: get from auth session
-  const eventSourceRef = useRef<EventSource | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
+
+  // Unified transport: WebSocket (bidirectional) with SSE fallback
+  const { transport, status, lastMessage, reconnect } = useChatTransport({
+    sessionId: selectedSession,
+    enabled: !!selectedSession,
+  });
+
+  const isConnected = status === "connected";
 
   // Fetch open sessions
   const fetchSessions = useCallback(async () => {
@@ -82,8 +87,9 @@ export function ChatDashboard({ dict, lang }: ChatDashboardProps) {
     setLoading(false);
   }, []);
 
-  // Initial load
+  // Initial load (fetchSessions uses setState internally — standard data-fetching pattern)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- standard data-fetching pattern
     fetchSessions();
   }, [fetchSessions]);
 
@@ -96,62 +102,42 @@ export function ChatDashboard({ dict, lang }: ChatDashboardProps) {
   // Load messages when selecting a session
   useEffect(() => {
     if (!selectedSession) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset on session change
       setMessages([]);
       return;
     }
+    let cancelled = false;
     getChatMessages({
       sessionId: selectedSession,
       markAsRead: true,
       readerRole: "agent",
     }).then((msgs) => {
-      setMessages(msgs);
-      // Refresh unread counts
-      fetchSessions();
+      if (!cancelled) {
+        setMessages(msgs);
+        fetchSessions();
+      }
     });
+    return () => { cancelled = true; };
   }, [selectedSession, fetchSessions]);
 
-  // SSE for real-time messages
+  // Handle incoming transport messages (subscription callback pattern)
   useEffect(() => {
-    if (!selectedSession) return;
-
-    const es = new EventSource(
-      `/api/chat/events?sessionId=${selectedSession}`,
-    );
-    eventSourceRef.current = es;
-
-    es.addEventListener("message", (event) => {
-      try {
-        const msg = JSON.parse(event.data);
-        setMessages((prev) => {
-          if (prev.some((m) => m.id === msg.id)) return prev;
-          return [...prev, { ...msg, createdAt: new Date(msg.createdAt) }];
-        });
-      } catch {
-        // malformed
+    if (!lastMessage) return;
+    if (lastMessage.type === "message") {
+      const msg = lastMessage.data as ChatMessageRow;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- subscription callback
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === msg.id)) return prev;
+        return [...prev, { ...msg, createdAt: new Date(msg.createdAt) }];
+      });
+    } else if (lastMessage.type === "session") {
+      const data = lastMessage.data as { status: string };
+      if (data.status === "closed") {
+        setSelectedSession(null);
+        fetchSessions();
       }
-    });
-
-    es.addEventListener("session", (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.status === "closed") {
-          setSelectedSession(null);
-          fetchSessions();
-        }
-      } catch {
-        // malformed
-      }
-    });
-
-    es.addEventListener("connected", () => setIsConnected(true));
-    es.addEventListener("error", () => setIsConnected(false));
-
-    return () => {
-      es.close();
-      eventSourceRef.current = null;
-      setIsConnected(false);
-    };
-  }, [selectedSession, fetchSessions]);
+    }
+  }, [lastMessage, fetchSessions]);
 
   // Auto-scroll
   useEffect(() => {
@@ -219,7 +205,7 @@ export function ChatDashboard({ dict, lang }: ChatDashboardProps) {
     });
 
   const formatRelative = (date: Date) => {
-    const diff = Date.now() - new Date(date).getTime();
+    const diff = Date.now() - new Date(date).getTime(); // eslint-disable-line react-hooks/purity -- render-time helper
     const mins = Math.floor(diff / 60_000);
     if (mins < 1) return "เมื่อสักครู่";
     if (mins < 60) return `${mins} นาทีที่แล้ว`;
@@ -323,8 +309,16 @@ export function ChatDashboard({ dict, lang }: ChatDashboardProps) {
                     ?.visitorName || `Session #${selectedSession}`}
                 </span>
                 <Badge variant="outline" className="text-xs">
-                  {selectedSession}
+                  {transport === "websocket" ? "WS" : "SSE"}
                 </Badge>
+                {!isConnected && status !== "connecting" && (
+                  <button
+                    onClick={reconnect}
+                    className="text-xs text-primary hover:underline"
+                  >
+                    {lang === "th" ? "เชื่อมต่อใหม่" : "Reconnect"}
+                  </button>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <Button

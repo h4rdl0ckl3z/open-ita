@@ -1,90 +1,143 @@
 /**
- * OpenITA — Chat SSE proxy endpoint.
+ * OpenITA — Chat SSE real-time streaming endpoint (built-in).
  *
- * Proxies the real-time SSE stream from the e-Chat microservice. Clients
- * (ChatWidget, ChatDashboard) connect to `/api/chat/events?sessionId=<id>`
- * or `?visitorId=<uuid>` exactly as before — the route transparently
- * forwards the request to the chat-service's `/api/v1/chat/events` endpoint
- * and streams the response back.
+ * Uses in-memory listener maps to broadcast messages to connected clients.
+ * Clients connect to `/api/chat/events?sessionId=<id>` or `?visitorId=<uuid>`.
  *
- * When the chat-service is unavailable (demo mode / local dev without
- * Docker), a graceful fallback emits a connection error event so the UI
- * shows a "disconnected" state instead of hanging.
+ * Broadcast is triggered by chat-actions when a new message is inserted —
+ * the actions module calls `broadcastChatMessage()` exported from here.
  *
- * Previously this route used in-memory listener maps and a direct DB
- * connection; now the chat-service owns both the database and the SSE
- * broadcast. This keeps the portal stateless and avoids double-writes.
+ * In-memory listeners are per-process; sufficient for single-instance
+ * deployments. For multi-instance scaling, switch to Redis Pub/Sub.
  */
 import type { NextRequest } from "next/server";
 
 export const runtime = "nodejs";
 
-const CHAT_SERVICE_URL =
-  process.env.CHAT_SERVICE_URL || "http://localhost:4005";
+// ---------------------------------------------------------------------------
+// In-memory listener maps
+// ---------------------------------------------------------------------------
+
+type Listener = (data: string) => void;
+
+const sessionListeners = new Map<number, Set<Listener>>();
+const visitorListeners = new Map<string, Set<Listener>>();
+
+/**
+ * Broadcast a new message to all connected SSE clients for a session.
+ * Called by chat-actions after inserting a message into the database.
+ */
+export function broadcastChatMessage(params: {
+  sessionId: number;
+  message: {
+    id: number;
+    role: string;
+    senderId: string | null;
+    content: string;
+    createdAt: Date;
+  };
+  visitorId?: string;
+}) {
+  const payload = `event: message\ndata: ${JSON.stringify(params.message)}\n\n`;
+  const listeners = sessionListeners.get(params.sessionId);
+  if (listeners) for (const send of listeners) send(payload);
+  if (params.visitorId) {
+    const vl = visitorListeners.get(params.visitorId);
+    if (vl) for (const send of vl) send(payload);
+  }
+}
+
+/**
+ * Broadcast a session status change (close, assign, etc.).
+ */
+export function broadcastChatSessionChange(params: {
+  sessionId: number;
+  status: string;
+  assignedAgentId?: string | null;
+}) {
+  const payload = `event: session\ndata: ${JSON.stringify(params)}\n\n`;
+  const listeners = sessionListeners.get(params.sessionId);
+  if (listeners) for (const send of listeners) send(payload);
+}
+
+// ---------------------------------------------------------------------------
+// GET handler — SSE stream
+// ---------------------------------------------------------------------------
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
-  const sessionId = searchParams.get("sessionId");
+  const sessionIdParam = searchParams.get("sessionId");
   const visitorId = searchParams.get("visitorId");
 
-  if (!sessionId && !visitorId) {
+  if (!sessionIdParam && !visitorId) {
     return Response.json(
       { error: "sessionId or visitorId required" },
       { status: 400 },
     );
   }
 
-  // Build upstream URL, forwarding only the accepted query params
-  const upstream = new URL(`${CHAT_SERVICE_URL}/api/v1/chat/events`);
-  if (sessionId) upstream.searchParams.set("sessionId", sessionId);
-  if (visitorId) upstream.searchParams.set("visitorId", visitorId);
+  const sessionId = sessionIdParam ? Number(sessionIdParam) : null;
 
-  try {
-    const upstreamRes = await fetch(upstream.toString(), {
-      headers: { Accept: "text/event-stream" },
-      signal: AbortSignal.timeout(10_000),
-    });
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    start(controller) {
+      const send = (data: string) => {
+        try {
+          controller.enqueue(encoder.encode(data));
+        } catch {
+          // Client disconnected
+        }
+      };
 
-    // If the upstream didn't return an SSE stream, relay the error
-    if (!upstreamRes.ok) {
-      return new Response(upstreamRes.body, {
-        status: upstreamRes.status,
-        headers: { "Content-Type": "application/json" },
+      // Initial connection event
+      send(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`);
+
+      // Register listener
+      if (sessionId) {
+        if (!sessionListeners.has(sessionId))
+          sessionListeners.set(sessionId, new Set());
+        sessionListeners.get(sessionId)!.add(send);
+      }
+      if (visitorId) {
+        if (!visitorListeners.has(visitorId))
+          visitorListeners.set(visitorId, new Set());
+        visitorListeners.get(visitorId)!.add(send);
+      }
+
+      // Heartbeat every 15s
+      const heartbeat = setInterval(() => {
+        send(`event: heartbeat\ndata: ${Date.now()}\n\n`);
+      }, 15_000);
+
+      // Cleanup on close
+      request.signal.addEventListener("abort", () => {
+        clearInterval(heartbeat);
+        if (sessionId) {
+          sessionListeners.get(sessionId)?.delete(send);
+          if (sessionListeners.get(sessionId)?.size === 0)
+            sessionListeners.delete(sessionId);
+        }
+        if (visitorId) {
+          visitorListeners.get(visitorId)?.delete(send);
+          if (visitorListeners.get(visitorId)?.size === 0)
+            visitorListeners.delete(visitorId);
+        }
+        try {
+          controller.close();
+        } catch {
+          // Already closed
+        }
       });
-    }
+    },
+  });
 
-    // Stream the SSE response back to the client unchanged
-    return new Response(upstreamRes.body, {
-      status: 200,
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache, no-transform",
-        Connection: "keep-alive",
-        "X-Accel-Buffering": "no",
-      },
-    });
-  } catch {
-    // Chat-service unreachable — emit a single error event so the client
-    // knows the connection failed instead of hanging indefinitely.
-    const encoder = new TextEncoder();
-    const stream = new ReadableStream({
-      start(controller) {
-        controller.enqueue(
-          encoder.encode(
-            `event: error\ndata: ${JSON.stringify({ error: "Chat service unavailable" })}\n\n`,
-          ),
-        );
-        controller.close();
-      },
-    });
-
-    return new Response(stream, {
-      status: 200,
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache, no-transform",
-        Connection: "keep-alive",
-      },
-    });
-  }
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    },
+  });
 }

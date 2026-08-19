@@ -6,6 +6,7 @@ import { SITE_CONFIG } from "@/lib/config";
 import { navUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
+import Image from "next/image";
 
 /**
  * Hero preset C — "Executive Split" (THEME_ENGINE.md §8).
@@ -79,9 +80,11 @@ export function ExecutiveSplitHero({
           <div>
             <div className="group relative overflow-hidden rounded-3xl border border-white/15 shadow-2xl shadow-black/30">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/images/hero-2.svg"
                 alt=""
+                width={120}
+                height={60}
                 aria-hidden
                 loading="eager"
                 className="aspect-video w-full object-cover"

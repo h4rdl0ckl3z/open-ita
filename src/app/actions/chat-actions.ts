@@ -1,46 +1,38 @@
 /**
- * OpenITA — Chat Q&A server actions.
+ * OpenITA — Chat Q&A server actions (built-in).
  *
- * Thin client layer that proxies all chat operations to the e-Chat
- * microservice (chat-service on port 4005, accessed via the API gateway).
+ * All chat operations run against the portal's own PostgreSQL database
+ * via Drizzle ORM — no external service dependency.
  *
- * The microservice owns the database; the portal never touches chat tables
- * directly anymore.
- *
- * When the chat-service is unavailable (demo mode / local dev without
- * Docker), actions return graceful empty results so the UI still renders.
+ * Tables: chat_sessions, chat_messages (src/db/schema/chat.ts)
  */
 "use server";
 
-const CHAT_SERVICE_URL =
-  process.env.CHAT_SERVICE_URL || "http://localhost:4005";
+import { eq, and, desc, sql, isNull } from "drizzle-orm";
+
+import { getDb } from "@/db";
+import { chatSessions, chatMessages } from "@/db/schema/chat";
+
+import {
+  broadcastChatMessage,
+  broadcastChatSessionChange,
+} from "@/app/api/chat/events/route";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-async function chatApi<T>(
-  path: string,
-  init?: RequestInit,
-): Promise<T | null> {
+/** Safe db accessor — returns null when DATABASE_URL is not configured. */
+function db() {
   try {
-    const res = await fetch(`${CHAT_SERVICE_URL}${path}`, {
-      ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...init?.headers,
-      },
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
+    return getDb();
   } catch {
-    // Chat-service unavailable — graceful fallback
     return null;
   }
 }
 
 // ---------------------------------------------------------------------------
-// Types (mirrors the microservice response shapes)
+// Types (match the shapes the UI components expect)
 // ---------------------------------------------------------------------------
 
 interface ChatSession {
@@ -51,9 +43,9 @@ interface ChatSession {
   status: string;
   assignedAgentId: string | null;
   pageUrl: string | null;
-  createdAt: string;
-  updatedAt: string;
-  closedAt: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  closedAt: Date | null;
   metadata: Record<string, unknown> | null;
 }
 
@@ -63,8 +55,8 @@ interface ChatMessage {
   role: string;
   senderId: string | null;
   content: string;
-  readAt: string | null;
-  createdAt: string;
+  readAt: Date | null;
+  createdAt: Date;
 }
 
 interface SessionSummary {
@@ -75,8 +67,8 @@ interface SessionSummary {
   status: string;
   assignedAgentId: string | null;
   pageUrl: string | null;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
   unreadCount: number;
 }
 
@@ -93,23 +85,32 @@ export async function createChatSession(params: {
   visitorEmail?: string;
   pageUrl?: string;
   metadata?: Record<string, unknown>;
-}) {
-  const result = await chatApi<{ success: boolean; data: ChatSession }>(
-    "/api/v1/chat/sessions",
-    {
-      method: "POST",
-      body: JSON.stringify(params),
-    },
-  );
+}): Promise<ChatSession | null> {
+  const d = db();
+  if (!d) return null;
 
-  if (!result?.success) return null;
+  const [session] = await d
+    .insert(chatSessions)
+    .values({
+      visitorId: params.visitorId,
+      visitorName: params.visitorName,
+      visitorEmail: params.visitorEmail,
+      pageUrl: params.pageUrl,
+      metadata: params.metadata,
+      status: "open",
+    })
+    .returning();
 
-  // Convert date strings back to Date objects for the UI
-  return {
-    ...result.data,
-    createdAt: new Date(result.data.createdAt),
-    updatedAt: new Date(result.data.updatedAt),
-  };
+  // Auto-send system welcome message
+  if (session) {
+    await d.insert(chatMessages).values({
+      sessionId: session.id,
+      role: "system",
+      content: "การสนทนาเริ่มต้นแล้ว / Conversation started",
+    });
+  }
+
+  return session ?? null;
 }
 
 /**
@@ -120,26 +121,52 @@ export async function sendChatMessage(params: {
   role: "visitor" | "agent";
   senderId?: string;
   content: string;
-}) {
-  const result = await chatApi<{ success: boolean; data: ChatMessage }>(
-    `/api/v1/chat/sessions/${params.sessionId}/messages`,
-    {
-      method: "POST",
-      body: JSON.stringify({
-        role: params.role,
-        senderId: params.senderId,
-        content: params.content,
-      }),
-    },
-  );
+}): Promise<ChatMessage | null> {
+  const d = db();
+  if (!d) return null;
 
-  if (!result?.success) return null;
+  // Verify session exists and is open
+  const [session] = await d
+    .select()
+    .from(chatSessions)
+    .where(eq(chatSessions.id, params.sessionId))
+    .limit(1);
 
-  return {
-    ...result.data,
-    createdAt: new Date(result.data.createdAt),
-    readAt: result.data.readAt ? new Date(result.data.readAt) : null,
-  };
+  if (!session) return null;
+  if (session.status === "closed") return null;
+
+  const [message] = await d
+    .insert(chatMessages)
+    .values({
+      sessionId: params.sessionId,
+      role: params.role,
+      senderId: params.senderId,
+      content: params.content,
+    })
+    .returning();
+
+  // Update session timestamp
+  await d
+    .update(chatSessions)
+    .set({ updatedAt: new Date() })
+    .where(eq(chatSessions.id, params.sessionId));
+
+  // Broadcast via SSE
+  if (message && session) {
+    broadcastChatMessage({
+      sessionId: params.sessionId,
+      message: {
+        id: message.id,
+        role: message.role,
+        senderId: message.senderId,
+        content: message.content,
+        createdAt: message.createdAt,
+      },
+      visitorId: session.visitorId,
+    });
+  }
+
+  return message ?? null;
 }
 
 /**
@@ -149,41 +176,49 @@ export async function getChatMessages(params: {
   sessionId: number;
   markAsRead?: boolean;
   readerRole?: "visitor" | "agent";
-}) {
-  const queryParts: string[] = [];
-  if (params.markAsRead) queryParts.push("markAsRead=true");
-  if (params.readerRole) queryParts.push(`readerRole=${params.readerRole}`);
-  const query = queryParts.length ? `?${queryParts.join("&")}` : "";
+}): Promise<ChatMessage[]> {
+  const d = db();
+  if (!d) return [];
 
-  const result = await chatApi<{ success: boolean; data: ChatMessage[] }>(
-    `/api/v1/chat/sessions/${params.sessionId}/messages${query}`,
-  );
+  const messages = await d
+    .select()
+    .from(chatMessages)
+    .where(eq(chatMessages.sessionId, params.sessionId))
+    .orderBy(chatMessages.createdAt);
 
-  if (!result?.success) return [];
+  // Mark unread messages from the other party as read
+  if (params.markAsRead && params.readerRole) {
+    const oppositeRole =
+      params.readerRole === "visitor" ? "agent" : "visitor";
+    await d
+      .update(chatMessages)
+      .set({ readAt: new Date() })
+      .where(
+        and(
+          eq(chatMessages.sessionId, params.sessionId),
+          eq(chatMessages.role, oppositeRole),
+          isNull(chatMessages.readAt),
+        ),
+      );
+  }
 
-  return result.data.map((msg) => ({
-    ...msg,
-    createdAt: new Date(msg.createdAt),
-    readAt: msg.readAt ? new Date(msg.readAt) : null,
-  }));
+  return messages;
 }
 
 /**
  * Get all sessions for a specific visitor.
  */
-export async function getVisitorSessions(visitorId: string) {
-  const result = await chatApi<{ success: boolean; data: ChatSession[] }>(
-    `/api/v1/chat/sessions/visitor/${visitorId}`,
-  );
+export async function getVisitorSessions(
+  visitorId: string,
+): Promise<ChatSession[]> {
+  const d = db();
+  if (!d) return [];
 
-  if (!result?.success) return [];
-
-  return result.data.map((s) => ({
-    ...s,
-    createdAt: new Date(s.createdAt),
-    updatedAt: new Date(s.updatedAt),
-    closedAt: s.closedAt ? new Date(s.closedAt) : null,
-  }));
+  return d
+    .select()
+    .from(chatSessions)
+    .where(eq(chatSessions.visitorId, visitorId))
+    .orderBy(desc(chatSessions.createdAt));
 }
 
 // ---------------------------------------------------------------------------
@@ -193,88 +228,114 @@ export async function getVisitorSessions(visitorId: string) {
 /**
  * Get open and waiting sessions for the admin dashboard.
  */
-export async function getOpenChatSessions() {
-  const result = await chatApi<{
-    success: boolean;
-    data: SessionSummary[];
-  }>("/api/v1/chat/sessions/open");
+export async function getOpenChatSessions(): Promise<SessionSummary[]> {
+  const d = db();
+  if (!d) return [];
 
-  if (!result?.success) return [];
-
-  return result.data.map((s) => ({
-    ...s,
-    createdAt: new Date(s.createdAt),
-    updatedAt: new Date(s.updatedAt),
-  }));
+  return d
+    .select({
+      id: chatSessions.id,
+      visitorId: chatSessions.visitorId,
+      visitorName: chatSessions.visitorName,
+      visitorEmail: chatSessions.visitorEmail,
+      status: chatSessions.status,
+      assignedAgentId: chatSessions.assignedAgentId,
+      pageUrl: chatSessions.pageUrl,
+      createdAt: chatSessions.createdAt,
+      updatedAt: chatSessions.updatedAt,
+      unreadCount: sql<number>`count(case when ${chatMessages.role} = 'visitor' and ${chatMessages.readAt} is null then 1 end)`,
+    })
+    .from(chatSessions)
+    .leftJoin(chatMessages, eq(chatMessages.sessionId, chatSessions.id))
+    .where(sql`${chatSessions.status} in ('open', 'waiting')`)
+    .groupBy(chatSessions.id)
+    .orderBy(desc(chatSessions.updatedAt));
 }
 
 /**
- * Get all sessions (admin view with pagination).
+ * Get all sessions (admin view).
  */
-export async function getAllChatSessions(params?: {
-  status?: string;
-  limit?: number;
-  offset?: number;
-}) {
-  const queryParts: string[] = [];
-  if (params?.status) queryParts.push(`status=${params.status}`);
-  if (params?.limit) queryParts.push(`limit=${params.limit}`);
-  if (params?.offset) queryParts.push(`offset=${params.offset}`);
-  const query = queryParts.length ? `?${queryParts.join("&")}` : "";
+export async function getAllChatSessions(): Promise<ChatSession[]> {
+  const d = db();
+  if (!d) return [];
 
-  const result = await chatApi<{ success: boolean; data: ChatSession[] }>(
-    `/api/v1/chat/sessions${query}`,
-  );
-
-  if (!result?.success) return [];
-
-  return result.data.map((s) => ({
-    ...s,
-    createdAt: new Date(s.createdAt),
-    updatedAt: new Date(s.updatedAt),
-    closedAt: s.closedAt ? new Date(s.closedAt) : null,
-  }));
+  return d
+    .select()
+    .from(chatSessions)
+    .orderBy(desc(chatSessions.createdAt));
 }
 
 /**
  * Close a chat session.
  */
-export async function closeChatSession(sessionId: number) {
-  const result = await chatApi<{ success: boolean; data: ChatSession }>(
-    `/api/v1/chat/sessions/${sessionId}/close`,
-    { method: "POST" },
-  );
+export async function closeChatSession(
+  sessionId: number,
+): Promise<ChatSession | null> {
+  const d = db();
+  if (!d) return null;
 
-  if (!result?.success) return null;
+  const [updated] = await d
+    .update(chatSessions)
+    .set({
+      status: "closed",
+      closedAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(eq(chatSessions.id, sessionId))
+    .returning();
 
-  return {
-    ...result.data,
-    createdAt: new Date(result.data.createdAt),
-    updatedAt: new Date(result.data.updatedAt),
-    closedAt: result.data.closedAt ? new Date(result.data.closedAt) : null,
-  };
+  if (updated) {
+    await d.insert(chatMessages).values({
+      sessionId,
+      role: "system",
+      content: "การสนทนาสิ้นสุดแล้ว / Conversation closed",
+    });
+  }
+
+  // Broadcast session change
+  broadcastChatSessionChange({
+    sessionId,
+    status: "closed",
+  });
+
+  return updated ?? null;
 }
 
 /**
  * Assign an agent to a session.
  */
-export async function assignAgent(sessionId: number, agentId: string) {
-  const result = await chatApi<{ success: boolean; data: ChatSession }>(
-    `/api/v1/chat/sessions/${sessionId}/assign`,
-    {
-      method: "POST",
-      body: JSON.stringify({ agentId }),
-    },
-  );
+export async function assignAgent(
+  sessionId: number,
+  agentId: string,
+): Promise<ChatSession | null> {
+  const d = db();
+  if (!d) return null;
 
-  if (!result?.success) return null;
+  const [updated] = await d
+    .update(chatSessions)
+    .set({
+      assignedAgentId: agentId,
+      updatedAt: new Date(),
+    })
+    .where(eq(chatSessions.id, sessionId))
+    .returning();
 
-  return {
-    ...result.data,
-    createdAt: new Date(result.data.createdAt),
-    updatedAt: new Date(result.data.updatedAt),
-    closedAt: result.data.closedAt ? new Date(result.data.closedAt) : null,
-  };
+  if (updated) {
+    await d.insert(chatMessages).values({
+      sessionId,
+      role: "system",
+      content: `Agent ${agentId} joined the conversation`,
+    });
+  }
+
+  // Broadcast session change
+  broadcastChatSessionChange({
+    sessionId,
+    status: updated.status,
+    assignedAgentId: agentId,
+  });
+
+  return updated ?? null;
 }
 
 /**
@@ -283,10 +344,22 @@ export async function assignAgent(sessionId: number, agentId: string) {
 export async function getUnreadCount(
   sessionId: number,
   readerRole: "visitor" | "agent",
-) {
-  const result = await chatApi<{ success: boolean; count: number }>(
-    `/api/v1/chat/sessions/${sessionId}/unread?readerRole=${readerRole}`,
-  );
+): Promise<number> {
+  const d = db();
+  if (!d) return 0;
+
+  const oppositeRole = readerRole === "visitor" ? "agent" : "visitor";
+
+  const [result] = await d
+    .select({ count: sql<number>`count(*)` })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.sessionId, sessionId),
+        eq(chatMessages.role, oppositeRole),
+        isNull(chatMessages.readAt),
+      ),
+    );
 
   return result?.count ?? 0;
 }

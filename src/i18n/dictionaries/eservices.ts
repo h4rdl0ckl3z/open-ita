@@ -116,6 +116,14 @@ export interface EServicesDictionary {
     formRequired: string;
     formEmailInvalid: string;
     formError: string;
+    formAttachments: string;
+    formUploadHint: string;
+    formUploadMaxSize: string;
+    formUploadMaxFiles: string;
+    formUploading: string;
+    formCaptchaLabel: string;
+    formCaptchaRequired: string;
+    formHoneypotLabel: string;
     requiredHint: string;
     preview: {
       eyebrow: string;
@@ -481,6 +489,14 @@ export const eservicesTh: EServicesDictionary = {
     formRequired: "กรุณากรอกชื่อและเบอร์โทรติดต่อให้ครบ",
     formEmailInvalid: "รูปแบบอีเมลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง",
     formError: "ส่งคำร้องไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
+    formAttachments: "เอกสารแนบ",
+    formUploadHint: "ลากไฟล์มาวาง หรือคลิกเพื่อเลือก",
+    formUploadMaxSize: "PDF, JPG, PNG, WebP, DOCX — สูงสุด 5 MB ต่อไฟล์",
+    formUploadMaxFiles: "สูงสุด 5 ไฟล์",
+    formUploading: "กำลังอัปโหลด...",
+    formCaptchaLabel: "ตรวจสอบ",
+    formCaptchaRequired: "กรุณาตอบคำถามตรวจสอบ",
+    formHoneypotLabel: "อย่ากรอกช่องนี้",
     requiredHint: "ช่องที่มีเครื่องหมาย * จำเป็นต้องกรอก",
     preview: {
       eyebrow: "e-Service",
@@ -846,6 +862,14 @@ export const eservicesEn: EServicesDictionary = {
     formRequired: "Please provide your name and phone number.",
     formEmailInvalid: "Invalid email format — please check and try again.",
     formError: "Could not submit the application. Please try again.",
+    formAttachments: "Attachments",
+    formUploadHint: "Drag and drop files here, or click to browse",
+    formUploadMaxSize: "PDF, JPG, PNG, WebP, DOCX — max 5 MB per file",
+    formUploadMaxFiles: "Max 5 files",
+    formUploading: "Uploading...",
+    formCaptchaLabel: "Solve",
+    formCaptchaRequired: "Please answer the verification question",
+    formHoneypotLabel: "Leave this field empty",
     requiredHint: "Fields marked with * are required.",
     preview: {
       eyebrow: "e-Services",

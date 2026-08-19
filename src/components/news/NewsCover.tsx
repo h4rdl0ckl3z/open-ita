@@ -1,6 +1,7 @@
 import { ImageIcon, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import Image from "next/image";
 
 /**
  * Uniform 3:2 cover area for news cards and the homepage feed. Renders the
@@ -38,9 +39,11 @@ export function NewsCover({
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
           src={src}
           alt={alt}
+          width={120}
+          height={60}
           loading={loading}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />

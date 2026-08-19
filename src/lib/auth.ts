@@ -9,7 +9,7 @@ import { authI18n } from "@/lib/auth-i18n";
 import { ac, roles } from "@/lib/auth-permissions";
 import { sendMail } from "@/lib/mail";
 import { passwordResetEmail, verificationEmail } from "@/lib/mail-templates";
-import { i18n } from "@better-auth/i18n";
+
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;

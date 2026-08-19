@@ -49,7 +49,7 @@ import {
   lineNotificationText,
   sendLineMessage,
 } from "@/lib/line";
-import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { rateLimit } from "@/lib/rate-limit";
 import type { LocalizedText } from "@/types/open-ita";
 
 export type BasicEServiceActionResult =
@@ -449,8 +449,8 @@ export async function submitBasicEService(input: {
     // ── Anti-bot: rate limiting (per-IP, 5 submissions / minute) ─────
     // Note: in a server action the IP comes from the forwarded header;
     // getClientIp handles the proxy header fallback.
-    const ip = "public"; // server actions don't expose Request — use a
-    // scoped key; the real IP is logged via headers() below.
+    // server actions don't expose Request — use a scoped key;
+    // the real IP is logged via headers() below.
     try {
       const hdrs = await headers();
       const fwd = hdrs.get("x-forwarded-for");

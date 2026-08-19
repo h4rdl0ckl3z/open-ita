@@ -1,1 +1,0 @@
-ALTER TABLE "org_chart_nodes" ADD COLUMN "image_url" text;

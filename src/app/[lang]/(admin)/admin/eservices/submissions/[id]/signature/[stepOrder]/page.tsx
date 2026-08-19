@@ -8,6 +8,7 @@ import { getBasicEServiceSubmissionById, getUsersByIds } from "@/lib/data-servic
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { buildMetadata } from "@/lib/seo";
 import { SITE_CONFIG } from "@/lib/config";
+import Image from "next/image";
 
 export async function generateMetadata({
   params,
@@ -171,10 +172,11 @@ export default async function SignatureCertificatePage({
                 {t.signatureLabel}
               </dt>
               <dd className="mt-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={step.signatureUrl}
                   alt={t.signatureLabel}
+                  width={120}
+                  height={60}
                   className="max-h-28 rounded-lg border border-border bg-white object-contain p-2"
                 />
               </dd>

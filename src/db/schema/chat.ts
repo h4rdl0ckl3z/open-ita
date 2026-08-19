@@ -14,7 +14,6 @@
  * metadata; standard `created_at` / `updated_at` audit columns.
  */
 import {
-  boolean,
   index,
   integer,
   jsonb,

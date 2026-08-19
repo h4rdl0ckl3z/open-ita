@@ -38,6 +38,7 @@ import type { InternalUrlOption } from "@/lib/data-service";
 import type { LocalizedText } from "@/types/open-ita";
 import type { Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
+import Image from "next/image";
 
 function L(v: LocalizedText, lang: Locale) {
   return lang === "en" ? v.en || v.th : v.th;
@@ -485,8 +486,10 @@ export function PostsManager({
           {cover.trim() && (
             <div className="relative mt-2 inline-block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src={cover.trim()}
+                width={120}
+                height={60}
                 alt={t.coverImagePreview}
                 className="h-24 w-40 rounded-lg border border-border object-cover"
               />
@@ -577,7 +580,7 @@ export function PostsManager({
                     className="group relative overflow-hidden rounded-lg border border-border"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={url} alt="" className="h-20 w-full object-cover" />
+                    <Image src={url} alt="" width={120} height={60} className="h-20 w-full object-cover" />
                     <Button
                       type="button"
                       variant="secondary"

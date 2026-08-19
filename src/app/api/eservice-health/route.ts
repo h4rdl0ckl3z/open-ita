@@ -1,19 +1,15 @@
 /**
- * OpenITA — e-Service Health Status API
+ * OpenITA — e-Service health check API route.
  *
- * GET /api/eservice-health
+ * GET /api/eservice-health          → returns cached health status
+ * GET /api/eservice-health?refresh  → forces a fresh check of all services
  *
- * Returns the cached health status of all 4 microservices.
- * Used by:
- * - Admin sidebar (green/red dots next to e-service links)
- * - Admin dashboard (health overview widget)
- * - Public e-services page (auto-disable unavailable services)
- *
- * Query params:
- *   ?refresh=true  — force a fresh health check (bypasses cache)
+ * Consumed by:
+ *   - admin sidebar (HealthDot indicators, polls every 30 s)
+ *   - /admin/health HealthDashboard (polls every 15 s)
  */
+import { NextResponse } from "next/server";
 
-import { NextRequest, NextResponse } from "next/server";
 import {
   checkAllServicesHealth,
   getAllCachedHealth,
@@ -21,15 +17,16 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
-  const refresh = request.nextUrl.searchParams.get("refresh") === "true";
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const refresh = searchParams.get("refresh") === "true";
 
-  const health = refresh
+  const services = refresh
     ? await checkAllServicesHealth()
     : getAllCachedHealth();
 
   return NextResponse.json({
-    services: health,
+    services,
     checkedAt: new Date().toISOString(),
   });
 }

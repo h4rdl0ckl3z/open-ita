@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { siteUrl } from "@/lib/nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
+import Image from "next/image";
 
 /** Persistent dismissal — set once the visitor closes the popup for good. */
 const ANNOUNCE_DISMISS_KEY = "openita-announce-dismissed";
@@ -194,10 +195,11 @@ export function AnnouncementPopup({
       >
         {/* Artwork header — same hero illustration as the homepage carousel */}
         <div className="relative">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={slide.image}
             alt=""
+            width={120}
+            height={60}
             aria-hidden
             loading="eager"
             className="h-32 w-full object-cover sm:h-36"

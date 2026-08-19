@@ -16,7 +16,6 @@
  */
 import {
   emit,
-  type RealtimeEvent,
   type RealtimeEventType,
 } from "./event-bus";
 

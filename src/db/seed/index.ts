@@ -65,6 +65,7 @@ import { auth } from "@/lib/auth";
 import { DEFAULT_SITE_CONFIG, SITE_CONFIG, WEB_CONFIG_ID } from "@/lib/config";
 import type { LocalizedText } from "@/types/open-ita";
 import { seedIta } from "./ita";
+import { seedEServiceSystems } from "./eservice-systems";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@thungsuk.go.th";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "admin1234";
@@ -623,9 +624,14 @@ const DEMO_ESERVICE_STATS: Array<{
   { serviceId: "es-03", year: 2026, month: 5, clicks: 22, manual: 3 },
   { serviceId: "es-03", year: 2026, month: 6, clicks: 28, manual: 4 },
   { serviceId: "es-03", year: 2026, month: 8, clicks: 10, manual: 2 },
-  { serviceId: "es-05", year: 2026, month: 3, clicks: 18, manual: 2 },
-  { serviceId: "es-05", year: 2026, month: 4, clicks: 14, manual: 2 },
-  { serviceId: "es-05", year: 2026, month: 7, clicks: 20, manual: 3 },
+  { serviceId: "es-04", year: 2026, month: 3, clicks: 18, manual: 2 },
+  { serviceId: "es-04", year: 2026, month: 4, clicks: 14, manual: 2 },
+  { serviceId: "es-04", year: 2026, month: 7, clicks: 20, manual: 3 },
+  { serviceId: "es-05", year: 2026, month: 2, clicks: 35, manual: 8 },
+  { serviceId: "es-05", year: 2026, month: 5, clicks: 42, manual: 10 },
+  { serviceId: "es-05", year: 2026, month: 7, clicks: 38, manual: 9 },
+  { serviceId: "es-06", year: 2026, month: 3, clicks: 22, manual: 5 },
+  { serviceId: "es-06", year: 2026, month: 6, clicks: 28, manual: 7 },
   { serviceId: "es-08", year: 2026, month: 2, clicks: 60, manual: 45 },
   { serviceId: "es-08", year: 2026, month: 6, clicks: 55, manual: 40 },
   { serviceId: "es-09", year: 2026, month: 1, clicks: 12, manual: 8 },
@@ -638,6 +644,10 @@ const DEMO_ESERVICE_STATS: Array<{
   { serviceId: "es-02", year: 2025, month: 11, clicks: 33, manual: 4 },
   { serviceId: "es-02", year: 2025, month: 12, clicks: 37, manual: 5 },
   { serviceId: "es-08", year: 2025, month: 12, clicks: 48, manual: 35 },
+  { serviceId: "es-05", year: 2025, month: 11, clicks: 28, manual: 6 },
+  { serviceId: "es-05", year: 2025, month: 12, clicks: 32, manual: 7 },
+  { serviceId: "es-06", year: 2025, month: 10, clicks: 15, manual: 3 },
+  { serviceId: "es-06", year: 2025, month: 12, clicks: 20, manual: 5 },
 ];
 
 export async function seedEServiceStats(): Promise<void> {
@@ -728,6 +738,8 @@ async function main() {
   await seedBasicEServices();
   // E-service usage stats — after content so the FK targets exist.
   await seedEServiceStats();
+  // Consolidated e-service system tables (tax, permits, licenses, certificates).
+  await seedEServiceSystems();
   // Navigation + pages (portal structure the evaluation links to).
   await seedNavigation();
   await seedPages();

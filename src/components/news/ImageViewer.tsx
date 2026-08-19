@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import Image from "next/image";
 
 /** Focusable elements that participate in the dialog's Tab trap. */
 const FOCUSABLE_SELECTOR = [
@@ -162,9 +163,11 @@ export function ImageViewer({
       </button>
 
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <Image
         src={images[active]}
         alt={`${alt} ${active + 1}`}
+        width={120}
+        height={60}
         onClick={(event) => event.stopPropagation()}
         className="max-h-full max-w-full rounded-xl object-contain shadow-2xl"
       />

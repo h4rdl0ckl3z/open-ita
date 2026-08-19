@@ -6,6 +6,7 @@ import { Expand } from "lucide-react";
 import { ImageViewer } from "./ImageViewer";
 
 import { cn } from "@/lib/utils";
+import Image from "next/image";
 
 /**
  * Photo gallery for a news article — a grid of thumbnails that opens the
@@ -51,9 +52,11 @@ export function MediaGallery({
           className="group/thumb relative aspect-[3/2] cursor-pointer overflow-hidden rounded-xl border border-border bg-muted shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:-translate-y-0.5 hover:shadow-lg"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={src}
             alt={`${alt} ${index + 1}`}
+            width={120}
+            height={60}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover/thumb:scale-105"
           />

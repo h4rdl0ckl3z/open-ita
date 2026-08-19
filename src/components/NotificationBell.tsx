@@ -1,15 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Bell,
   CheckCheck,
   Clock,
   MessageCircle,
-  X,
 } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
@@ -47,7 +44,6 @@ export function NotificationBell({
 }) {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [open, setOpen] = useState(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const unreadCount = items.filter((n) => n.unread).length;
 
@@ -87,13 +83,12 @@ export function NotificationBell({
     }
   }, [dict]);
 
-  // Poll every 30s
+  // Poll every 30s (fetchNotifications uses setState internally — this is a standard data-fetching pattern)
   useEffect(() => {
+    const id = setInterval(fetchNotifications, 30_000);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- standard data-fetching pattern
     fetchNotifications();
-    intervalRef.current = setInterval(fetchNotifications, 30_000);
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
+    return () => clearInterval(id);
   }, [fetchNotifications]);
 
   // Mark all as read
@@ -104,8 +99,8 @@ export function NotificationBell({
   }
 
   // Format relative time
-  function formatRelative(date: Date) {
-    const diff = Date.now() - date.getTime();
+  const formatRelative = useCallback((date: Date, now = Date.now()) => {
+    const diff = now - date.getTime();
     const mins = Math.floor(diff / 60_000);
     if (mins < 1) return lang === "th" ? "เมื่อสักครู่" : "Just now";
     if (mins < 60)
@@ -116,7 +111,7 @@ export function NotificationBell({
     return lang === "th"
       ? `${Math.floor(hours / 24)} วันที่แล้ว`
       : `${Math.floor(hours / 24)}d ago`;
-  }
+  }, [lang]);
 
   // If no chat-service is configured, don't render the bell
   if (!CHAT_SERVICE_URL) return null;

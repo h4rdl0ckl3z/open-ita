@@ -11,6 +11,8 @@ import {
   sendChatMessage,
   getChatMessages,
 } from "@/app/actions/chat-actions";
+import { useChatTransport } from "@/components/chat/useChatTransport";
+
 /** Chat message shape returned by the chat-service API. */
 interface ChatMessageRow {
   id: number;
@@ -57,15 +59,21 @@ interface ChatWidgetProps {
 export function ChatWidget({ dict }: ChatWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [sessionId, setSessionId] = useState<number | null>(null);
-  const [visitorId, setVisitorId] = useState("");
+  const [visitorId] = useState(() => getVisitorId());
   const [messages, setMessages] = useState<ChatMessageRow[]>([]);
   const [input, setInput] = useState("");
-  const [isConnected, setIsConnected] = useState(false);
   const [showNameForm, setShowNameForm] = useState(true);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const eventSourceRef = useRef<EventSource | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Unified transport: WebSocket (bidirectional) with SSE fallback
+  const { transport, status, lastMessage, reconnect } = useChatTransport({
+    sessionId: isOpen ? sessionId : null,
+    enabled: isOpen && !!sessionId,
+  });
+
+  const isConnected = status === "connected";
 
   // Labels with fallbacks
   const labels = {
@@ -79,11 +87,6 @@ export function ChatWidget({ dict }: ChatWidgetProps) {
     emailPlaceholder: dict?.chatEmailPlaceholder ?? "อีเมล (ไม่บังคับ)",
     start: dict?.chatStart ?? "เริ่มสนทนา",
   };
-
-  // Initialize visitor ID on mount
-  useEffect(() => {
-    setVisitorId(getVisitorId());
-  }, []);
 
   // Listen for the Q&A FAB custom event (from FloatingActions)
   useEffect(() => {
@@ -101,43 +104,23 @@ export function ChatWidget({ dict }: ChatWidgetProps) {
     }
   }, [messages]);
 
-  // Connect SSE when session is active
+  // Handle incoming transport messages (subscription pattern — setState in callback is correct)
   useEffect(() => {
-    if (!sessionId || !isOpen) return;
-
-    const es = new EventSource(`/api/chat/events?sessionId=${sessionId}`);
-    eventSourceRef.current = es;
-
-    es.addEventListener("message", (event) => {
-      try {
-        const msg = JSON.parse(event.data);
-        setMessages((prev) => {
-          // Deduplicate by id
-          if (prev.some((m) => m.id === msg.id)) return prev;
-          return [...prev, { ...msg, createdAt: new Date(msg.createdAt) }];
-        });
-      } catch {
-        // malformed event
-      }
-    });
-
-    es.addEventListener("connected", () => setIsConnected(true));
-    es.addEventListener("error", () => setIsConnected(false));
-
-    return () => {
-      es.close();
-      eventSourceRef.current = null;
-      setIsConnected(false);
-    };
-  }, [sessionId, isOpen]);
+    if (!lastMessage) return;
+    if (lastMessage.type === "message") {
+      const msg = lastMessage.data as ChatMessageRow;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- subscription callback
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === msg.id)) return prev;
+        return [...prev, { ...msg, createdAt: new Date(msg.createdAt) }];
+      });
+    }
+  }, [lastMessage]);
 
   // Start a new chat session
   const handleStartChat = useCallback(async () => {
-    const vid = visitorId || getVisitorId();
-    setVisitorId(vid);
-
     const session = await createChatSession({
-      visitorId: vid,
+      visitorId,
       visitorName: name || undefined,
       visitorEmail: email || undefined,
       pageUrl: window.location.href,
@@ -195,20 +178,9 @@ export function ChatWidget({ dict }: ChatWidgetProps) {
   };
 
   return (
+    isOpen ? (
     <div className="fixed bottom-20 right-4 z-50 sm:bottom-6 sm:right-6">
-      {/* Chat bubble toggle */}
-      {!isOpen && (
-        <Button
-          onClick={() => setIsOpen(true)}
-          className="h-14 w-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 bg-primary text-primary-foreground"
-          size="icon"
-          aria-label={labels.open}
-        >
-          <MessageCircle className="size-6" />
-        </Button>
-      )}
-
-      {/* Chat window */}
+      {/* Chat window (opened via FloatingActions dispatching 'open-ita:open-chat') */}
       {isOpen && (
         <div className="flex w-[340px] sm:w-[380px] flex-col rounded-2xl border border-border bg-background shadow-2xl overflow-hidden">
           {/* Header */}
@@ -247,7 +219,17 @@ export function ChatWidget({ dict }: ChatWidgetProps) {
                   isConnected ? "bg-green-500" : "bg-yellow-500"
                 }`}
               />
-              {isConnected ? "เชื่อมต่อแล้ว" : "กำลังเชื่อมต่อ..."}
+              {isConnected
+                ? `เชื่อมต่อแล้ว (${transport === "websocket" ? "WebSocket" : "SSE"})`
+                : "กำลังเชื่อมต่อ..."}
+              {!isConnected && status !== "connecting" && (
+                <button
+                  onClick={reconnect}
+                  className="ml-2 text-primary hover:underline"
+                >
+                  ลองใหม่
+                </button>
+              )}
             </div>
           )}
 
@@ -348,5 +330,6 @@ export function ChatWidget({ dict }: ChatWidgetProps) {
         </div>
       )}
     </div>
+    ) : null
   );
 }

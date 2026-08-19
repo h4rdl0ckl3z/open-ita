@@ -1,1 +1,0 @@
-ALTER TABLE "basic_e_service_submissions" ADD COLUMN "email_check" jsonb;

@@ -341,6 +341,7 @@ export interface DictionaryBase {
       trendTarget: string;
       toolScoreHistory: string;
       toolAuditLogs: string;
+      toolHealth: string;
       toolUsers: string;
       toolOrgChart: string;
       toolApproval: string;

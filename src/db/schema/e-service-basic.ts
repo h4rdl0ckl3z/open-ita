@@ -23,6 +23,7 @@
  */
 import {
   boolean,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -166,9 +167,7 @@ export const basicEServiceApprovalSteps = pgTable(
   "basic_e_service_approval_steps",
   {
     id: serial("id").primaryKey(),
-    submissionId: integer("submission_id")
-      .references(() => basicEServiceSubmissions.id, { onDelete: "cascade" })
-      .notNull(),
+    submissionId: integer("submission_id").notNull(),
     stepOrder: integer("step_order").notNull(),
     stepName: jsonb("step_name").$type<LocalizedText>().notNull(),
     /** The user who acted on the step (filled at decision time). */
@@ -198,6 +197,11 @@ export const basicEServiceApprovalSteps = pgTable(
       table.stepOrder,
     ),
     basicApproverIdx: index("basic_e_approval_approver_idx").on(table.approverUserId),
+    basicApprovalSubmissionFk: foreignKey({
+      columns: [table.submissionId],
+      foreignColumns: [basicEServiceSubmissions.id],
+      name: "basic_approval_submission_fk",
+    }).onDelete("cascade"),
   }),
 );
 
@@ -206,9 +210,7 @@ export const basicEServiceAuditLogs = pgTable(
   "basic_e_service_audit_logs",
   {
     id: serial("id").primaryKey(),
-    submissionId: integer("submission_id")
-      .references(() => basicEServiceSubmissions.id, { onDelete: "cascade" })
-      .notNull(),
+    submissionId: integer("submission_id").notNull(),
     actorUserId: text("actor_user_id").notNull(),
     /** 'SUBMIT' | 'APPROVE_AND_SIGN' | 'REJECT'. */
     action: varchar("action", { length: 50 }).notNull(),
@@ -218,6 +220,11 @@ export const basicEServiceAuditLogs = pgTable(
   },
   (table) => ({
     basicAuditSubIdx: index("basic_e_audit_sub_idx").on(table.submissionId),
+    basicAuditSubmissionFk: foreignKey({
+      columns: [table.submissionId],
+      foreignColumns: [basicEServiceSubmissions.id],
+      name: "basic_audit_submission_fk",
+    }).onDelete("cascade"),
   }),
 );
 

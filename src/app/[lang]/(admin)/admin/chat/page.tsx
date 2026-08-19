@@ -7,12 +7,11 @@
  */
 import type { Metadata } from "next";
 
-import { getDictionary, getLocale } from "@/i18n/request";
+import { getLocale } from "@/i18n/request";
 import { ChatDashboard } from "@/components/admin/ChatDashboard";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLocale();
-  const dict = await getDictionary();
   const title = lang === "th" ? "แชท Q&A - ผู้ดูแล" : "Chat Q&A - Admin";
   const description =
     lang === "th"
@@ -22,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ChatAdminPage() {
-  const [dict, lang] = await Promise.all([getDictionary(), getLocale()]);
+  const lang = await getLocale();
 
   return (
     <div className="flex flex-1 flex-col">
@@ -38,7 +37,7 @@ export default async function ChatAdminPage() {
           </p>
         </div>
       </div>
-      <ChatDashboard dict={dict} lang={lang} />
+      <ChatDashboard lang={lang} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Activity,
   BarChart3,
   Blocks,
   BookOpenText,
@@ -103,7 +104,7 @@ const ESERVICES_OPEN_KEY = "open-ita:admin-eservices-open";
  * e-Services group contains:
  *   - Management links (จัดการ, งานของฉัน, สถิติ)
  *   - Divider
- *   - 4 microservices with live health-dot indicators
+ *   - 4 e-service systems with live health-dot indicators
  */
 export function AppSidebar({
   dict,
@@ -217,7 +218,9 @@ export function AppSidebar({
   // ── Helpers ───────────────────────────────────────────────────────
   const isActive = (href: string) => {
     if (href === base) return pathname === href || pathname === `${href}/`;
-    return pathname === href || pathname.startsWith(`${href}/`);
+    // Exact match for all items — avoids parent routes (e.g. /admin/eservices)
+    // falsely matching sub-pages (e.g. /admin/eservices/submissions).
+    return pathname === href;
   };
 
   // ── Navigation data ───────────────────────────────────────────────
@@ -306,12 +309,12 @@ export function AppSidebar({
     [base, t],
   );
 
-  /** Microservice catalog items with health-status dots. */
-  const microserviceNav = useMemo(
+  /** e-Service system catalog items with health-status dots. */
+  const eserviceSystemNav = useMemo(
     () => [
       {
         key: "tax",
-        href: `${base}/eservices/tax`,
+        href: `/${lang}/eservices/systems/tax`,
         label: "e-Tax",
         desc: "ชำระภาษี",
         icon: ReceiptText,
@@ -319,7 +322,7 @@ export function AppSidebar({
       },
       {
         key: "permits",
-        href: `${base}/eservices/permits`,
+        href: `/${lang}/eservices/systems/permits`,
         label: "e-Building",
         desc: "ใบอนุญาตก่อสร้าง",
         icon: Landmark,
@@ -327,7 +330,7 @@ export function AppSidebar({
       },
       {
         key: "licenses",
-        href: `${base}/eservices/licenses`,
+        href: `/${lang}/eservices/systems/licenses`,
         label: "e-Licensing",
         desc: "ใบอนุญาตประกอบกิจการ",
         icon: Stamp,
@@ -335,7 +338,7 @@ export function AppSidebar({
       },
       {
         key: "certificates",
-        href: `${base}/eservices/certificates`,
+        href: `/${lang}/eservices/systems/certificates`,
         label: "e-Certificate",
         desc: "หนังสือรับรอง",
         icon: ShieldCheck,
@@ -343,14 +346,14 @@ export function AppSidebar({
       },
       {
         key: "chat",
-        href: `${base}/eservices/chat`,
+        href: `${base}/chat`,
         label: "e-Chat",
         desc: "แชท Q&A",
         icon: MessageCircle,
         slug: "chat",
       },
     ],
-    [base],
+    [base, lang],
   );
 
   const configNav = useMemo(
@@ -372,6 +375,12 @@ export function AppSidebar({
         href: `${base}/audit-logs`,
         label: t.toolAuditLogs,
         icon: ScrollText,
+      },
+      {
+        key: "health",
+        href: `${base}/health`,
+        label: t.toolHealth,
+        icon: Activity,
       },
       {
         key: "users",
@@ -474,8 +483,8 @@ export function AppSidebar({
                 {/* Divider */}
                 <div className="my-1 border-t border-border" />
 
-                {/* Microservice catalog with health dots */}
-                {microserviceNav.map((item) => (
+                {/* e-Service system catalog with health dots */}
+                {eserviceSystemNav.map((item) => (
                   <SidebarMenuItem key={item.key}>
                     <SidebarMenuButton
                       isActive={isActive(item.href)}
