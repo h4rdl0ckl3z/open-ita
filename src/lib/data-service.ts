@@ -60,7 +60,7 @@ import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
 import type { DynamicBlock, SysNavigationRow } from "@/db/schema/navigation";
 import { getLocalizedText } from "./i18n-utils";
 import { getNavLinks, type NavLink } from "./nav-link";
-import { navUrl } from "./nav-url";
+import { navUrl, siteUrl } from "./nav-url";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
 import type { AnyPgTable } from "drizzle-orm/pg-core";
@@ -2789,6 +2789,25 @@ async function queryDynamicPageBySlug(
 }
 
 /**
+ * Ensure a nav href carries the locale prefix. External URLs (http/https),
+ * anchors (#) and the bare root (/) are left untouched; everything else
+ * gets `/${lang}` prepended so Next.js can route to the correct `[lang]`
+ * segment.
+ */
+function prefixLocale(href: string, lang: Locale): string {
+  if (
+    href.startsWith("http://") ||
+    href.startsWith("https://") ||
+    href.startsWith("#") ||
+    href === "/"
+  ) {
+    return href;
+  }
+  if (href.startsWith(`/${lang}/`) || href === `/${lang}`) return href;
+  return siteUrl(href, lang);
+}
+
+/**
  * Main navigation for the public chrome — reads the DB-backed menu tree from
  * `sys_navigation` (refactorCode/schema.md §1) instead of the hard-coded
  * `getNavLinks()`. Falls back to the static links when the table has no
@@ -2810,7 +2829,10 @@ export async function getSiteNavLinks(
   if (rows.length === 0) return getNavLinks(lang, dict);
 
   const build = (row: SysNavigationRow): NavLink => ({
-    href: (row.internalUrl ?? row.externalUrl ?? "#") as string,
+    href: prefixLocale(
+      (row.internalUrl ?? row.externalUrl ?? "#") as string,
+      lang,
+    ),
     label: getLocalizedText(row.navTitle, lang),
     icon: row.icon ?? undefined,
     children: rows
