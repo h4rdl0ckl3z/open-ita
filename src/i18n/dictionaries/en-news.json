@@ -21,6 +21,39 @@
     },
     "empty": "No items in this category yet"
   },
+  "photoGallery": {
+    "eyebrow": "Activity photo gallery",
+    "title": "Latest activity photos",
+    "subtitle": "Browse photos from recent activities, projects, and important announcements — with links to the full albums.",
+    "viewAll": "View full gallery",
+    "openAlbum": "Open photos",
+    "photoCount": "photos"
+  },
+  "videoHighlight": {
+    "eyebrow": "Featured videos",
+    "title": "Important video clips",
+    "subtitle": "Watch videos about activities, projects, and important announcements — with links to the full news articles.",
+    "viewAll": "View all videos"
+  },
+  "quickLinks": {
+    "eyebrow": "Quick access",
+    "title": "Popular services & information",
+    "subtitle": "Access online services, important data, and contact channels quickly.",
+    "eservices": "e-Services",
+    "ita": "ITA Transparency",
+    "documents": "Public documents",
+    "egp": "Procurement",
+    "news": "Latest news",
+    "gallery": "Photo gallery",
+    "complaint": "File a complaint",
+    "contact": "Contact us"
+  },
+  "maintenance": {
+    "eyebrow": "System Maintenance",
+    "title": "Site Under Maintenance",
+    "subtitle": "We are currently performing scheduled maintenance. Please try again later.",
+    "contactHint": "If you have any questions, please contact our staff."
+  },
   "notices": {
     "eyebrow": "Announcements",
     "title": "Procurement & job openings",

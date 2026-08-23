@@ -14,6 +14,11 @@ import {
   getActiveThemeSettings,
   getOrgTheme,
 } from "@/lib/data-service";
+
+// Revalidate the root layout every 60 seconds so theme tokens injected
+// in <head> reflect DB edits (theme/site-config/web-settings) without
+// requiring a full rebuild.
+export const revalidate = 60;
 import { fontVariableClasses, geistMono } from "@/lib/fonts";
 import { orgJsonLd } from "@/lib/seo";
 import { themeInitScript } from "@/lib/theme";

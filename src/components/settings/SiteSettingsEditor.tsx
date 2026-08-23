@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, RotateCcw, Save } from "lucide-react";
+import { CheckCircle2, RotateCcw, Save, Wrench } from "lucide-react";
 
 import { saveSiteConfig } from "@/app/actions";
 import { Button } from "@/components/ui/button";
@@ -87,10 +87,16 @@ export function SiteSettingsEditor({
   const t = dict.admin.siteSettings;
   const [draft, setDraft] = useState<SiteConfig>(initialConfig);
   const [saving, setSaving] = useState(false);
+  const [maintenanceSaving, setMaintenanceSaving] = useState(false);
   const [result, setResult] = useState<{
     kind: "saved" | "error";
     message: string;
   } | null>(null);
+  const [maintenanceResult, setMaintenanceResult] = useState<{
+    kind: "saved" | "error";
+    message: string;
+  } | null>(null);
+  const [maintenanceOn, setMaintenanceOn] = useState(false);
 
   function setField<K extends keyof SiteConfig>(key: K, value: SiteConfig[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -167,6 +173,30 @@ export function SiteSettingsEditor({
       const detail = response.errors?.join(" · ");
       setResult({ kind: "error", message: detail || t.saveErrorLabel });
     }
+  }
+
+  async function handleToggleMaintenance() {
+    setMaintenanceSaving(true);
+    setMaintenanceResult(null);
+    try {
+      const response = await fetch("/api/web-settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isMaintenanceMode: !maintenanceOn }),
+      });
+      if (response.ok) {
+        setMaintenanceOn(!maintenanceOn);
+        setMaintenanceResult({
+          kind: "saved",
+          message: !maintenanceOn ? t.maintenanceOn : t.maintenanceOff,
+        });
+      } else {
+        setMaintenanceResult({ kind: "error", message: t.saveErrorLabel });
+      }
+    } catch {
+      setMaintenanceResult({ kind: "error", message: t.saveErrorLabel });
+    }
+    setMaintenanceSaving(false);
   }
 
   const socialFields: { key: keyof SiteConfig["social"]; label: string }[] = [
@@ -331,6 +361,60 @@ export function SiteSettingsEditor({
           </CardContent>
         </Card>
       </div>
+
+      {/* Maintenance mode */}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Wrench className="size-4" aria-hidden />
+            {t.maintenanceLabel}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="mb-4 text-sm text-muted-foreground">
+            {t.maintenanceHint}
+          </p>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={maintenanceOn}
+              onClick={() => void handleToggleMaintenance()}
+              disabled={maintenanceSaving}
+              className={cn(
+                "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50",
+                maintenanceOn ? "bg-destructive" : "bg-muted",
+              )}
+            >
+              <span
+                className={cn(
+                  "inline-block size-4 rounded-full bg-white shadow-sm transition-transform",
+                  maintenanceOn ? "translate-x-6" : "translate-x-1",
+                )}
+              />
+            </button>
+            <span className="text-sm font-medium text-foreground">
+              {maintenanceOn ? t.maintenanceOn : t.maintenanceOff}
+            </span>
+          </div>
+          {maintenanceResult && (
+            <p
+              role="status"
+              className={cn(
+                "mt-3 text-sm font-medium",
+                maintenanceResult.kind === "saved"
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-destructive",
+              )}
+            >
+              {maintenanceResult.kind === "saved" ? (
+                <CheckCircle2 className="mr-1.5 inline size-4" aria-hidden />
+              ) : null}
+              {maintenanceResult.message}
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Actions */}
       <Card className="mt-6">

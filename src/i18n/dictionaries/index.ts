@@ -584,6 +584,10 @@ export interface DictionaryBase {
       savedLabel: string;
       saveErrorLabel: string;
       resetLabel: string;
+      undoLabel: string;
+      redoLabel: string;
+      historyHint: string;
+      autoDeriveLabel: string;
       saveBlockedTitle: string;
       saveBlockedHint: string;
       contrastFixHint: string;
@@ -608,6 +612,9 @@ export interface DictionaryBase {
         announcements: string;
         "open-data": string;
         "gov-ita": string;
+        "photo-gallery": string;
+        "video-highlight": string;
+        "quick-links": string;
         features: string;
         testimonials: string;
         pricing: string;
@@ -701,6 +708,10 @@ export interface DictionaryBase {
       xLabel: string;
       mapLabel: string;
       mapEmbedUrlLabel: string;
+      maintenanceLabel: string;
+      maintenanceHint: string;
+      maintenanceOn: string;
+      maintenanceOff: string;
       saveLabel: string;
       savingLabel: string;
       savedLabel: string;
@@ -1274,6 +1285,39 @@ export interface DictionaryBase {
       jobs: string;
     };
     empty: string;
+  };
+  photoGallery: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    viewAll: string;
+    openAlbum: string;
+    photoCount: string;
+  };
+  videoHighlight: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    viewAll: string;
+  };
+  quickLinks: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    eservices: string;
+    ita: string;
+    documents: string;
+    egp: string;
+    news: string;
+    gallery: string;
+    complaint: string;
+    contact: string;
+  };
+  maintenance: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    contactHint: string;
   };
   notices: {
     eyebrow: string;

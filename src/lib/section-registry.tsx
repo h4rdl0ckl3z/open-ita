@@ -19,7 +19,10 @@ import { HomeStats } from "@/components/HomeStats";
 import { OpenDataHub } from "@/components/OpenDataHub";
 import { ContactMapSection } from "@/components/sections/ContactMapSection";
 import { FeaturesSection } from "@/components/sections/FeaturesSection";
+import { PhotoGallerySection } from "@/components/sections/PhotoGallerySection";
 import { PricingSection } from "@/components/sections/PricingSection";
+import { QuickLinksSection } from "@/components/sections/QuickLinksSection";
+import { VideoHighlightSection } from "@/components/sections/VideoHighlightSection";
 import { TestimonialsSection } from "@/components/sections/TestimonialsSection";
 import { EServicesPreview } from "@/components/eservices/EServicesPreview";
 import { ItaCta } from "@/components/ita/ItaCta";
@@ -65,6 +68,9 @@ const SECTION_COMPONENTS: Partial<
   announcements: HomeAnnouncements,
   "open-data": OpenDataHub,
   "gov-ita": ItaCta,
+  "photo-gallery": PhotoGallerySection,
+  "video-highlight": VideoHighlightSection,
+  "quick-links": QuickLinksSection,
   features: FeaturesSection,
   testimonials: TestimonialsSection,
   pricing: PricingSection,

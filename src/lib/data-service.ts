@@ -1451,6 +1451,17 @@ export async function publishSiteConfig(siteConfig: SiteConfig): Promise<void> {
 }
 
 /**
+ * Whether the site is in maintenance mode. Reads the `web_settings`
+ * `is_maintenance_mode` column; returns `false` when no DB is available.
+ * Request-scoped via `getCachedWebSettingsRow` so the layout and middleware
+ * share one query per request.
+ */
+export async function isMaintenanceMode(): Promise<boolean> {
+  const row = await getCachedWebSettingsRow();
+  return row?.isMaintenanceMode ?? false;
+}
+
+/**
  * The organization's web configuration ("webconfig") row. With `DATABASE_URL`
  * set the DB is the source of truth (an empty table falls back to the demo
  * dataset); without one, demo mode derives the row from the saved override

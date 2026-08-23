@@ -225,6 +225,9 @@ export type SectionType =
   | "announcements"
   | "open-data"
   | "gov-ita"
+  | "photo-gallery"
+  | "video-highlight"
+  | "quick-links"
   // new corporate blocks (Phase 4)
   | "features"
   | "testimonials"
