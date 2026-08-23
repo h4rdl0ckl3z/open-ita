@@ -23,7 +23,7 @@ export default async function Dashboard() {
   if (!session) {
     redirect(
       `${authUrl(currentLang, "sign-in")}?redirectTo=${encodeURIComponent(
-        siteUrl("/dashboard", currentLang)
+        siteUrl("/auth/sign-in", currentLang)
       )}`
     )
   }

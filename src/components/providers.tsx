@@ -48,7 +48,7 @@ export function Providers({
         localization={lang ? getAuthLocalization(lang) : undefined}
         // Demo dashboard — the real account landing (settings pages) is a
         // follow-up; `?redirectTo=` on the sign-in URL overrides this.
-        redirectTo="/dashboard"
+        redirectTo={`${lang}/dashboard`}
         navigate={({ to, replace }) =>
           replace ? router.replace(to) : router.push(to)
         }
