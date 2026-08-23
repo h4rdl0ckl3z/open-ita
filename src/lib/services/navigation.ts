@@ -10,7 +10,7 @@ import { unstable_cache } from "next/cache";
 
 import type { SysNavigationRow } from "@/db/schema/navigation";
 import type { NavLink } from "../nav-link";
-import { navUrl } from "../nav-url";
+import { navUrl, siteUrl } from "../nav-url";
 import { getLocalizedText } from "../i18n-utils";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
@@ -48,6 +48,30 @@ const queryNavRowsCached = unstable_cache(
 );
 
 /* --------------------------------------------------------------------------
+   Helpers
+   -------------------------------------------------------------------------- */
+
+/**
+ * Ensure a nav href carries the locale prefix. External URLs (http/https),
+ * anchors (#) and the bare root (/) are left untouched; everything else
+ * (e.g. "/ita", "/news/abc") gets `/${lang}` prepended so Next.js can
+ * route to the correct `[lang]` segment.
+ */
+function prefixLocale(href: string, lang: Locale): string {
+  if (
+    href.startsWith("http://") ||
+    href.startsWith("https://") ||
+    href.startsWith("#") ||
+    href === "/"
+  ) {
+    return href;
+  }
+  // Already has the locale prefix — skip.
+  if (href.startsWith(`/${lang}/`) || href === `/${lang}`) return href;
+  return siteUrl(href, lang);
+}
+
+/* --------------------------------------------------------------------------
    Public API
    -------------------------------------------------------------------------- */
 
@@ -66,7 +90,10 @@ export async function getSiteNavLinks(
   if (rows.length === 0) return getNavLinks(lang, dict);
 
   const build = (row: SysNavigationRow): NavLink => ({
-    href: (row.internalUrl ?? row.externalUrl ?? "#") as string,
+    href: prefixLocale(
+      (row.internalUrl ?? row.externalUrl ?? "#") as string,
+      lang,
+    ),
     label: getLocalizedText(row.navTitle, lang),
     icon: row.icon ?? undefined,
     children: rows

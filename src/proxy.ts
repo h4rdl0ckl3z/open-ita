@@ -38,9 +38,15 @@ async function getMaintenanceMode(origin: string): Promise<boolean> {
 
 /** Paths that should never be redirected to the maintenance page. */
 function isExcludedPath(pathname: string): boolean {
+  // Admin routes live under /[lang]/admin/… (e.g. /th/admin/dashboard),
+  // so a simple startsWith("/admin") never matches. Split and check the
+  // second segment (index 1) after the locale.
+  const segments = pathname.split("/").filter(Boolean);
+  const isAdminPath = segments[1] === "admin";
+
   return (
     pathname.startsWith("/api") ||
-    pathname.startsWith("/admin") ||
+    isAdminPath ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/icons") ||
     pathname.startsWith("/manifest") ||
