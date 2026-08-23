@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
@@ -197,6 +198,7 @@ export async function PUT(request: Request) {
         })
         .where(eq(webSettings.id, existing.id))
         .returning();
+      revalidatePath("/", "layout");
       return NextResponse.json(toResponse(updated, "th"));
     }
 
@@ -223,6 +225,7 @@ export async function PUT(request: Request) {
         updatedAt: new Date(),
       })
       .returning();
+    revalidatePath("/", "layout");
     return NextResponse.json(toResponse(created, "th"), { status: 201 });
   } catch (error) {
     console.error("PUT webSettings error:", error);

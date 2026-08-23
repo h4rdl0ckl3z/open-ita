@@ -81,6 +81,46 @@ const CORPORATE_HOME_LAYOUT: NonNullable<ThemePreset["layout"]> = {
 
 export const mockThemePresets: ThemePreset[] = [
   {
+    id: "gov-indigo-royal",
+    label: { th: "ราชการครามราชวงศ์", en: "Royal Indigo" },
+    orgType: "government",
+    tokens: {
+      palette: {
+        light: {
+          primary: "#3730a3",
+          primaryForeground: "#ffffff",
+          secondary: "#e0e7ff",
+          secondaryForeground: "#312e81",
+          accent: "#f59e0b",
+          accentForeground: "#422006",
+          background: "#fafaff",
+          foreground: "#1e1b4b",
+          mutedForeground: "#6366f1",
+          gold: "#d97706",
+          goldForeground: "#ffffff",
+          navy: "#1e1b4b",
+        },
+        dark: {
+          primary: "#818cf8",
+          primaryForeground: "#1e1b4b",
+          secondary: "#1e1b4b",
+          secondaryForeground: "#c7d2fe",
+          accent: "#fbbf24",
+          accentForeground: "#3b2a05",
+          background: "#0f0f23",
+          foreground: "#e0e7ff",
+          mutedForeground: "#a5b4fc",
+          gold: "#fbbf24",
+          goldForeground: "#3b2a05",
+          navy: "#0b0b1a",
+        },
+      },
+      fontFamily: "kanit",
+      fontHeading: "kanit",
+      shape: "rounded",
+    },
+  },
+  {
     id: "gov-royal",
     label: { th: "ราชการคลาสสิก (น้ำเงินราชวงศ์)", en: "Classic Government (Royal Blue)" },
     orgType: "government",

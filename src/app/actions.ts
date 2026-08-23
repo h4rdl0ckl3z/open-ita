@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import webpush from "web-push";
 
 import { defaultLocale } from "@/i18n/config";
@@ -140,6 +141,7 @@ export async function saveTheme(input: {
       return { ok: false, errors };
     }
     const version = await publishTheme(theme);
+    revalidatePath("/", "layout");
     return { ok: true, version };
   } catch {
     return { ok: false, errors: ["Could not save the theme"] };
@@ -176,6 +178,7 @@ export async function saveSiteConfig(input: {
   }
   try {
     await publishSiteConfig(siteConfig);
+    revalidatePath("/", "layout");
     return { ok: true };
   } catch (error) {
     return {

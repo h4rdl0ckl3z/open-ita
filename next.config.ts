@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
   // otherwise the self-contained Docker runner (`next build` emits
   // `.next/standalone` server.js, see Dockerfile).
   // Fixed deploy on Vercel
-  // output: IS_DEMO_MODE ? "export" : "standalone",
+  output: IS_DEMO_MODE ? "standalone" : "export",
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
