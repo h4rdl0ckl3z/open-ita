@@ -103,6 +103,34 @@ services:
       db:
         condition: service_healthy
 
+  # WebSocket chat server — real-time bidirectional chat.
+  # Runs alongside the Next.js app; clients connect via ws://localhost:3001/chat/ws.
+  # Falls back to SSE (/api/chat/events) when this service is unavailable.
+  ws-chat:
+    build:
+      context: .
+      target: runner
+    image: open-ita-app
+    container_name: open-ita-ws-chat
+    restart: unless-stopped
+    command: ["node_modules/.bin/tsx", "src/server/ws-chat.ts"]
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: production
+      WS_CHAT_PORT: "3001"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   # The Next.js app — built from ./Dockerfile (standalone output).
   app:
     build:
@@ -132,10 +160,10 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin1234}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:info@thungsuk.go.th}
-      # Stable Server Actions encryption key — keeps action references
-      # decryptable across restarts/instances (Next rotates per-build IDs
-      # otherwise). Set a real secret in production.
       NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY:-}
+      # WebSocket chat server URL — server actions POST broadcasts here
+      # so messages reach WS-connected clients in the separate process.
+      WS_CHAT_URL: http://ws-chat:3001
     # App starts only once the DB is healthy AND migrations/seed + bucket init
     # have finished, so it never races a not-yet-ready database.
     depends_on:

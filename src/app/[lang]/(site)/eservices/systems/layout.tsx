@@ -30,5 +30,5 @@ export default async function EServiceSystemsLayout({
     redirect(`/${currentLang}/auth/sign-in?redirectTo=${encodeURIComponent(`/${currentLang}/eservices/systems`)}`);
   }
 
-  return <>{children}</>;
+  return children;
 }

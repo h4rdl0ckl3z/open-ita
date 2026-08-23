@@ -16,7 +16,37 @@ import { chatSessions, chatMessages } from "@/db/schema/chat";
 import {
   broadcastChatMessage,
   broadcastChatSessionChange,
-} from "@/app/api/chat/events/route";
+} from "@/lib/chat-broadcast";
+
+// ---------------------------------------------------------------------------
+// WebSocket broadcast helper (calls the separate ws-chat process)
+// ---------------------------------------------------------------------------
+
+const WS_URL = process.env.WS_CHAT_URL || "http://localhost:3001";
+
+async function broadcastToWs(payload: Record<string, unknown>) {
+  try {
+    await fetch(`${WS_URL}/broadcast`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    // WS server may not be running — that's OK, SSE fallback handles it
+  }
+}
+
+async function broadcastSessionToWs(payload: Record<string, unknown>) {
+  try {
+    await fetch(`${WS_URL}/session-broadcast`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    // WS server may not be running
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -151,9 +181,9 @@ export async function sendChatMessage(params: {
     .set({ updatedAt: new Date() })
     .where(eq(chatSessions.id, params.sessionId));
 
-  // Broadcast via SSE
+  // Broadcast via SSE (Next.js process) + WebSocket (separate process)
   if (message && session) {
-    broadcastChatMessage({
+    const broadcastPayload = {
       sessionId: params.sessionId,
       message: {
         id: message.id,
@@ -163,7 +193,9 @@ export async function sendChatMessage(params: {
         createdAt: message.createdAt,
       },
       visitorId: session.visitorId,
-    });
+    };
+    broadcastChatMessage(broadcastPayload);
+    broadcastToWs(broadcastPayload);
   }
 
   return message ?? null;
@@ -292,11 +324,9 @@ export async function closeChatSession(
     });
   }
 
-  // Broadcast session change
-  broadcastChatSessionChange({
-    sessionId,
-    status: "closed",
-  });
+  // Broadcast session change via SSE + WebSocket
+  broadcastChatSessionChange({ sessionId, status: "closed" });
+  broadcastSessionToWs({ sessionId, status: "closed" });
 
   return updated ?? null;
 }
@@ -328,8 +358,13 @@ export async function assignAgent(
     });
   }
 
-  // Broadcast session change
+  // Broadcast session change via SSE + WebSocket
   broadcastChatSessionChange({
+    sessionId,
+    status: updated.status,
+    assignedAgentId: agentId,
+  });
+  broadcastSessionToWs({
     sessionId,
     status: updated.status,
     assignedAgentId: agentId,

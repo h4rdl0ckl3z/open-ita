@@ -1,6 +1,6 @@
 import { getDb } from "@/db";
 import { taxAssessments } from "@/db/schema/eservices";
-import { getApiSession } from "@/app/api/v1/_lib/auth";
+import { getApiSession } from "@/lib/auth-guard";
 
 export const dynamic = "force-dynamic";
 

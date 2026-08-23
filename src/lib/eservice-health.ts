@@ -21,6 +21,15 @@ export interface ServiceHealth {
   responseTimeMs: number | null;
   consecutiveFailures: number;
   error?: string;
+  /** Response time statistics (rolling window of last 20 checks). */
+  responseTimeStats?: {
+    min: number;
+    max: number;
+    avg: number;
+    samples: number;
+  };
+  /** Raw response time samples (ms) for sparkline rendering. */
+  responseTimeHistory?: number[];
 }
 
 // ---------------------------------------------------------------------------
@@ -28,6 +37,8 @@ export interface ServiceHealth {
 // ---------------------------------------------------------------------------
 
 const healthCache = new Map<string, ServiceHealth>();
+const rtHistory = new Map<string, number[]>();
+const RT_WINDOW = 20;
 const CHECK_INTERVAL_MS = 30_000;
 const FAILURE_THRESHOLD = 3;
 let checkTimer: ReturnType<typeof setInterval> | null = null;
@@ -37,16 +48,32 @@ let checkTimer: ReturnType<typeof setInterval> | null = null;
 // ---------------------------------------------------------------------------
 
 const SERVICES = [
-  { slug: "tax", name: "e-Tax", apiPath: "/api/v1/tax/assessments" },
-  { slug: "permits", name: "e-Building", apiPath: "/api/v1/permits" },
-  { slug: "licenses", name: "e-Licensing", apiPath: "/api/v1/licenses" },
-  { slug: "certificates", name: "e-Certificate", apiPath: "/api/v1/certificates" },
-  { slug: "chat", name: "e-Chat", apiPath: "/api/chat/events" },
+  { slug: "tax", name: "e-Tax", apiPath: "/api/v1/tax/health" },
+  { slug: "permits", name: "e-Building", apiPath: "/api/v1/permits/health" },
+  { slug: "licenses", name: "e-Licensing", apiPath: "/api/v1/licenses/health" },
+  { slug: "certificates", name: "e-Certificate", apiPath: "/api/v1/certificates/health" },
+  { slug: "chat", name: "e-Chat", apiPath: "/api/v1/chat/health" },
 ];
 
 // ---------------------------------------------------------------------------
 // Core: check one service
 // ---------------------------------------------------------------------------
+
+function computeStats(slug: string): { min: number; max: number; avg: number; samples: number } | undefined {
+  const history = rtHistory.get(slug);
+  if (!history || history.length === 0) return undefined;
+  const min = Math.min(...history);
+  const max = Math.max(...history);
+  const avg = Math.round(history.reduce((a, b) => a + b, 0) / history.length);
+  return { min, max, avg, samples: history.length };
+}
+
+function recordRt(slug: string, ms: number) {
+  const arr = rtHistory.get(slug) ?? [];
+  arr.push(ms);
+  if (arr.length > RT_WINDOW) arr.shift();
+  rtHistory.set(slug, arr);
+}
 
 async function checkService(svc: { slug: string; name: string; apiPath: string }): Promise<ServiceHealth> {
   const baseUrl = process.env.PORTAL_URL || "http://localhost:3000";
@@ -69,6 +96,7 @@ async function checkService(svc: { slug: string; name: string; apiPath: string }
     const responseTimeMs = Date.now() - start;
 
     if (response.ok) {
+      recordRt(svc.slug, responseTimeMs);
       const health: ServiceHealth = {
         slug: svc.slug,
         name: svc.name,
@@ -76,11 +104,14 @@ async function checkService(svc: { slug: string; name: string; apiPath: string }
         lastCheck: new Date(),
         responseTimeMs,
         consecutiveFailures: 0,
+        responseTimeStats: computeStats(svc.slug),
+        responseTimeHistory: rtHistory.get(svc.slug),
       };
       healthCache.set(svc.slug, health);
       return health;
     }
 
+    if (responseTimeMs) recordRt(svc.slug, responseTimeMs);
     const health: ServiceHealth = {
       slug: svc.slug,
       name: svc.name,
@@ -89,6 +120,8 @@ async function checkService(svc: { slug: string; name: string; apiPath: string }
       responseTimeMs,
       consecutiveFailures: consecutiveFailures + 1,
       error: `HTTP ${response.status}`,
+      responseTimeStats: computeStats(svc.slug),
+      responseTimeHistory: rtHistory.get(svc.slug),
     };
     if (health.consecutiveFailures >= FAILURE_THRESHOLD) health.status = "down";
     healthCache.set(svc.slug, health);
@@ -119,16 +152,15 @@ export async function checkAllServicesHealth(): Promise<ServiceHealth[]> {
 export function getAllCachedHealth(): ServiceHealth[] {
   return SERVICES.map((s) => {
     const cached = healthCache.get(s.slug);
-    return (
-      cached ?? {
-        slug: s.slug,
-        name: s.name,
-        status: "unknown" as ServiceHealthStatus,
-        lastCheck: null,
-        responseTimeMs: null,
-        consecutiveFailures: 0,
-      }
-    );
+    if (cached) return cached;
+    return {
+      slug: s.slug,
+      name: s.name,
+      status: "unknown" as ServiceHealthStatus,
+      lastCheck: null,
+      responseTimeMs: null,
+      consecutiveFailures: 0,
+    };
   });
 }
 

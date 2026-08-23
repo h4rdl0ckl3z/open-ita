@@ -19,7 +19,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // ---------------------------------------------------------------------------
 
 export type TransportType = "websocket" | "sse" | "none";
-export type ConnectionStatus = "connecting" | "connected" | "disconnected" | "error";
+export type ConnectionStatus =
+  | "connecting"
+  | "connected"
+  | "disconnected"
+  | "error";
 
 export interface ChatTransportMessage {
   type: "message" | "session" | "connected" | "heartbeat" | "pong";
@@ -44,7 +48,8 @@ export interface UseChatTransportResult {
 // Config
 // ---------------------------------------------------------------------------
 
-const WS_URL = process.env.NEXT_PUBLIC_WS_CHAT_URL || "ws://localhost:3001/chat/ws";
+const WS_URL =
+  process.env.NEXT_PUBLIC_WS_CHAT_URL || "ws://localhost:3001/chat/ws";
 const RECONNECT_BASE_MS = 1000;
 const RECONNECT_MAX_MS = 30_000;
 const HEALTH_CHECK_INTERVAL_MS = 30_000;
@@ -60,7 +65,9 @@ export function useChatTransport({
 }: UseChatTransportOptions): UseChatTransportResult {
   const [transport, setTransport] = useState<TransportType>("none");
   const [status, setStatus] = useState<ConnectionStatus>("disconnected");
-  const [lastMessage, setLastMessage] = useState<ChatTransportMessage | null>(null);
+  const [lastMessage, setLastMessage] = useState<ChatTransportMessage | null>(
+    null,
+  );
 
   const wsRef = useRef<WebSocket | null>(null);
   const esRef = useRef<EventSource | null>(null);
@@ -148,7 +155,6 @@ export function useChatTransport({
   }, [sessionId, visitorId, enabled]);
 
   // Keep ref in sync
-  // eslint-disable-next-line react-hooks/refs
   connectSSERef.current = connectSSE;
 
   // ── WebSocket connect ────────────────────────────────────────────────
@@ -199,7 +205,10 @@ export function useChatTransport({
           RECONNECT_MAX_MS,
         );
         retryCountRef.current += 1;
-        retryTimerRef.current = setTimeout(connectWebSocketRef.current, delay);
+        retryTimerRef.current = setTimeout(
+          connectWebSocketRef.current,
+          delay,
+        );
       };
     } catch {
       wsAvailableRef.current = false;
@@ -208,14 +217,12 @@ export function useChatTransport({
   }, [sessionId, visitorId, enabled]);
 
   // Keep ref in sync
-  // eslint-disable-next-line react-hooks/refs
   connectWebSocketRef.current = connectWebSocket;
 
   // ── Connect on mount / param change ──────────────────────────────────
   useEffect(() => {
     if (!enabled || (!sessionId && !visitorId)) {
       cleanup();
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setStatus("disconnected");
       setTransport("none");
       return;

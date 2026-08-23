@@ -67,9 +67,13 @@ export function ChatWidget({ dict }: ChatWidgetProps) {
   const [email, setEmail] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Unified transport: WebSocket (bidirectional) with SSE fallback
+  // Unified transport: WebSocket (bidirectional) with SSE fallback.
+  // Pass both sessionId + visitorId so the visitor is registered in both
+  // sessionListeners and visitorListeners — ensures broadcasts reach them
+  // via either map (SSE fallback or WS).
   const { transport, status, lastMessage, reconnect } = useChatTransport({
     sessionId: isOpen ? sessionId : null,
+    visitorId: isOpen ? visitorId : null,
     enabled: isOpen && !!sessionId,
   });
 
@@ -177,12 +181,12 @@ export function ChatWidget({ dict }: ChatWidgetProps) {
     });
   };
 
+  if (!isOpen) return null;
+
   return (
-    isOpen ? (
     <div className="fixed bottom-20 right-4 z-50 sm:bottom-6 sm:right-6">
       {/* Chat window (opened via FloatingActions dispatching 'open-ita:open-chat') */}
-      {isOpen && (
-        <div className="flex w-[340px] sm:w-[380px] flex-col rounded-2xl border border-border bg-background shadow-2xl overflow-hidden">
+      <div className="flex w-[340px] sm:w-[380px] flex-col rounded-2xl border border-border bg-background shadow-2xl overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between bg-primary px-4 py-3 text-primary-foreground">
             <div className="flex items-center gap-2">
@@ -328,8 +332,6 @@ export function ChatWidget({ dict }: ChatWidgetProps) {
             </>
           )}
         </div>
-      )}
     </div>
-    ) : null
   );
 }

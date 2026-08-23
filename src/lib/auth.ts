@@ -39,7 +39,7 @@ export const auth = betterAuth({
     })
     : memoryAdapter({}),
   /** Signing secret — required in production; dev auto-generates per process. */
-  secret: process.env.BETTER_AUTH_SECRET,
+  secret: process.env.BETTER_AUTH_SECRET || "dev-fallback-secret-do-not-use-in-production",
   /** Canonical base URL (used for redirects/links); inferred from the request when unset. */
   baseURL: process.env.BETTER_AUTH_URL,
   advanced: {

@@ -28,6 +28,13 @@ interface ServiceHealth {
   responseTimeMs: number | null;
   consecutiveFailures: number;
   error?: string;
+  responseTimeStats?: {
+    min: number;
+    max: number;
+    avg: number;
+    samples: number;
+  };
+  responseTimeHistory?: number[];
 }
 
 interface HealthResponse {
@@ -41,13 +48,13 @@ interface HealthResponse {
 
 const SERVICE_META: Record<
   string,
-  { icon: string; port: number; envVar: string }
+  { icon: string; endpoint: string; desc: { th: string; en: string } }
 > = {
-  tax: { icon: "💰", port: 4001, envVar: "TAX_SERVICE_URL" },
-  permits: { icon: "🏗️", port: 4002, envVar: "BUILDING_SERVICE_URL" },
-  licenses: { icon: "📋", port: 4003, envVar: "LICENSING_SERVICE_URL" },
-  certificates: { icon: "📜", port: 4004, envVar: "CERTIFICATE_SERVICE_URL" },
-  chat: { icon: "💬", port: 4005, envVar: "CHAT_SERVICE_URL" },
+  tax: { icon: "💰", endpoint: "/api/v1/tax/health", desc: { th: "ชำระภาษี", en: "Tax payments" } },
+  permits: { icon: "🏗️", endpoint: "/api/v1/permits/health", desc: { th: "ใบอนุญาตก่อสร้าง", en: "Building permits" } },
+  licenses: { icon: "📋", endpoint: "/api/v1/licenses/health", desc: { th: "ใบอนุญาตประกอบกิจการ", en: "Business licenses" } },
+  certificates: { icon: "📜", endpoint: "/api/v1/certificates/health", desc: { th: "หนังสือรับรอง", en: "Certificates" } },
+  chat: { icon: "💬", endpoint: "/api/v1/chat/health", desc: { th: "แชท Q&A", en: "Live chat" } },
 };
 
 const STATUS_CONFIG: Record<
@@ -88,6 +95,79 @@ const STATUS_CONFIG: Record<
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Sparkline (pure SVG — no chart library)
+// ---------------------------------------------------------------------------
+
+function Sparkline({
+  data,
+  width = 120,
+  height = 32,
+  className,
+}: {
+  data: number[]
+  width?: number
+  height?: number
+  className?: string
+}) {
+  if (data.length < 2) return null;
+
+  const padding = 2;
+  const w = width - padding * 2;
+  const h = height - padding * 2;
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const range = max - min || 1;
+
+  const points = data.map((v, i) => {
+    const x = padding + (i / (data.length - 1)) * w;
+    const y = padding + h - ((v - min) / range) * h;
+    return `${x},${y}`;
+  });
+
+  const last = data[data.length - 1];
+  const avg = data.reduce((a, b) => a + b, 0) / data.length;
+  const strokeColor =
+    avg < 200
+      ? "rgb(34,197,94)"
+      : avg < 1000
+        ? "rgb(234,179,8)"
+        : "rgb(239,68,68)";
+
+  const fillPoints = `${padding},${padding + h} ${points.join(" ")} ${padding + w},${padding + h}`;
+
+  const lastX = padding + w;
+  const lastY = padding + h - ((last - min) / range) * h;
+
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      className={className}
+      aria-hidden
+    >
+      {/* Fill area under the line */}
+      <polygon
+        points={fillPoints}
+        fill={strokeColor}
+        fillOpacity={0.1}
+      />
+      {/* Line */}
+      <polyline
+        points={points.join(" ")}
+        fill="none"
+        stroke={strokeColor}
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Current value dot */}
+      <circle cx={lastX} cy={lastY} r={2.5} fill={strokeColor} />
+    </svg>
+  );
+}
 
 function formatMs(ms: number | null): string {
   if (ms === null) return "—";
@@ -211,7 +291,7 @@ export function HealthDashboard({ lang }: HealthDashboardProps) {
       {/* Service cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {services.map((svc) => {
-          const { icon, port } = SERVICE_META[svc.slug] ?? { icon: "⚙️", port: 0 };
+          const { icon, endpoint } = SERVICE_META[svc.slug] ?? { icon: "⚙️", endpoint: "?" };
           const cfg = STATUS_CONFIG[svc.status];
 
           return (
@@ -230,7 +310,7 @@ export function HealthDashboard({ lang }: HealthDashboardProps) {
                       {svc.name}
                     </h3>
                     <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                      :{port}
+                      {endpoint}
                     </p>
                   </div>
                 </div>
@@ -266,6 +346,56 @@ export function HealthDashboard({ lang }: HealthDashboardProps) {
                   </dd>
                 </div>
               </dl>
+
+              {/* Response time stats */}
+              {svc.responseTimeStats && (
+                <div className="mt-3 rounded-lg bg-muted/50 px-3 py-2">
+                  <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                    <Activity className="size-3" aria-hidden />
+                    {lang === "th" ? "สถิติเวลาตอบสนอง" : "Response time stats"}
+                    <span className="ml-auto font-mono text-[10px] text-muted-foreground/70">
+                      {svc.responseTimeStats.samples} {lang === "th" ? "ครั้ง" : "samples"}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 grid grid-cols-3 gap-2">
+                    <div className="text-center">
+                      <p className="font-mono text-xs tabular-nums text-emerald-600 dark:text-emerald-400">
+                        {formatMs(svc.responseTimeStats.min)}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {lang === "th" ? "ต่ำสุด" : "Min"}
+                      </p>
+                    </div>
+                    <div className="text-center">
+                      <p className="font-mono text-xs tabular-nums text-foreground">
+                        {formatMs(svc.responseTimeStats.avg)}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {lang === "th" ? "เฉลี่ย" : "Avg"}
+                      </p>
+                    </div>
+                    <div className="text-center">
+                      <p className="font-mono text-xs tabular-nums text-amber-600 dark:text-amber-400">
+                        {formatMs(svc.responseTimeStats.max)}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {lang === "th" ? "สูงสุด" : "Max"}
+                      </p>
+                    </div>
+                  </div>
+                  {/* Sparkline chart */}
+                  {svc.responseTimeHistory && svc.responseTimeHistory.length >= 2 && (
+                    <div className="mt-2">
+                      <Sparkline
+                        data={svc.responseTimeHistory}
+                        width={180}
+                        height={36}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Error info */}
               {svc.error && (
@@ -312,12 +442,12 @@ export function HealthDashboard({ lang }: HealthDashboardProps) {
             : "The API Gateway reverse-proxies all 5 built-in e-service APIs behind a unified OpenAPI spec with Scalar UI at /openapi"}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {Object.entries(SERVICE_META).map(([slug]) => (
+          {Object.entries(SERVICE_META).map(([slug, meta]) => (
             <span
               key={slug}
               className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground"
             >
-              /api/v1/{slug === "permits" ? "permits" : slug === "licenses" ? "licenses" : slug === "certificates" ? "certificates" : slug === "chat" ? "chat" : "tax"}
+              {meta.endpoint.replace("/health", "")}
             </span>
           ))}
         </div>

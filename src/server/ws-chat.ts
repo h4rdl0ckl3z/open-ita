@@ -64,8 +64,60 @@ function parseQuery(url: string): URLSearchParams {
   return new URLSearchParams(idx >= 0 ? url.slice(idx + 1) : "");
 }
 
-const server = createServer((_req: IncomingMessage, res) => {
-  // Health check for the WS server
+const server = createServer((req: IncomingMessage, res) => {
+  // Health check
+  if (req.method === "GET" && req.url === "/health") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true, transport: "websocket" }));
+    return;
+  }
+
+  // Broadcast endpoint — called by Next.js server actions to push messages
+  // to WebSocket-connected clients (which live in a separate process).
+  if (req.method === "POST" && req.url === "/broadcast") {
+    let body = "";
+    req.on("data", (chunk) => { body += chunk; });
+    req.on("end", () => {
+      try {
+        const payload = JSON.parse(body);
+        broadcastChatMessage({
+          sessionId: payload.sessionId,
+          message: payload.message,
+          visitorId: payload.visitorId,
+        });
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true }));
+      } catch {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "invalid payload" }));
+      }
+    });
+    return;
+  }
+
+  // Broadcast session change endpoint
+  if (req.method === "POST" && req.url === "/session-broadcast") {
+    let body = "";
+    req.on("data", (chunk) => { body += chunk; });
+    req.on("end", () => {
+      try {
+        const payload = JSON.parse(body);
+        broadcastChatSessionChange({
+          sessionId: payload.sessionId,
+          status: payload.status,
+          assignedAgentId: payload.assignedAgentId,
+        });
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true }));
+      } catch {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "invalid payload" }));
+      }
+    });
+    return;
+  }
+
+  // Default: health check fallback
   res.writeHead(200, { "Content-Type": "application/json" });
   res.end(JSON.stringify({ ok: true, transport: "websocket" }));
 });
