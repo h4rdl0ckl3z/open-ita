@@ -63,6 +63,15 @@ function extractLocale(pathname: string): string {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // ── Default-locale redirect ──────────────────────────────────────────────
+  // When the user hits the bare origin (`/`), automatically redirect to the
+  // default locale (`/th`) so every page is always under a `[lang]` segment.
+  if (pathname === "/") {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/th";
+    return NextResponse.redirect(redirectUrl);
+  }
+
   if (isExcludedPath(pathname)) {
     return NextResponse.next();
   }
