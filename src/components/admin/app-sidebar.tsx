@@ -1,8 +1,8 @@
-"use client";
+"use client"
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   Activity,
   BarChart3,
@@ -27,18 +27,18 @@ import {
   Stamp,
   Users,
   MessageCircle,
-} from "lucide-react";
+} from "lucide-react"
 
 import {
   SIDEBAR_RESET_EVENT,
   SIDEBAR_TOGGLE_EVENT,
-} from "@/components/admin/AdminKeyboardShortcuts";
-import { NavUser } from "@/components/admin/nav-user";
+} from "@/components/admin/AdminKeyboardShortcuts"
+import { NavUser } from "@/components/admin/nav-user"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/admin/collapsible";
+} from "@/components/admin/collapsible"
 import {
   Sidebar,
   SidebarContent,
@@ -51,9 +51,9 @@ import {
   SidebarMenuItem,
   SidebarRail,
   useSidebar,
-} from "@/components/admin/sidebar";
-import type { Dictionary } from "@/i18n/request";
-import type { Locale } from "@/i18n/config";
+} from "@/components/admin/sidebar"
+import type { Dictionary } from "@/i18n/request"
+import type { Locale } from "@/i18n/config"
 
 // ---------------------------------------------------------------------------
 // Health status dot (color coded)
@@ -66,7 +66,7 @@ function HealthDot({ status }: { status?: string }) {
         ? "bg-yellow-500"
         : status === "down"
           ? "bg-red-500"
-          : "bg-gray-400";
+          : "bg-gray-400"
   return (
     <span
       className={`inline-block size-2 shrink-0 rounded-full ${color}`}
@@ -89,139 +89,129 @@ function HealthDot({ status }: { status?: string }) {
               : "Unknown"
       }
     />
-  );
+  )
 }
 
 // ---------------------------------------------------------------------------
 // localStorage keys
 // ---------------------------------------------------------------------------
-const CONFIG_OPEN_KEY = "open-ita:admin-config-open";
-const ESERVICES_OPEN_KEY = "open-ita:admin-eservices-open";
+const CONFIG_OPEN_KEY = "open-ita:admin-config-open"
+const ESERVICES_OPEN_KEY = "open-ita:admin-eservices-open"
 
 /**
- * Admin sidebar — with collapsible e-Services dropdown.
- *
- * e-Services group contains:
- *   - Management links (จัดการ, งานของฉัน, สถิติ)
- *   - Divider
- *   - 4 e-service systems with live health-dot indicators
+ * Admin sidebar — shadcn sidebar-07 pattern with collapsible e-Services
+ * dropdown and configuration group.
  */
 export function AppSidebar({
   dict,
   lang,
   userEmail,
 }: {
-  dict: Dictionary;
-  lang: Locale;
-  userEmail: string;
+  dict: Dictionary
+  lang: Locale
+  userEmail: string
 }) {
-  const t = dict.admin.dashboard;
-  const base = `/${lang}/admin`;
-  const pathname = usePathname();
-  const { toggleSidebar, setOpen } = useSidebar();
+  const t = dict.admin.dashboard
+  const base = `/${lang}/admin`
+  const pathname = usePathname()
+  const { toggleSidebar, setOpen } = useSidebar()
 
   // ── Config group state ────────────────────────────────────────────
-  const [configOpen, setConfigOpen] = useState(true);
-  const configHydratedRef = useRef(false);
+  const [configOpen, setConfigOpen] = useState(true)
+  const configHydratedRef = useRef(false)
 
   useEffect(() => {
     queueMicrotask(() => {
       try {
         if (window.localStorage.getItem(CONFIG_OPEN_KEY) === "0") {
-          setConfigOpen(false);
+          setConfigOpen(false)
         }
       } catch {}
-      configHydratedRef.current = true;
-    });
-  }, []);
+      configHydratedRef.current = true
+    })
+  }, [])
 
   useEffect(() => {
-    if (!configHydratedRef.current) return;
+    if (!configHydratedRef.current) return
     try {
-      window.localStorage.setItem(CONFIG_OPEN_KEY, configOpen ? "1" : "0");
+      window.localStorage.setItem(CONFIG_OPEN_KEY, configOpen ? "1" : "0")
     } catch {}
-  }, [configOpen]);
+  }, [configOpen])
 
   // ── e-Services group state ────────────────────────────────────────
-  const [eservicesOpen, setEservicesOpen] = useState(true);
-  const eservicesHydratedRef = useRef(false);
+  const [eservicesOpen, setEservicesOpen] = useState(true)
+  const eservicesHydratedRef = useRef(false)
 
   useEffect(() => {
     queueMicrotask(() => {
       try {
         if (window.localStorage.getItem(ESERVICES_OPEN_KEY) === "0") {
-          setEservicesOpen(false);
+          setEservicesOpen(false)
         }
       } catch {}
-      eservicesHydratedRef.current = true;
-    });
-  }, []);
+      eservicesHydratedRef.current = true
+    })
+  }, [])
 
   useEffect(() => {
-    if (!eservicesHydratedRef.current) return;
+    if (!eservicesHydratedRef.current) return
     try {
       window.localStorage.setItem(
         ESERVICES_OPEN_KEY,
         eservicesOpen ? "1" : "0",
-      );
+      )
     } catch {}
-  }, [eservicesOpen]);
+  }, [eservicesOpen])
 
   // ── Health status polling (every 30 s) ──────────────────────────
-  const [healthStatus, setHealthStatus] = useState<Record<string, string>>({});
+  const [healthStatus, setHealthStatus] = useState<Record<string, string>>({})
 
   useEffect(() => {
-    const HEALTH_POLL_MS = 30_000;
+    const HEALTH_POLL_MS = 30_000
 
     async function fetchHealth(isInitial: boolean) {
       try {
-        // First call uses the server cache; subsequent calls force a fresh check.
         const url = isInitial
           ? "/api/eservice-health"
-          : "/api/eservice-health?refresh=true";
-        const r = await fetch(url);
-        const data = await r.json();
-        const map: Record<string, string> = {};
+          : "/api/eservice-health?refresh=true"
+        const r = await fetch(url)
+        const data = await r.json()
+        const map: Record<string, string> = {}
         for (const s of data.services ?? []) {
-          map[s.slug] = s.status;
+          map[s.slug] = s.status
         }
-        setHealthStatus(map);
+        setHealthStatus(map)
       } catch {
         // Ignore — stale dots are better than a crash.
       }
     }
 
-    // Initial fetch (uses server-side cache)
-    fetchHealth(true);
-
-    // Subsequent polls force a fresh check so the server re-pings services.
-    const id = setInterval(() => fetchHealth(false), HEALTH_POLL_MS);
-    return () => clearInterval(id);
-  }, []);
+    fetchHealth(true)
+    const id = setInterval(() => fetchHealth(false), HEALTH_POLL_MS)
+    return () => clearInterval(id)
+  }, [])
 
   // ── Keyboard shortcuts & reset ────────────────────────────────────
   useEffect(() => {
-    const onToggle = () => toggleSidebar();
+    const onToggle = () => toggleSidebar()
     const onReset = () => {
-      setOpen(true);
-      setConfigOpen(true);
-      setEservicesOpen(true);
-    };
-    window.addEventListener(SIDEBAR_TOGGLE_EVENT, onToggle);
-    window.addEventListener(SIDEBAR_RESET_EVENT, onReset);
+      setOpen(true)
+      setConfigOpen(true)
+      setEservicesOpen(true)
+    }
+    window.addEventListener(SIDEBAR_TOGGLE_EVENT, onToggle)
+    window.addEventListener(SIDEBAR_RESET_EVENT, onReset)
     return () => {
-      window.removeEventListener(SIDEBAR_TOGGLE_EVENT, onToggle);
-      window.removeEventListener(SIDEBAR_RESET_EVENT, onReset);
-    };
-  }, [toggleSidebar, setOpen]);
+      window.removeEventListener(SIDEBAR_TOGGLE_EVENT, onToggle)
+      window.removeEventListener(SIDEBAR_RESET_EVENT, onReset)
+    }
+  }, [toggleSidebar, setOpen])
 
   // ── Helpers ───────────────────────────────────────────────────────
   const isActive = (href: string) => {
-    if (href === base) return pathname === href || pathname === `${href}/`;
-    // Exact match for all items — avoids parent routes (e.g. /admin/eservices)
-    // falsely matching sub-pages (e.g. /admin/eservices/submissions).
-    return pathname === href;
-  };
+    if (href === base) return pathname === href || pathname === `${href}/`
+    return pathname === href
+  }
 
   // ── Navigation data ───────────────────────────────────────────────
   const mainNav = useMemo(
@@ -276,7 +266,7 @@ export function AppSidebar({
       },
     ],
     [base, t],
-  );
+  )
 
   /** Management links inside the e-Services dropdown. */
   const eserviceMgmtNav = useMemo(
@@ -307,7 +297,7 @@ export function AppSidebar({
       },
     ],
     [base, t],
-  );
+  )
 
   /** e-Service system catalog items with health-status dots. */
   const eserviceSystemNav = useMemo(
@@ -354,7 +344,7 @@ export function AppSidebar({
       },
     ],
     [base, lang],
-  );
+  )
 
   const configNav = useMemo(
     () => [
@@ -390,7 +380,7 @@ export function AppSidebar({
       },
     ],
     [base, t],
-  );
+  )
 
   // ── Render ────────────────────────────────────────────────────────
   return (
@@ -398,7 +388,7 @@ export function AppSidebar({
       collapsible="icon"
       className="border-r border-border bg-background print:hidden"
     >
-      {/* Header — app logo */}
+      {/* Header — app logo (sidebar-07 TeamSwitcher slot) */}
       <SidebarHeader className="p-0">
         <div className="flex h-14 shrink-0 items-center border-b border-border px-2 group-data-[collapsible=icon]:justify-center">
           <Link
@@ -466,7 +456,6 @@ export function AppSidebar({
             </SidebarGroupLabel>
             <CollapsibleContent>
               <SidebarMenu>
-                {/* Management links */}
                 {eserviceMgmtNav.map((item) => (
                   <SidebarMenuItem key={item.key}>
                     <SidebarMenuButton
@@ -480,10 +469,8 @@ export function AppSidebar({
                   </SidebarMenuItem>
                 ))}
 
-                {/* Divider */}
                 <div className="my-1 border-t border-border" />
 
-                {/* e-Service system catalog with health dots */}
                 {eserviceSystemNav.map((item) => (
                   <SidebarMenuItem key={item.key}>
                     <SidebarMenuButton
@@ -547,5 +534,5 @@ export function AppSidebar({
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
-  );
+  )
 }

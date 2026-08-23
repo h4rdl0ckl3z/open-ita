@@ -1,0 +1,153 @@
+{
+  "common": {
+    "skipToContent": "Skip to main content",
+    "notFoundTitle": "Page not found",
+    "notFoundDesc": "The page you are looking for could not be found. Please check the URL and try again, or return to the homepage.",
+    "notFoundBack": "Go back"
+  },
+  "meta": {
+    "siteName": "TSAO Thung Suk",
+    "title": "TSAO Thung Suk — ITA Transparency Portal",
+    "description": "The open-data and transparency portal of Thung Suk Subdistrict Administrative Organization, aligned with the Office of the NACC Integrity and Transparency Assessment (ITA) indicators O1–O41."
+  },
+  "demo": {
+    "banner": "Demo mode — all data on this page is sample data only"
+  },
+  "nav": {
+    "home": "Home",
+    "eservices": "e-Services",
+    "ita": "ITA",
+    "itaDocuments": "ITA Documents",
+    "itaPortal": "ITA Portal",
+    "itaReports": "ITA Reports",
+    "itaEvaluation": "Review by year",
+    "news": "News",
+    "egp": "e-GP",
+    "contact": "Contact",
+    "main": "Main menu",
+    "menu": "Open menu",
+    "close": "Close menu",
+    "bottom": "Bottom navigation"
+  },
+  "language": {
+    "label": "Language",
+    "thai": "ไทย",
+    "english": "EN"
+  },
+  "search": {
+    "placeholder": "Search docs/news/e-GP…",
+    "label": "Search documents, news, or procurement",
+    "targetLabel": "Search in",
+    "documents": "ITA documents",
+    "news": "News",
+    "tabDocuments": "Docs",
+    "tabNews": "News",
+    "egp": "e-GP procurement",
+    "tabEgp": "e-GP",
+    "submit": "Start search",
+    "clear": "Clear search"
+  },
+  "theme": {
+    "dark": "Dark mode",
+    "light": "Light mode",
+    "label": "Theme"
+  },
+  "a11y": {
+    "label": "Accessibility",
+    "small": "Smaller text",
+    "default": "Default text size",
+    "large": "Larger text",
+    "contrastOn": "Turn on high contrast",
+    "contrastOff": "Turn off high contrast"
+  },
+  "consent": {
+    "title": "Your privacy matters",
+    "text": "This website stores only essential preferences (theme, text size, consent choice) on your device. No tracking or advertising cookies are used.",
+    "link": "Read the cookie policy",
+    "acceptAll": "Accept",
+    "essential": "Essential only"
+  },
+  "fab": {
+    "report": "File a complaint",
+    "scrollTop": "Scroll to top",
+    "chat": "Q&A Chat"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No new notifications",
+    "markAllRead": "Mark all as read",
+    "newChatMessage": "New message from a visitor",
+    "pendingApproval": "Pending approval"
+  },
+  "install": {
+    "title": "Install the OpenITA app",
+    "body": "Add OpenITA to your home screen for quick access to services and information.",
+    "cta": "Install app",
+    "iosHint": "Tap the Share button, then choose “Add to Home Screen” to install the app.",
+    "macosHint": "Open the Share menu in Safari, then choose “Add to Dock” to install OpenITA on your Mac.",
+    "dismiss": "Dismiss install prompt",
+    "desktopHint": "Install OpenITA on your computer for one-click access from your Start menu or taskbar."
+  },
+  "dateFilter": {
+    "label": "Filter by date",
+    "year": "Year",
+    "month": "Month",
+    "day": "Day",
+    "allYears": "All years",
+    "allMonths": "All months",
+    "allDays": "All days",
+    "apply": "Apply",
+    "clear": "Clear date filter"
+  },
+  "footer": {
+    "aboutTitle": "About us",
+    "aboutText": "The transparency portal of Thung Suk TSAO, built to disclose public information under the NACC Integrity and Transparency Assessment (ITA).",
+    "linksTitle": "Quick links",
+    "resourcesTitle": "Related links",
+    "contactTitle": "Contact",
+    "rights": "All rights reserved",
+    "credit": "Built with OpenITA Community Edition",
+    "map": "Map & directions",
+    "sitemap": "Sitemap",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use",
+    "cookies": "Cookie Policy",
+    "notifications": "Notifications",
+    "gallery": "Photo gallery",
+    "social": {
+      "facebook": "Facebook",
+      "line": "LINE Official",
+      "youtube": "YouTube",
+      "x": "X (Twitter)"
+    },
+    "stats": {
+      "indicators": "ITA indicators",
+      "documents": "Documents",
+      "downloads": "Downloads",
+      "score": "ITA score"
+    },
+    "nacc": "Office of the NACC",
+    "itas": "ITAS Portal"
+  },
+  "push": {
+    "eyebrow": "Notifications",
+    "pageTitle": "News notifications",
+    "pageSubtitle": "Subscribe to receive notifications about new news, announcements and information from Thung Suk SAO (Web Push demo).",
+    "intro": "Once enabled, you'll be notified about new news and announcements even when the site is not open.",
+    "notSupported": "This browser does not support Web Push notifications (requires HTTPS and a supported browser).",
+    "subscribed": "Notifications are enabled",
+    "notSubscribed": "Notifications are not enabled",
+    "enable": "Enable notifications",
+    "disable": "Disable notifications",
+    "sendTest": "Send test notification",
+    "testLabel": "Test notification message",
+    "testPlaceholder": "Type a message…",
+    "testTitle": "Notification from Thung Suk SAO",
+    "testBody": "A test notification from the website",
+    "sent": "Test notification sent",
+    "errorEnable": "Could not enable notifications. Please try again.",
+    "errorDisable": "Could not disable notifications.",
+    "errorSend": "Could not send the notification.",
+    "demoNote": "Demo mode: subscriptions are stored in server memory only and reset on server restart."
+  }
+}

@@ -23,9 +23,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react"
-import { writeSidebarCollapsedCookie } from "@/lib/admin-sidebar-client"
+import { PanelLeftIcon } from "lucide-react"
 
+const SIDEBAR_COOKIE_NAME = "sidebar_state"
+const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
@@ -81,10 +82,8 @@ function SidebarProvider({
         _setOpen(openState)
       }
 
-      // This sets the cookie to keep the sidebar state (project-wide key /
-      // format — the admin layout reads it server-side for no-flash render).
-      // The helper stores the *collapsed* flag; openState is the open flag.
-      writeSidebarCollapsedCookie(!openState)
+      // This sets the cookie to keep the sidebar state.
+      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
     },
     [setOpenProp, open]
   )
@@ -257,7 +256,7 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar, state } = useSidebar()
+  const { toggleSidebar } = useSidebar()
 
   return (
     <Button
@@ -272,11 +271,7 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      {state === "collapsed" ? (
-        <PanelLeftOpenIcon aria-hidden />
-      ) : (
-        <PanelLeftCloseIcon aria-hidden />
-      )}
+      <PanelLeftIcon />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   )

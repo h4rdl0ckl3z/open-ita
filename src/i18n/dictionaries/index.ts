@@ -109,6 +109,7 @@ export interface DictionaryBase {
     sections: Array<{
       title: string;
       body: string;
+      bullets?: Array<string>;
     }>;
   };
   terms: {
@@ -119,6 +120,7 @@ export interface DictionaryBase {
     sections: Array<{
       title: string;
       body: string;
+      bullets?: Array<string>;
     }>;
   };
   cookies: {

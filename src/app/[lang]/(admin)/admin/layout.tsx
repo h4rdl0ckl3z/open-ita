@@ -5,6 +5,7 @@ import { getDictionary, getLocale } from "@/i18n/request";
 import { readServerSidebarCollapsed } from "@/lib/admin-sidebar";
 import { getAdminSession } from "@/lib/auth-guard";
 import { siteUrl } from "@/lib/nav-url";
+import { TooltipProvider } from "@/components/admin/tooltip";
 
 /**
  * Admin section shell. Every route under `/[lang]/admin` is wrapped by this
@@ -51,7 +52,7 @@ export default async function AdminLayout({
       defaultCollapsed={sidebarCollapsed}
       userEmail={session.user.email}
     >
-      {children}
+      <TooltipProvider>{children}</TooltipProvider>
     </AdminShell>
   );
 }

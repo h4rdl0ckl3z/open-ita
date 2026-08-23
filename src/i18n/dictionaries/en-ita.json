@@ -1,0 +1,200 @@
+{
+  "ita": {
+    "eyebrow": "Indicators O1–O41",
+    "title": "ITA disclosure progress",
+    "subtitle": "Track disclosure status across the NACC Integrity and Transparency Assessment — all 41 indicators covered.",
+    "cta": "Download the full report",
+    "published": "Published",
+    "preparing": "In progress",
+    "pending": "Pending",
+    "groups": {
+      "basic": {
+        "label": "Basic Information",
+        "range": "O1–O9",
+        "desc": "Organizational structure, executives, development plans and financial reports."
+      },
+      "procurement": {
+        "label": "Procurement",
+        "range": "O10–O17",
+        "desc": "Procurement plans, estimated prices and procurement results."
+      },
+      "hr": {
+        "label": "Human Resources",
+        "range": "O18–O26",
+        "desc": "Staffing, personnel, work manuals and risk management."
+      },
+      "integrity": {
+        "label": "Anti-Corruption",
+        "range": "O27–O41",
+        "desc": "Ethics, participation, whistleblowing and corruption prevention."
+      }
+    },
+    "summary": {
+      "published": "Published",
+      "preparing": "In progress",
+      "pending": "Pending",
+      "avgScore": "Average score",
+      "count": "items",
+      "all": "All",
+      "filterLabel": "Filter by status",
+      "searchPlaceholder": "Search indicators or codes (e.g. O33)…",
+      "searchClear": "Clear search",
+      "empty": "No indicators match your filters",
+      "emptyHint": "Try clearing the filters or changing your search.",
+      "componentsPublished": "data components published",
+      "componentsAllPublished": "data components — all published",
+      "componentsSummary": "Data components published",
+      "componentsBreakdownToggle": "Show per-indicator breakdown",
+      "componentsTooltipTitle": "No data components published yet",
+      "componentsTooltipEdit": "Open the editor"
+    }
+  },
+  "itaPortal": {
+    "title": "ITA Transparency Portal",
+    "subtitle": "The organisation's transparency hub — assessment scores, document categories, disclosure progress across all O1–O41 indicators, and our working process."
+  },
+  "itaEvaluation": {
+    "title": "Review & assess ITA by year",
+    "subtitle": "Review the per-indicator disclosures (O1–O41) of each fiscal year for external assessment — pick a year from the navigation above.",
+    "eyebrow": "ITA Evaluation",
+    "navLabel": "Fiscal year",
+    "fiscalYear": "Fiscal year",
+    "previous": "Previous year",
+    "next": "Next year",
+    "avgScore": "Average score",
+    "scoredOf": "{n} of {total} indicators",
+    "progressLabel": "Progress",
+    "documentsLabel": "Disclosures",
+    "withDocumentsDesc": "indicators with attached documents",
+    "thresholdPass": "Meets threshold",
+    "thresholdFail": "Below threshold",
+    "withDocsOf": "{n}/{total} with documents",
+    "noDocs": "No disclosure documents for this indicator yet",
+    "typeUpload": "File",
+    "typeExternal": "Link",
+    "internalLink": "Internal link",
+    "externalLink": "External link",
+    "downloadReport": "Download PDF Report (O1–O41)",
+    "viewDocument": "View document",
+    "openNewTab": "Open in new tab",
+    "closePreview": "Close preview"
+  },
+  "itaReports": {
+    "title": "ITA Assessment Reports",
+    "subtitle": "Annual Integrity and Transparency Assessment (ITA) reports for the organization.",
+    "eyebrow": "ITA Reports",
+    "score": "Score",
+    "download": "Download Report",
+    "published": "Published on",
+    "empty": "No reports available",
+    "all": "All years",
+    "filterLabel": "Filter by year",
+    "fiscalYear": "Fiscal year",
+    "apply": "Filter",
+    "count": "reports"
+  },
+  "itaNav": {
+    "title": "ITA indicator index (O1–O41)",
+    "count": "indicators",
+    "searchPlaceholder": "Search code or name, e.g. O14…",
+    "searchClear": "Clear search",
+    "menu": "ITA indicators (O1–O41)",
+    "collapse": "Collapse sidebar to icons",
+    "expand": "Expand sidebar",
+    "ready": "Ready for assessment",
+    "pending": "Awaiting update",
+    "empty": "No indicators match your search",
+    "emptyHint": "Try a code such as O14 or an indicator name.",
+    "categories": {
+      "basic": {
+        "label": "Basic organisation info",
+        "range": "O1–O9"
+      },
+      "participation": {
+        "label": "Public participation",
+        "range": "O10"
+      },
+      "procurement": {
+        "label": "Procurement & assets",
+        "range": "O11–O17"
+      },
+      "hr": {
+        "label": "Human resources",
+        "range": "O18–O22"
+      },
+      "budget": {
+        "label": "Budget & finance",
+        "range": "O23–O24"
+      },
+      "governance": {
+        "label": "Transparency & anti-corruption",
+        "range": "O25–O33"
+      },
+      "eservices": {
+        "label": "Citizen services & e-Services",
+        "range": "O34–O38"
+      },
+      "ethics": {
+        "label": "Ethics & ITA results",
+        "range": "O39–O41"
+      }
+    }
+  },
+  "itaPage": {
+    "eyebrow": "Open data hub",
+    "title": "ITA disclosure documents (O1–O41)",
+    "subtitle": "All official documents disclosed under the Integrity and Transparency Assessment indicators, organized by category and ready to download.",
+    "all": "All",
+    "filterLabel": "Filter by category",
+    "result": "items",
+    "empty": "No documents in this category yet",
+    "emptyHint": "Try another category, or check back later.",
+    "back": "Back to home",
+    "searchResultsFor": "Search results for",
+    "searchEmpty": "No documents match your search",
+    "searchEmptyHint": "Try searching by document name or indicator code, e.g. O33.",
+    "clearSearch": "Clear search",
+    "archive": {
+      "eyebrow": "Archive",
+      "title": "ITA assessment reports by fiscal year",
+      "subtitle": "Download past NACC Integrity and Transparency Assessment reports by fiscal year, from FY 2023 onwards.",
+      "score": "Score",
+      "download": "Download report"
+    }
+  },
+  "docDetail": {
+    "eyebrow": "Document details",
+    "back": "Back to the document list",
+    "prevIndicator": "Previous indicator",
+    "nextIndicator": "Next indicator",
+    "category": "Category",
+    "published": "Published",
+    "size": "File size",
+    "downloads": "Downloads",
+    "download": "Download document",
+    "about": "This open document is published by Thung Suk Subdistrict Administrative Organization under the NACC Integrity and Transparency Assessment (ITA) framework, freely available for public review and download.",
+    "linksLabel": "Related links",
+    "linksYear": "Fiscal year",
+    "internalLink": "Internal link",
+    "externalLink": "External link",
+    "viewerTitle": "View document in browser",
+    "viewDocument": "View document",
+    "openNewTab": "Open in new tab",
+    "closePreview": "Close preview",
+    "related": "Related documents",
+    "relatedNews": "Related news",
+    "notFoundTitle": "Document not found",
+    "components": {
+      "title": "Data components (องค์ประกอบด้านข้อมูล)",
+      "hint": "Each item the assessment manual requires for this indicator, with its current status and evidence links.",
+      "evidence": "Evidence links",
+      "notes": "Notes",
+      "statuses": {
+        "pending": "Pending",
+        "in_progress": "In progress",
+        "ready": "Ready",
+        "published": "Published"
+      }
+    }
+  }
+}

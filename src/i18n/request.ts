@@ -5,8 +5,8 @@ import { isLocale, type Locale } from "./config";
 import { eservicesEn, eservicesTh, type EServicesDictionary } from "./dictionaries/eservices";
 
 const baseDictionaries = {
-  th: () => import("./dictionaries/th.json").then((m) => m.default),
-  en: () => import("./dictionaries/en.json").then((m) => m.default),
+  th: () => import("./dictionaries/th").then((m) => m.default),
+  en: () => import("./dictionaries/en").then((m) => m.default),
 } as const;
 
 const eservicesSlices = {

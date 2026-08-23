@@ -37,8 +37,8 @@ export async function GET(request: Request) {
 
     const dict = (
       lang === "en"
-        ? await import("@/i18n/dictionaries/en.json")
-        : await import("@/i18n/dictionaries/th.json")
+        ? await import("@/i18n/dictionaries/en")
+        : await import("@/i18n/dictionaries/th")
     ).default as DictionaryBase;
     const t = dict.admin.approval;
 
