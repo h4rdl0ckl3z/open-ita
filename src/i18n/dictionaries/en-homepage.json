@@ -1,0 +1,171 @@
+{
+  "promo": {
+    "label": "Announcements",
+    "slide": "Announcement",
+    "of": "of",
+    "prev": "Previous announcement",
+    "next": "Next announcement",
+    "play": "Play",
+    "pause": "Pause",
+    "slides": [
+      {
+        "tag": "New service",
+        "title": "Pay local taxes online",
+        "desc": "Land & building and signage taxes can now be paid online via QR PromptPay — receipts are issued instantly.",
+        "cta": "Use e-Services",
+        "href": "/eservices",
+        "image": "/images/hero-1.svg"
+      },
+      {
+        "tag": "Transparency",
+        "title": "ITA report FY 2026 published",
+        "desc": "The full Integrity and Transparency Assessment report and all O1–O41 disclosures are now available for download.",
+        "cta": "Browse ITA data",
+        "href": "/ita-portal",
+        "image": "/images/hero-2.svg"
+      },
+      {
+        "tag": "News",
+        "title": "Public hearing on the Local Development Plan",
+        "desc": "Citizens are invited to share feedback on the draft 5-year Local Development Plan (2027–2031).",
+        "cta": "Read the news",
+        "href": "/news",
+        "image": "/images/hero-3.svg"
+      },
+      {
+        "tag": "Job openings",
+        "title": "Join our team — fiscal year 2027",
+        "desc": "Thung Suk SAO is recruiting mission-based and general employees. Applications are open 1–30 September 2026 — download the form and view position details.",
+        "cta": "View the announcement",
+        "href": "/news?category=Public%20notice",
+        "image": "/images/hero-4.svg"
+      }
+    ]
+  },
+  "announcement": {
+    "close": "Close announcement"
+  },
+  "highlights": {
+    "eyebrow": "Main highlights",
+    "title": "Popular services & information",
+    "subtitle": "Quick access to online services, key information and contact channels.",
+    "ctaPrimary": "Use online services",
+    "ctaSecondary": "Browse ITA data",
+    "tax": "Pay local taxes online",
+    "track": "Track your application",
+    "report": "ITA assessment report",
+    "complaint": "File a complaint"
+  },
+  "hero": {
+    "badge": "Open disclosure across all ITA indicators O1–O41",
+    "title": "Transparency begins with",
+    "titleAccent": "open data",
+    "subtitle": "Thung Suk TSAO is committed to disclosing public information across every indicator of the NACC Integrity and Transparency Assessment (ITA) — from basic information, policy and budgets to anti-corruption.",
+    "ctaPrimary": "Explore ITA data",
+    "ctaSecondary": "Download documents",
+    "scoreLabel": "Transparency score",
+    "scoreYear": "Latest assessment",
+    "rating": "AA rating",
+    "trust1": "All indicators O1–O41 covered",
+    "trust2": "WCAG 2.1 accessible",
+    "trust3": "Regularly updated disclosures",
+    "statIndicators": "ITA indicators",
+    "statDocuments": "Documents disclosed",
+    "statDownloads": "Total downloads",
+    "statScore": "Transparency score"
+  },
+  "heroPresets": {
+    "search": {
+      "label": "Search services and information",
+      "eyebrow": "Citizen Service Center",
+      "title": "Find the service or information you need",
+      "subtitle": "Search ITA documents, news and procurement notices in one place, and track your applications online.",
+      "trendingLabel": "Trending searches",
+      "trending": [
+        {
+          "label": "#pay-tax",
+          "target": "ita",
+          "query": "tax"
+        },
+        {
+          "label": "#download-forms",
+          "target": "ita",
+          "query": "download"
+        },
+        {
+          "label": "#jobs",
+          "target": "news",
+          "query": "job"
+        },
+        {
+          "label": "#procurement",
+          "target": "egp",
+          "query": "procurement"
+        }
+      ]
+    },
+    "executive": {
+      "label": "Message from the executive",
+      "eyebrow": "Message from the executive",
+      "title": "Thung Suk: transparent and open, moving forward together",
+      "subtitle": "Thung Suk Subdistrict Administrative Organization is committed to serving residents under good governance — disclosing public data across every ITA indicator and listening to every voice in the community.",
+      "ctaPrimary": "Explore ITA data",
+      "ctaSecondary": "Contact us",
+      "videoTitle": "Watch our organization intro on YouTube",
+      "videoLabel": "Open the TSAO Thung Suk YouTube channel"
+    }
+  },
+  "corporate": {
+    "features": {
+      "eyebrow": "Why choose us",
+      "title": "Everything you need, in one place",
+      "subtitle": "A modern digital experience built around transparency, accessibility and service quality."
+    },
+    "testimonials": {
+      "eyebrow": "Testimonials",
+      "title": "Trusted by the community",
+      "subtitle": "What residents, businesses and partners say about working with us."
+    },
+    "pricing": {
+      "eyebrow": "Plans & pricing",
+      "title": "Simple, transparent plans",
+      "subtitle": "Pick the level of access that fits you — no hidden fees, ever.",
+      "popular": "Most popular",
+      "cta": "Get started",
+      "contactHint": "Need a custom plan? Contact us."
+    },
+    "contact": {
+      "eyebrow": "Contact",
+      "title": "We're here to help",
+      "subtitle": "Reach us by phone, email or drop by the office during working hours.",
+      "addressLabel": "Office address",
+      "phoneLabel": "Phone",
+      "emailLabel": "Email",
+      "hoursLabel": "Office hours",
+      "mapLabel": "Location map",
+      "cta": "Send us an email"
+    }
+  },
+  "quick": {
+    "eyebrow": "Data hub",
+    "title": "Every category, one place",
+    "subtitle": "All official documents and open data of the organisation gathered in one place — easy to browse, easy to understand, ready for every citizen.",
+    "docs": "documents",
+    "policy": {
+      "title": "Policy & Plans",
+      "desc": "Local development plans, executive policies, announcements and strategy."
+    },
+    "procurement": {
+      "title": "Procurement",
+      "desc": "Procurement plans, estimated prices and bidding results under O10–O17."
+    },
+    "hr": {
+      "title": "Human Resources",
+      "desc": "Personnel data, staffing and work manuals under O18–O26."
+    },
+    "budget": {
+      "title": "Budget & Finance",
+      "desc": "Expenditure budgets, receipts & expenditure reports and spending plans."
+    }
+  }
+}

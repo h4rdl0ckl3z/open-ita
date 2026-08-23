@@ -22,8 +22,10 @@ import type { Locale } from "@/i18n/config";
  * Client provider tree for the auth pages (`/[lang]/auth/*`). Mounted by the
  * `[lang]/auth/layout.tsx` server layout, which passes the locale-scoped
  * `basePaths` so the Better Auth UI views link to the right locale (e.g.
- * `/th/auth/sign-up`). `socialProviders` is intentionally empty — the auth
- * server is email/password only (no OAuth providers configured).
+ * `/th/auth/sign-up`). Social providers are optional: the auth server
+ * registers Google / LINE only when their env credentials are set
+ * (src/lib/auth.ts), and the vendored views render the matching buttons
+ * automatically from `useAuth().socialProviders`.
  */
 export function Providers({
   children,

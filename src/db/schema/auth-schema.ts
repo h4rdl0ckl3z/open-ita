@@ -6,7 +6,20 @@ import {
   boolean,
   uuid,
   index,
+  jsonb,
+  varchar,
 } from "drizzle-orm/pg-core";
+
+/** Per-user notification preferences for workflow alerts (approver tasks). */
+export type UserNotificationPrefs = {
+  email: boolean;
+  line: boolean;
+};
+
+export const DEFAULT_NOTIFICATION_PREFS: UserNotificationPrefs = {
+  email: true,
+  line: true,
+};
 
 export const users = pgTable("users", {
   id: uuid("id")
@@ -24,6 +37,10 @@ export const users = pgTable("users", {
   username: text("username").unique(),
   displayUsername: text("display_username"),
   role: text("role"),
+  /** Alert channel preferences (email and/or LINE). Null = both on. */
+  notificationPrefs: jsonb("notification_prefs").$type<UserNotificationPrefs>(),
+  /** Staff LINE user id for LINE approver alerts (LINE Login on the users screen). */
+  lineUserId: varchar("line_user_id", { length: 64 }),
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
@@ -94,5 +111,23 @@ export const verifications = pgTable(
   },
   (table) => [index("verifications_identifier_idx").on(table.identifier)],
 );
+
+/**
+ * JWT public/private key pairs for the `jwt` plugin's stateless JWT
+ * verification (docs/jwt_verify.md). Served via
+ * /api/auth/jwks and managed automatically by Better Auth.
+ */
+export const jwkss = pgTable("jwks", {
+  id: uuid("id")
+    .default(sql`pg_catalog.gen_random_uuid()`)
+    .primaryKey(),
+  publicKey: text("public_key").notNull(),
+  privateKey: text("private_key").notNull(),
+  createdAt: timestamp("created_at").notNull(),
+  expiresAt: timestamp("expires_at"),
+  alg: text("alg"),
+  crv: text("crv"),
+});
+
 
 

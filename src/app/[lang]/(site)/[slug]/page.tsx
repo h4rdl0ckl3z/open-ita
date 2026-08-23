@@ -16,7 +16,7 @@ import {
 } from "@/lib/data-service";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { renderTiptap } from "@/lib/tiptap-render";
-import { navUrl, siteUrl } from "@/lib/nav-url";
+import { siteUrl } from "@/lib/nav-url";
 import { buildMetadata } from "@/lib/seo";
 
 /**

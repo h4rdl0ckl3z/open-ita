@@ -1,0 +1,121 @@
+{
+  "privacy": {
+    "eyebrow": "PDPA · Gov Web 3.0",
+    "title": "Privacy Policy",
+    "subtitle": "How Thung Suk TSAO collects, uses and protects personal data under the Personal Data Protection Act B.E. 2562 (2019) and the Gov Web 3.0 standard.",
+    "intro": "This policy explains how the website of the Thung Suk Subdistrict Administrative Organization handles personal data, what we store on your device, and the rights you have over your data.",
+    "sections": [
+      {
+        "title": "1. Data controller",
+        "body": "The data controller is the Thung Suk Subdistrict Administrative Organization (TSAO), 123 Moo 4, Thung Suk Subdistrict, Mueang District, Samut Prakan 10270. You can reach us at info@thungsuk.go.th or 0-1234-5678."
+      },
+      {
+        "title": "2. Personal data we collect",
+        "body": "We collect only the personal data needed to provide the service you ask for:",
+        "bullets": [
+          "When you contact us by phone, email or web form: your name, contact details and the content of your message.",
+          "When you use an e-Service: the data required for that service, such as identification or reference numbers.",
+          "Browsing the website itself collects no personal data — only essential preferences stored locally on your device."
+        ]
+      },
+      {
+        "title": "3. Purposes and legal basis",
+        "body": "We process personal data to respond to enquiries, deliver public services and comply with our legal duties under the Official Information Act B.E. 2540, the Local Administrative Organization Act and the Personal Data Protection Act."
+      },
+      {
+        "title": "4. Cookies and local storage",
+        "body": "This website stores only essential local preferences — theme, text size, language and your consent choice. No tracking, analytics or advertising cookies are used. See the Cookie Policy for details."
+      },
+      {
+        "title": "5. Retention and security",
+        "body": "Data is kept only as long as necessary for the stated purpose and is protected with reasonable technical and organisational measures. All traffic to this website is encrypted with HTTPS."
+      },
+      {
+        "title": "6. Your rights",
+        "body": "Under the PDPA you may request access, correction, deletion, restriction, portability of, or object to the processing of your personal data, and you may withdraw consent at any time. Contact the data controller to exercise these rights.",
+        "bullets": [
+          "Access and obtain a copy of your data",
+          "Correct or complete inaccurate data",
+          "Delete or restrict the processing of your data",
+          "Withdraw consent where processing is based on consent"
+        ]
+      },
+      {
+        "title": "7. Contact",
+        "body": "For any question about this policy or your personal data, email info@thungsuk.go.th or call 0-1234-5678 during office hours (Mon–Fri 08:30–16:30)."
+      }
+    ]
+  },
+  "terms": {
+    "eyebrow": "Terms of use",
+    "title": "Terms of Use",
+    "subtitle": "The conditions for using this website and its public information.",
+    "intro": "By accessing this website you accept the terms below.",
+    "sections": [
+      {
+        "title": "1. Acceptance",
+        "body": "These Terms of Use govern your access to and use of the Thung Suk TSAO website. By using the website you agree to these terms; if you do not agree, please discontinue use."
+      },
+      {
+        "title": "2. Public information and reuse",
+        "body": "Information published on this website is public information under the Official Information Act B.E. 2540 and may be reproduced for non-commercial purposes with attribution to the source. Logos, official seals and photographs may not be reused without prior written permission."
+      },
+      {
+        "title": "3. External links",
+        "body": "The website links to external sites operated by other organisations. We are not responsible for the content, accuracy or privacy practices of those sites."
+      },
+      {
+        "title": "4. Availability and accuracy",
+        "body": "We maintain the website with reasonable care, but do not guarantee that content is error-free, complete or continuously available. Legally binding decisions are those issued in writing by the organization."
+      },
+      {
+        "title": "5. Acceptable use",
+        "body": "When using this website you agree not to:",
+        "bullets": [
+          "Attempt to gain unauthorized access to the website or its systems",
+          "Upload or transmit malicious content",
+          "Use the request or complaint channels fraudulently or abusively"
+        ]
+      },
+      {
+        "title": "6. Changes",
+        "body": "We may update these terms from time to time. The latest version is always published on this page, and continued use after changes constitutes acceptance."
+      }
+    ]
+  },
+  "cookies": {
+    "eyebrow": "Cookies",
+    "title": "Cookie Policy",
+    "subtitle": "What this website stores in your browser, and why.",
+    "intro": "This website does not use tracking or advertising cookies. It stores a small number of essential preferences in your browser's local storage so the site works the way you like.",
+    "sections": [
+      {
+        "title": "What we store",
+        "body": "All entries below are strictly necessary for the features you use and never leave your device:",
+        "bullets": [
+          "openita-theme — your light/dark theme choice",
+          "openita-a11y — your text size and high contrast settings",
+          "openita-consent — your cookie consent choice"
+        ]
+      },
+      {
+        "title": "Managing your preferences",
+        "body": "You can change or clear these entries at any time through your browser's site-data settings, by using the accessibility controls in the header, or by clearing your browser cache."
+      },
+      {
+        "title": "Questions",
+        "body": "For any question about cookies on this website, email info@thungsuk.go.th or call 0-1234-5678 during office hours."
+      }
+    ]
+  },
+  "sitemap": {
+    "eyebrow": "Sitemap",
+    "title": "Sitemap",
+    "subtitle": "Every page of the portal in one place.",
+    "main": "Main pages",
+    "documents": "Documents",
+    "news": "News & announcements",
+    "legal": "Policies",
+    "egp": "Procurement announcements"
+  }
+}

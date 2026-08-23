@@ -3,7 +3,7 @@
  *
  * Production tables for the domain content entities defined in
  * `src/types/open-ita.ts` (NewsItem,
- * ProcurementNotice, ArchiveReport, EService, CorporateContent). They map the
+ * ProcurementItem, ArchiveReport, EService, CorporateContent). They map the
  * domain types 1:1 and follow the conventions of `settings.ts`:
  *
  * - localized / structured fields are **JSONB** columns typed with
@@ -19,7 +19,7 @@
  * Today the data service serves these entities from the mock dataset
  * (`src/data/mock-data.ts`) behind `SITE_CONFIG.isDemoMode`; these tables are
  * the production target for `getDocuments()` / `getIndicators()` /
- * `getNews()` / `getProcurementNotices()` / `getArchiveReports()` /
+ * `getNews()` / `getProcurementItems()` / `getArchiveReports()` /
  * `getEServices()` / `getCorporateContent()`. The cross-links (O-code
  * pairing, news ↔ document category map) are conceptual and implemented in
  * `src/lib/data-service.ts` (see the ER diagram: `docs/diagrams/er-content.mmd`,
@@ -47,6 +47,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import type {
+  CitizenManualDetail,
   CorporateContent,
   EServiceCategory,
   EServiceStatus,
@@ -103,8 +104,8 @@ export const posts = pgTable(
  * e-GP procurement announcements — shown on the homepage Main Content band
  * and the /e-gp hub.
  */
-export const procurementNotices = pgTable(
-  "procurement_notices",
+export const procurementItems = pgTable(
+  "procurement_items",
   {
     /** Stable record id, e.g. "egp-01". */
     id: text("id").primaryKey(),
@@ -132,7 +133,7 @@ export const procurementNotices = pgTable(
       .notNull(),
   },
   (table) => [
-    index("procurement_notices_publish_date_idx").on(table.publishDate),
+    index("procurement_items_publish_date_idx").on(table.publishDate),
   ],
 );
 
@@ -186,6 +187,13 @@ export const eServices = pgTable(
     serviceUrl: text("service_url").notNull(),
     /** URL to the usage manual / guide page (required for ITA O28). */
     manualUrl: text("manual_url"),
+    /**
+     * Structured citizen manual — the 6 ITA O28 elements as one JSONB
+     * document (ชื่องาน / ขั้นตอน / ระยะเวลา / ช่องทาง / ค่าธรรมเนียม /
+     * เอกสาร). Nullable for legacy rows; `getCitizenManual()` derives a
+     * complete manual from the flat fields when it is absent.
+     */
+    manualDetail: jsonb("manual_detail").$type<CitizenManualDetail>(),
     /** Hide from public listing without deleting the row. */
     isActive: boolean("is_active").default(true).notNull(),
     /** Manual ordering within a category listing. */
@@ -287,8 +295,8 @@ export const corporateContent = pgTable("corporate_content", {
 /** Full rows as returned by a SELECT (includes audit timestamps). */
 export type PostRow = typeof posts.$inferSelect;
 export type NewPostRow = typeof posts.$inferInsert;
-export type ProcurementNoticeRow = typeof procurementNotices.$inferSelect;
-export type NewProcurementNoticeRow = typeof procurementNotices.$inferInsert;
+export type ProcurementItemRow = typeof procurementItems.$inferSelect;
+export type NewProcurementItemRow = typeof procurementItems.$inferInsert;
 export type ArchiveReportRow = typeof archiveReports.$inferSelect;
 export type NewArchiveReportRow = typeof archiveReports.$inferInsert;
 export type EServiceRow = typeof eServices.$inferSelect;

@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink, Eye, Plus, Trash2 } from "lucide-react";
+import { Check, ExternalLink, Eye, Plus, Trash2 } from "lucide-react";
 
 import { saveDynamicPage } from "@/app/actions/dynamic-page-actions";
+import { blankCraftLayout, CRAFT_PAGE_TEMPLATES } from "@/lib/craft-page-templates";
 import { PageRenderer } from "@/components/builder/page-renderer";
 import { ContainerNode } from "@/components/builder/nodes/container-node";
 import { ImageNode } from "@/components/builder/nodes/image-node";
@@ -82,7 +83,11 @@ export function DynamicPageEditor({
   const [metaTh, setMetaTh] = useState(initialPage?.metaDescription?.th ?? "");
   const [metaEn, setMetaEn] = useState(initialPage?.metaDescription?.en ?? "");
   const [layoutJson, setLayoutJson] = useState(() =>
-    formatLayout(initialPage?.layoutNodes),
+    formatLayout(initialPage?.layoutNodes ?? blankCraftLayout()),
+  );
+  /** Selected start-template id — only relevant when creating a new page. */
+  const [templateId, setTemplateId] = useState<string | null>(
+    initialPage === null ? "blank" : null,
   );
   const [blocks, setBlocks] = useState<DynamicBlock[]>(
     initialPage?.contentBlocks ?? [],
@@ -153,6 +158,18 @@ export function DynamicPageEditor({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [openFullPreview]);
+
+  /** Apply a start template: pre-fill the layout (and suggested title). */
+  const applyTemplate = (id: string) => {
+    const template =
+      CRAFT_PAGE_TEMPLATES.find((entry) => entry.id === id) ?? CRAFT_PAGE_TEMPLATES[0];
+    setTemplateId(template.id);
+    setLayoutJson(JSON.stringify(template.layoutNodes, null, 2));
+    if (template.suggestedTitle) {
+      setTitleTh(template.suggestedTitle.th);
+      setTitleEn(template.suggestedTitle.en);
+    }
+  };
 
   const updateBlock = (
     index: number,
@@ -324,6 +341,47 @@ export function DynamicPageEditor({
             </div>
           </div>
         </div>
+
+        {initialPage === null && (
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+            <h2 className="font-heading text-lg font-bold text-foreground">
+              {t.templateLabel}
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">{t.templateHint}</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {CRAFT_PAGE_TEMPLATES.map((template) => {
+                const selected = templateId === template.id;
+                return (
+                  <button
+                    key={template.id}
+                    type="button"
+                    onClick={() => applyTemplate(template.id)}
+                    aria-pressed={selected}
+                    className={cn(
+                      "rounded-xl border p-4 text-left transition-colors",
+                      selected
+                        ? "border-primary bg-primary/5"
+                        : "border-border bg-muted/20 hover:border-primary/40",
+                    )}
+                  >
+                    <span className="block text-sm font-semibold text-foreground">
+                      {getLocalizedText(template.label, lang)}
+                    </span>
+                    <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                      {getLocalizedText(template.description, lang)}
+                    </span>
+                    {selected && (
+                      <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                        <Check className="size-3.5" aria-hidden />
+                        {t.templateApply}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
           <div className="flex items-center justify-between gap-3">

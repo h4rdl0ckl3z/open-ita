@@ -5,6 +5,7 @@ import { getDictionary, getLocale } from "@/i18n/request";
 import { readServerSidebarCollapsed } from "@/lib/admin-sidebar";
 import { getAdminSession } from "@/lib/auth-guard";
 import { siteUrl } from "@/lib/nav-url";
+import { TooltipProvider } from "@/components/admin/tooltip";
 
 /**
  * Admin section shell. Every route under `/[lang]/admin` is wrapped by this
@@ -22,6 +23,8 @@ import { siteUrl } from "@/lib/nav-url";
  * admin page. The collapse preference is read from a cookie here so the
  * first paint already matches the stored state.
  */
+export const dynamic = "force-dynamic";
+
 export default async function AdminLayout({
   children,
 }: {
@@ -49,7 +52,7 @@ export default async function AdminLayout({
       defaultCollapsed={sidebarCollapsed}
       userEmail={session.user.email}
     >
-      {children}
+      <TooltipProvider>{children}</TooltipProvider>
     </AdminShell>
   );
 }

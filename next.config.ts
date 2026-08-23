@@ -25,6 +25,8 @@ const IS_DEMO_MODE = SITE_CONFIG.isDemoMode
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
+  // transpile it during builds (see clients/open-ita in open-ita-eservices).
+  // (real files — Windows junctions from file: deps break Turbopack).
   // Demo mode → static export (`out/`) for host-anywhere demo deployments;
   // otherwise the self-contained Docker runner (`next build` emits
   // `.next/standalone` server.js, see Dockerfile).

@@ -17,7 +17,7 @@ The schema is split into seven modules under `src/db/schema/`, each covering one
 | Module | Tables | Purpose |
 | --- | --- | --- |
 | `auth-schema.ts` | `users`, `sessions`, `accounts`, `verifications` | Better Auth engine tables (Drizzle adapter, `usePlural: true`) |
-| `content.ts` | `posts`, `procurement_notices`, `archive_reports`, `e_services`, `corporate_content` | Domain content entities (news, e-GP, e-services, corporate homepage) |
+| `content.ts` | `posts`, `procurement_items`, `archive_reports`, `e_services`, `corporate_content` | Domain content entities (news, e-GP, e-services, corporate homepage) |
 | `ita.ts` | `ita`, `ita_year`, `ita_documents` | ITA/OIT portal (O1–O41) topics, per-year disclosures, attachments (`refactorCode/schema.md` §3) |
 | `settings.ts` | `web_config` | Single-row org configuration (theme + site config) |
 | `navigation.ts` | `sys_navigation`, `dynamic_pages` | Dynamic nav tree + Craft.js layout pages (`refactorCode/schema.md` §1–§2) |
@@ -54,7 +54,7 @@ table (24 tables).
 ### 1.2 Domain model
 
 The domain shapes live in `src/types/open-ita.ts` (`LocalizedText`, `NewsItem`,
-`ProcurementNotice`, `ArchiveReport`, `EService`, `WebConfig`, `ThemeConfig`,
+`ProcurementItem`, `ArchiveReport`, `EService`, `WebConfig`, `ThemeConfig`,
 `SiteConfig`, `CorporateContent`, `ItaPostContent`, …). The ITA portal's
 presentation types (`ItaIndicator`, `ItaDocument`, `ItaGroup`, `ItaStatus`,
 `ItaCategory`) are built on the drizzle-inferred row types in
@@ -358,7 +358,7 @@ News / announcements / job postings / events (maps to `NewsItem`).
 
 Indexes: `posts_publish_date_idx`.
 
-### 2.8 `procurement_notices` — content.ts
+### 2.8 `procurement_items` — content.ts
 
 e-GP procurement announcements (homepage Main Content + `/e-gp` hub).
 
@@ -376,7 +376,7 @@ e-GP procurement announcements (homepage Main Content + `/e-gp` hub).
 | `fileUrl` / `fileSize` | `text` | not null |
 | `createdAt` / `updatedAt` | `timestamp` | audit columns |
 
-Indexes: `procurement_notices_publish_date_idx`.
+Indexes: `procurement_items_publish_date_idx`.
 
 ### 2.9 `archive_reports` — content.ts
 
@@ -645,7 +645,7 @@ never import the mock dataset directly.
 | `getJobOpenings` | `posts` | rows with `jobMeta` |
 | `getPostByItaId`, `publishItaPost` | `posts` | keyed on `ita_id` (upsert) |
 | `getItaComponentProgress` | `posts` | derived from `content.components` |
-| `getProcurementNotices`, `getProcurementNoticeById`, `getRelatedProcurementNotices` | `procurement_notices` | ordered by `publish_date desc` |
+| `getProcurementItems`, `getProcurementItemById`, `getRelatedProcurementItems` | `procurement_items` | ordered by `publish_date desc` |
 | `getArchiveReports` | `archive_reports` | ordered by `fiscal_year desc` |
 | `getEServices`, `getEServiceBySlug`, `getRelatedEServices` | `e_services` | ordered by `id` |
 | `getEServiceUsageStats` | `e_services` ⋈ `e_service_stats` | per-service monthly counters for the `/admin/eservices/statistics` report (ITA §3.4 — usage kept separate from web-visit stats) |

@@ -153,7 +153,7 @@ export interface EServiceStep {
 }
 
 /** A public procurement (e-GP) announcement — homepage Main Content + /e-gp hub. */
-export interface ProcurementNotice {
+export interface ProcurementItem {
   id: string;
   title: LocalizedText;
   /** Announcement reference number, e.g. "ฉ. 12/2569". */
@@ -386,6 +386,28 @@ export interface CorporateContent {
   pricing: PricingTier[];
 }
 
+/**
+ * Structured citizen manual (คู่มือประชาชน) per ITA O28 — the six required
+ * elements, stored as one JSONB document (`e_services.manual_detail`). Every
+ * element must be present; when a fee / document list does not apply, the
+ * value must state that explicitly ("ไม่มีค่าธรรมเนียมในการขอรับบริการ" /
+ * "ไม่มีรายการเอกสารหลักฐาน") — never blank (see docs/eservices/build_in.md).
+ */
+export interface CitizenManualDetail {
+  /** (1) ชื่องาน */
+  serviceName: LocalizedText;
+  /** (2) วิธีการ/ขั้นตอนการขอรับบริการ */
+  processSteps: LocalizedText[];
+  /** (3) ระยะเวลาที่ใช้ในการขอรับบริการ */
+  duration: LocalizedText;
+  /** (4) ช่องทางให้บริการ / ส่วนงานที่รับผิดชอบ */
+  channels: LocalizedText[];
+  /** (5) ค่าธรรมเนียม — "ไม่มีค่าธรรมเนียมในการขอรับบริการ" when free. */
+  feeInfo: LocalizedText;
+  /** (6) รายการเอกสารหลักฐาน — "ไม่มีรายการเอกสารหลักฐาน" when none. */
+  requiredDocuments: LocalizedText[];
+}
+
 /** A public e-service offered on the portal (LAO menu structure). */
 export interface EService {
   id: string;
@@ -393,6 +415,11 @@ export interface EService {
   slug: string;
   /** External service code, e.g. "ES-01", "O28" (`e-services.md`). */
   code?: string;
+  /**
+   * Structured 6-element citizen manual (ITA O28) — optional for legacy rows;
+   * `getCitizenManual()` derives it from the flat fields when absent.
+   */
+  manualDetail?: CitizenManualDetail;
   /** Icon key shown on cards and previews (e.g. a lucide icon name). */
   icon?: string;
   /** Direct URL to the real e-service system (required for ITA O28). */

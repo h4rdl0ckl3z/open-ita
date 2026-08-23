@@ -19,6 +19,7 @@ import { IndicatorCountBadge } from "./ita/IndicatorCountBadge";
 import { AccessibilityControls } from "./AccessibilityControls";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { OrgLogo } from "./OrgLogo";
+import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserButton } from "./auth/user/user-button";
 import { AdminUserMenuLink } from "./auth/user/admin-menu-link";
@@ -167,6 +168,7 @@ export function HeaderSheet({
           <div className="mt-3 flex flex-col items-center gap-4 border-t border-border pt-4">
             <AccessibilityControls dict={dict} />
             <div className="flex items-center gap-3">
+              <NotificationBell dict={dict} lang={lang} />
               {/* Account / sign-in — icon-only avatar on mobile, with the
                   role-gated admin entry (non-user roles). */}
               <UserButton

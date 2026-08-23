@@ -1,18 +1,10 @@
-"use client";
+"use client"
 
-import { useRouter } from "next/navigation";
-import { ChevronsUpDown, LogOut } from "lucide-react";
-
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/admin/sidebar";
+import { useRouter } from "next/navigation"
 import {
   Avatar,
   AvatarFallback,
-} from "@/components/ui/avatar";
+} from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,12 +13,19 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { signOut, useSession } from "@/lib/auth-client";
-import type { Dictionary } from "@/i18n/request";
+} from "@/components/ui/dropdown-menu"
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "@/components/admin/sidebar"
+import { ChevronsUpDownIcon, LogOutIcon } from "lucide-react"
+import { signOut, useSession } from "@/lib/auth-client"
+import type { Dictionary } from "@/i18n/request"
 
 /**
- * Signed-in user footer of the admin sidebar (shadcn `sidebar-07` NavUser).
+ * Signed-in user footer of the admin sidebar (shadcn sidebar-07 NavUser).
  * Avatar shows initials derived from the real session email; when the
  * sidebar is collapsed to its icon rail the button shows a tooltip with the
  * email + role. The dropdown holds the account header and sign-out — the
@@ -42,16 +41,16 @@ export function NavUser({
   dict,
   userEmail: userEmailProp,
 }: {
-  dict: Dictionary;
-  userEmail: string;
+  dict: Dictionary
+  userEmail: string
 }) {
-  const t = dict.admin.dashboard;
-  const { data: session } = useSession();
-  const { isMobile } = useSidebar();
-  const userEmail = session?.user?.email ?? userEmailProp;
-  const [userPart = "", domainPart = ""] = userEmail.split("@");
+  const t = dict.admin.dashboard
+  const { data: session } = useSession()
+  const { isMobile } = useSidebar()
+  const userEmail = session?.user?.email ?? userEmailProp
+  const [userPart = "", domainPart = ""] = userEmail.split("@")
   const initials =
-    `${userPart[0] ?? ""}${domainPart[0] ?? ""}`.toUpperCase() || "A";
+    `${userPart[0] ?? ""}${domainPart[0] ?? ""}`.toUpperCase() || "A"
 
   return (
     <SidebarMenu>
@@ -79,7 +78,7 @@ export function NavUser({
                 {t.roleAdmin}
               </span>
             </div>
-            <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <ChevronsUpDownIcon className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-64"
@@ -88,11 +87,22 @@ export function NavUser({
             sideOffset={4}
           >
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="font-normal">
-                <p className="truncate text-sm font-medium text-foreground">
-                  {userEmail || t.roleAdmin}
-                </p>
-                <p className="text-xs text-muted-foreground">{t.roleAdmin}</p>
+              <DropdownMenuLabel className="p-0 font-normal">
+                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                  <Avatar className="size-7 rounded-full bg-primary/15">
+                    <AvatarFallback className="bg-primary/15 text-xs font-bold text-primary">
+                      {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
+                    <span className="truncate font-medium">
+                      {userEmail || t.roleAdmin}
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {t.roleAdmin}
+                    </span>
+                  </div>
+                </div>
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
@@ -101,19 +111,19 @@ export function NavUser({
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
-  );
+  )
 }
 
 function SignOutItem({ label }: { label: string }) {
-  const router = useRouter();
+  const router = useRouter()
   return (
     <DropdownMenuItem
       onClick={() => {
-        void signOut().then(() => router.refresh());
+        void signOut().then(() => router.refresh())
       }}
     >
-      <LogOut aria-hidden />
+      <LogOutIcon aria-hidden />
       {label}
     </DropdownMenuItem>
-  );
+  )
 }

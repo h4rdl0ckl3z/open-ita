@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BottomNav } from "@/components/BottomNav";
 import { CookieConsent } from "@/components/CookieConsent";
 import { DemoBanner } from "@/components/DemoBanner";
+import { ChatWidget } from "@/components/ChatWidget";
 import { FloatingActions } from "@/components/FloatingActions";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
@@ -90,6 +91,8 @@ export default async function SiteLayout({
         indicatorCount={indicatorsTotal}
         navLinks={navLinks}
       />
+      {/* Q&A Chat widget — listens for the open-chat event from FloatingActions */}
+      <ChatWidget />
       {/* Floating action buttons (report shortcut + scroll to top) */}
       <FloatingActions dict={dict} lang={currentLang} />
       {/* PWA service-worker registration (production only, renders nothing) */}

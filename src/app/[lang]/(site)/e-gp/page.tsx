@@ -18,12 +18,12 @@ import { PageHeader } from "@/components/PageHeader";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n/request";
 import type { Locale } from "@/i18n/config";
 import { buildMetadata } from "@/lib/seo";
-import { getProcurementNotices } from "@/lib/data-service";
+import { getProcurementItems } from "@/lib/data-service";
 import { egpNoticeUrl, navUrl } from "@/lib/nav-url";
 import { formatDate } from "@/lib/format";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import { matchesQuery } from "@/lib/search";
-import type { ProcurementNotice } from "@/types/open-ita";
+import type { ProcurementItem } from "@/types/open-ita";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [dict, lang] = await Promise.all([getDictionary(), getLocale()]);
@@ -54,7 +54,7 @@ export default async function EGPPage({
   const [dict, lang, notices, params] = await Promise.all([
     getDictionary(),
     getLocale(),
-    getProcurementNotices(),
+    getProcurementItems(),
     searchParams,
   ]);
   const rawMethod = Array.isArray(params.method) ? params.method[0] : params.method;
@@ -261,7 +261,7 @@ function NoticeCard({
   dict,
   lang,
 }: {
-  notice: ProcurementNotice;
+  notice: ProcurementItem;
   dict: Dictionary;
   lang: Locale;
 }) {

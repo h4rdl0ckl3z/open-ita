@@ -1,0 +1,85 @@
+{
+  "egp": {
+    "eyebrow": "Procurement (e-GP)",
+    "title": "Procurement announcements",
+    "subtitle": "All procurement announcements under the e-GP system — project details, approved budgets and bid deadlines.",
+    "count": "notices",
+    "all": "All",
+    "filterLabel": "Filter by procurement method",
+    "about": {
+      "title": "What is e-GP?",
+      "badge": "B2G — Business to Government",
+      "desc": "e-GP (Electronic Government Procurement) is a specialized system for government agencies and the business sector or suppliers (B2G). It is used to prepare purchase requisitions, publish procurement and award announcements, and manage contracts."
+    },
+    "method": "Method",
+    "department": "Owning division",
+    "budget": "Budget",
+    "published": "Published",
+    "deadline": "Bid deadline",
+    "download": "Download notice",
+    "viewDetail": "View details",
+    "back": "Back to all notices",
+    "details": "Notice details",
+    "other": "Other notices",
+    "noDeadline": "Not specified",
+    "empty": "No procurement announcements right now",
+    "emptyHint": "Check back later, or follow announcements directly on the e-GP system.",
+    "searchResultsFor": "Search results for",
+    "searchEmpty": "No procurement announcements match your search",
+    "searchEmptyHint": "Try a notice number, project title, or owning division.",
+    "clearSearch": "Clear search"
+  },
+  "documents": {
+    "eyebrow": "Disclosed documents",
+    "title": "Latest documents",
+    "subtitle": "The most recently published official documents, ready to download — every file is officially reviewed and announced.",
+    "viewAll": "View all documents",
+    "download": "Download",
+    "downloads": "downloads",
+    "size": "Size",
+    "published": "Published"
+  },
+  "orgChart": {
+    "eyebrow": "About the organization",
+    "title": "Organizational chart",
+    "subtitle": "Administrative structure and division of the Thung Suk Subdistrict Administrative Organization",
+    "intro": "This chart shows how the TSAO is run — both the political and the permanent-staff sides — per ITA indicator O1.",
+    "loading": "Loading org chart…",
+    "empty": "No org chart data yet.",
+    "loadError": "Failed to load the org chart — please try again later."
+  },
+  "process": {
+    "eyebrow": "How we work",
+    "title": "Open disclosure, done systematically",
+    "subtitle": "Our process for disclosing information to the public — from collection to continuous improvement.",
+    "steps": [
+      {
+        "title": "Collect",
+        "desc": "Departments gather information and documents across every ITA indicator category."
+      },
+      {
+        "title": "Verify",
+        "desc": "The secretariat checks completeness, accuracy and currency before publication."
+      },
+      {
+        "title": "Publish",
+        "desc": "Disclosure on the organisation website and the NACC's ITAS portal, transparently."
+      },
+      {
+        "title": "Improve",
+        "desc": "Assessment results and feedback are used for continuous development."
+      }
+    ]
+  },
+  "cta": {
+    "eyebrow": "Contact us",
+    "title": "Questions or need more information?",
+    "subtitle": "Our team is happy to provide public information during office hours.",
+    "primary": "Call us",
+    "secondary": "Email us",
+    "phoneLabel": "Phone",
+    "emailLabel": "Email",
+    "addressLabel": "Address",
+    "hoursLabel": "Office hours"
+  }
+}

@@ -11,9 +11,7 @@ export function useIsMobile() {
       setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
     }
     mql.addEventListener("change", onChange)
-    // Async so the initial server render (desktop) always matches the
-    // client's first render — the real value is applied right after mount.
-    queueMicrotask(() => setIsMobile(window.innerWidth < MOBILE_BREAKPOINT))
+    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
     return () => mql.removeEventListener("change", onChange)
   }, [])
 

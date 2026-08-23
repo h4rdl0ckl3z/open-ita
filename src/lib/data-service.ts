@@ -14,15 +14,15 @@ import {
   mockArchiveReports,
   mockCorporateContent,
   mockDocuments,
-  mockEServices,
   mockIndicators,
   mockDynamicPages,
   mockNews,
-  mockProcurementNotices,
+  mockProcurementItems,
   mockStats,
   mockTheme,
   mockThemePresets,
 } from "@/data/mock-data";
+import { mockBasicEServices, mockEServices } from "@/data/mock-eservices";
 import { readThemeOverride, writeThemeOverride } from "./theme-override";
 import type {
   ArchiveReport,
@@ -33,7 +33,7 @@ import type {
   LocalizedText,
   NewsItem,
   OrgStats,
-  ProcurementNotice,
+  ProcurementItem,
   SiteConfig,
   ThemeConfig,
   ThemePreset,
@@ -49,6 +49,12 @@ import type {
 } from "@/types/ita";
 import type { SysAuditLogRow } from "@/db/schema/approval";
 import type { EServiceRow } from "@/db/schema/content";
+import type {
+  BasicEServiceApprovalStepRow,
+  BasicEServiceAuditLogRow,
+  BasicEServiceRow,
+  BasicEServiceSubmissionRow,
+} from "@/db/schema/e-service-basic";
 import type { PagesRow } from "@/db/schema/pages";
 import type { ThemeSettingsConfig } from "@/db/schema/theme-settings";
 import type { DynamicBlock, SysNavigationRow } from "@/db/schema/navigation";
@@ -157,15 +163,15 @@ export async function getGalleryAlbums(): Promise<NewsItem[]> {
 }
 
 /** Public procurement (e-GP) announcements — homepage Main Content + /e-gp hub, newest first. */
-export async function getProcurementNotices(
+export async function getProcurementItems(
   limit?: number,
-): Promise<ProcurementNotice[]> {
-  let notices: ProcurementNotice[];
+): Promise<ProcurementItem[]> {
+  let notices: ProcurementItem[];
   if (process.env.DATABASE_URL) {
-    notices = await queryOr(() => queryProcurementNotices(), []);
-    if (notices.length === 0 && IS_DEMO_MODE) notices = mockProcurementNotices;
+    notices = await queryOr(() => queryProcurementItems(), []);
+    if (notices.length === 0 && IS_DEMO_MODE) notices = mockProcurementItems;
   } else {
-    notices = IS_DEMO_MODE ? mockProcurementNotices : [];
+    notices = IS_DEMO_MODE ? mockProcurementItems : [];
   }
   const sorted = [...notices].sort((a, b) =>
     b.publishDate.localeCompare(a.publishDate),
@@ -174,19 +180,19 @@ export async function getProcurementNotices(
 }
 
 /** Single procurement notice for the /e-gp/[id] detail page. */
-export async function getProcurementNoticeById(
+export async function getProcurementItemById(
   id: string,
-): Promise<ProcurementNotice | undefined> {
-  const notices = await getProcurementNotices();
+): Promise<ProcurementItem | undefined> {
+  const notices = await getProcurementItems();
   return notices.find((notice) => notice.id === id);
 }
 
 /** Other procurement notices, newest first (detail-page “other notices”). */
-export async function getRelatedProcurementNotices(
-  notice: ProcurementNotice,
+export async function getRelatedProcurementItems(
+  notice: ProcurementItem,
   limit = 3,
-): Promise<ProcurementNotice[]> {
-  const notices = await getProcurementNotices();
+): Promise<ProcurementItem[]> {
+  const notices = await getProcurementItems();
   return notices
     .filter((candidate) => candidate.id !== notice.id)
     .slice(0, limit);
@@ -389,6 +395,402 @@ export async function getEServiceCategoryCounts(): Promise<
   );
 }
 
+/* ==========================================================================
+   Basic E-Services (แนวทางที่ 1 — on-site submissions, docs/eservices/
+   build_in.md). DB-first with demo fallback via `mockBasicEServices`.
+   ========================================================================== */
+
+/**
+ * All active basic e-services (the on-site application catalog). DB-first;
+ * in demo mode falls back to the bundled mock services. Sorted by
+ * `sortOrder`, then `id`.
+ */
+export async function getBasicEServices(): Promise<BasicEServiceRow[]> {
+  if (process.env.DATABASE_URL) {
+    const rows = await queryOr(() => queryBasicEServices(), []);
+    if (rows.length > 0) return rows;
+  }
+  if (IS_DEMO_MODE) return mockBasicEServices;
+  return [];
+}
+
+/** One basic e-service by its `serviceCode` (e.g. "SERV-COMPLAINT"). */
+export async function getBasicEServiceByCode(
+  serviceCode: string,
+): Promise<BasicEServiceRow | undefined> {
+  const services = await getBasicEServices();
+  return services.find((service) => service.serviceCode === serviceCode);
+}
+
+/**
+ * All basic-e-service submissions for the admin review page, newest first,
+ * with the owning service (title / serviceCode) attached. DB-only — the
+ * admin manages the real tables, so there is no demo fallback.
+ */
+export type BasicSubmissionEmailRecord = {
+  to: string;
+  status: "approved" | "rejected";
+  deliveryStatus: "sent" | "skipped" | "failed";
+  subject: string;
+  sentAt: Date;
+  /** Rendered message body — re-generated from the stored inputs. */
+  html: string;
+};
+
+/** A LINE OA push recorded on a submission (`LINE_SENT` audit entries). */
+export type BasicSubmissionLineRecord = {
+  to: string;
+  status: "approved" | "rejected";
+  deliveryStatus: "sent" | "skipped" | "failed";
+  sentAt: Date;
+  /** Message text — re-generated from the stored inputs. */
+  text: string;
+};
+
+/**
+ * All basic-e-service submissions for the admin review page, newest first,
+ * with the owning service (title / serviceCode), approval steps, and the
+ * notification emails sent to each applicant (`EMAIL_SENT` audit entries,
+ * with the message re-rendered for preview). DB-only — the admin manages the
+ * real tables, so there is no demo fallback.
+ */
+export async function getBasicEServiceSubmissionsForAdmin(): Promise<
+  Array<{
+    submission: BasicEServiceSubmissionRow;
+    service: BasicEServiceRow | null;
+    steps: BasicEServiceApprovalStepRow[];
+    emails: BasicSubmissionEmailRecord[];
+    lines: BasicSubmissionLineRecord[];
+  }>
+> {
+  if (!process.env.DATABASE_URL) return [];
+
+  try {
+  const [
+    {
+      basicEServices,
+      basicEServiceSubmissions,
+      basicEServiceApprovalSteps,
+      basicEServiceAuditLogs,
+    },
+    { getDb },
+    { and, desc, eq, inArray },
+    mailTemplates,
+  ] = await Promise.all([
+    import("@/db/schema/e-service-basic"),
+    import("@/db"),
+    import("drizzle-orm"),
+    import("@/lib/mail-templates"),
+  ]);
+  const db = getDb();
+  const submissions = await db
+    .select()
+    .from(basicEServiceSubmissions)
+    .orderBy(desc(basicEServiceSubmissions.submittedAt));
+  const serviceIds = [...new Set(submissions.map((row) => row.serviceId))];
+  const submissionIds = submissions.map((row) => row.id);
+  const [services, allSteps, emailLogs, lineLogs] = await Promise.all([
+    serviceIds.length > 0
+      ? db.select().from(basicEServices).where(inArray(basicEServices.id, serviceIds))
+      : Promise.resolve([] as BasicEServiceRow[]),
+    db
+      .select()
+      .from(basicEServiceApprovalSteps)
+      .orderBy(
+        basicEServiceApprovalSteps.submissionId,
+        basicEServiceApprovalSteps.stepOrder,
+      ),
+    submissionIds.length > 0
+      ? db
+          .select()
+          .from(basicEServiceAuditLogs)
+          .where(
+            and(
+              inArray(basicEServiceAuditLogs.submissionId, submissionIds),
+              eq(basicEServiceAuditLogs.action, "EMAIL_SENT"),
+            ),
+          )
+          .orderBy(basicEServiceAuditLogs.createdAt)
+      : Promise.resolve([] as BasicEServiceAuditLogRow[]),
+    submissionIds.length > 0
+      ? db
+          .select()
+          .from(basicEServiceAuditLogs)
+          .where(
+            and(
+              inArray(basicEServiceAuditLogs.submissionId, submissionIds),
+              eq(basicEServiceAuditLogs.action, "LINE_SENT"),
+            ),
+          )
+          .orderBy(basicEServiceAuditLogs.createdAt)
+      : Promise.resolve([] as BasicEServiceAuditLogRow[]),
+  ]);
+
+  const serviceById = new Map(services.map((row) => [row.id, row]));
+  const lineLogsBySubmission = new Map<number, BasicEServiceAuditLogRow[]>();
+  for (const log of lineLogs) {
+    const list = lineLogsBySubmission.get(log.submissionId) ?? [];
+    list.push(log);
+    lineLogsBySubmission.set(log.submissionId, list);
+  }
+  const emailsBySubmission = new Map<number, BasicSubmissionEmailRecord[]>();
+  for (const log of emailLogs) {
+    const metadata = (log.metadata ?? {}) as Record<string, unknown>;
+    const submission = submissions.find((row) => row.id === log.submissionId);
+    const service = submission
+      ? serviceById.get(submission.serviceId)
+      : undefined;
+    const status = metadata.status;
+    const deliveryStatus = metadata.deliveryStatus;
+    if (status !== "approved" && status !== "rejected") continue;
+    if (deliveryStatus !== "sent" && deliveryStatus !== "skipped" && deliveryStatus !== "failed") {
+      continue;
+    }
+    if (!submission || typeof metadata.to !== "string") continue;
+
+    const message = mailTemplates.submissionStatusEmail({
+      to: metadata.to,
+      trackingCode: submission.trackingCode,
+      serviceNameTh: service?.title.th ?? "e-Service",
+      serviceNameEn: service?.title.en ?? "e-Service",
+      status,
+      adminResponse: submission.adminResponse,
+      trackUrl: mailTemplates.submissionTrackUrl(submission.trackingCode),
+    });
+
+    const list = emailsBySubmission.get(log.submissionId) ?? [];
+    list.push({
+      to: metadata.to,
+      status,
+      deliveryStatus,
+      subject: typeof metadata.subject === "string" ? metadata.subject : message.subject,
+      sentAt: log.createdAt,
+      html: message.html,
+    });
+    emailsBySubmission.set(log.submissionId, list);
+  }
+
+  return Promise.all(
+    submissions.map(async (submission) => ({
+      submission,
+      service: serviceById.get(submission.serviceId) ?? null,
+      steps: allSteps.filter((step) => step.submissionId === submission.id),
+      emails: emailsBySubmission.get(submission.id) ?? [],
+      lines: await buildSubmissionLines(
+        submission,
+        serviceById.get(submission.serviceId) ?? null,
+        lineLogsBySubmission.get(submission.id) ?? [],
+      ),
+    })),
+  );
+  } catch (error) {
+    console.error("[data-service] getBasicEServiceSubmissionsForAdmin failed:", error);
+    return [];
+  }
+}
+
+/**
+ * Re-renders the LINE OA messages recorded on a submission from its
+ * `LINE_SENT` audit entries, so the admin review screens can show the exact
+ * text the applicant received on LINE.
+ */
+async function buildSubmissionLines(
+  submission: BasicEServiceSubmissionRow,
+  service: BasicEServiceRow | null,
+  logs: BasicEServiceAuditLogRow[],
+): Promise<BasicSubmissionLineRecord[]> {
+  const { lineNotificationText } = await import("@/lib/line");
+  const { submissionTrackUrl } = await import("@/lib/mail-templates");
+  const records: BasicSubmissionLineRecord[] = [];
+  for (const log of logs) {
+    if (log.action !== "LINE_SENT") continue;
+    const metadata = (log.metadata ?? {}) as Record<string, unknown>;
+    const status = metadata.status;
+    const deliveryStatus = metadata.deliveryStatus;
+    if (status !== "approved" && status !== "rejected") continue;
+    if (
+      deliveryStatus !== "sent" &&
+      deliveryStatus !== "skipped" &&
+      deliveryStatus !== "failed"
+    ) {
+      continue;
+    }
+    if (typeof metadata.to !== "string") continue;
+    records.push({
+      to: metadata.to,
+      status,
+      deliveryStatus,
+      sentAt: log.createdAt,
+      text: lineNotificationText({
+        trackingCode: submission.trackingCode,
+        serviceNameTh: service?.title.th ?? "e-Service",
+        serviceNameEn: service?.title.en ?? "e-Service",
+        status,
+        adminResponse: submission.adminResponse,
+        trackUrl: submissionTrackUrl(submission.trackingCode),
+      }),
+    });
+  }
+  return records;
+}
+
+/**
+ * Re-renders the notification emails recorded on a submission from its
+ * `EMAIL_SENT` audit entries (the stored inputs + current template), so the
+ * admin detail page can show exactly what the applicant received.
+ */
+async function buildSubmissionEmails(
+  submission: BasicEServiceSubmissionRow,
+  service: BasicEServiceRow | null,
+  logs: BasicEServiceAuditLogRow[],
+): Promise<BasicSubmissionEmailRecord[]> {
+  const { submissionStatusEmail, submissionTrackUrl } = await import(
+    "@/lib/mail-templates"
+  );
+  const records: BasicSubmissionEmailRecord[] = [];
+  for (const log of logs) {
+    if (log.action !== "EMAIL_SENT") continue;
+    const metadata = (log.metadata ?? {}) as Record<string, unknown>;
+    const status = metadata.status;
+    const deliveryStatus = metadata.deliveryStatus;
+    if (status !== "approved" && status !== "rejected") continue;
+    if (
+      deliveryStatus !== "sent" &&
+      deliveryStatus !== "skipped" &&
+      deliveryStatus !== "failed"
+    ) {
+      continue;
+    }
+    if (typeof metadata.to !== "string") continue;
+    const message = submissionStatusEmail({
+      to: metadata.to,
+      trackingCode: submission.trackingCode,
+      serviceNameTh: service?.title.th ?? "e-Service",
+      serviceNameEn: service?.title.en ?? "e-Service",
+      status,
+      adminResponse: submission.adminResponse,
+      trackUrl: submissionTrackUrl(submission.trackingCode),
+    });
+    records.push({
+      to: metadata.to,
+      status,
+      deliveryStatus,
+      subject: typeof metadata.subject === "string" ? metadata.subject : message.subject,
+      sentAt: log.createdAt,
+      html: message.html,
+    });
+  }
+  return records;
+}
+
+/**
+ * Full dossier of a single submission for the admin detail page
+ * (`/admin/eservices/submissions/[id]`): the submission, its service, all
+ * approval steps, the complete per-submission audit timeline, and the
+ * re-rendered notification emails.
+ */
+export async function getBasicEServiceSubmissionById(
+  id: number,
+): Promise<{
+  submission: BasicEServiceSubmissionRow;
+  service: BasicEServiceRow | null;
+  steps: BasicEServiceApprovalStepRow[];
+  auditLogs: BasicEServiceAuditLogRow[];
+  emails: BasicSubmissionEmailRecord[];
+  lines: BasicSubmissionLineRecord[];
+} | null> {
+  if (!process.env.DATABASE_URL || !Number.isInteger(id) || id < 1) return null;
+
+  const [
+    {
+      basicEServices,
+      basicEServiceSubmissions,
+      basicEServiceApprovalSteps,
+      basicEServiceAuditLogs,
+    },
+    { getDb },
+    { asc, eq },
+  ] = await Promise.all([
+    import("@/db/schema/e-service-basic"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const [submission] = await db
+    .select()
+    .from(basicEServiceSubmissions)
+    .where(eq(basicEServiceSubmissions.id, id))
+    .limit(1);
+  if (!submission) return null;
+
+  const [services, steps, auditLogs] = await Promise.all([
+    db.select().from(basicEServices).where(eq(basicEServices.id, submission.serviceId)),
+    db
+      .select()
+      .from(basicEServiceApprovalSteps)
+      .where(eq(basicEServiceApprovalSteps.submissionId, submission.id))
+      .orderBy(basicEServiceApprovalSteps.stepOrder),
+    db
+      .select()
+      .from(basicEServiceAuditLogs)
+      .where(eq(basicEServiceAuditLogs.submissionId, submission.id))
+      .orderBy(asc(basicEServiceAuditLogs.createdAt)),
+  ]);
+
+  return {
+    submission,
+    service: services[0] ?? null,
+    steps,
+    auditLogs,
+    emails: await buildSubmissionEmails(submission, services[0] ?? null, auditLogs),
+    lines: await buildSubmissionLines(submission, services[0] ?? null, auditLogs),
+  };
+}
+
+async function queryBasicEServices(): Promise<BasicEServiceRow[]> {
+  const [{ basicEServices }, { getDb }, { asc }] = await Promise.all([
+    import("@/db/schema/e-service-basic"),
+    import("@/db"),
+    import("drizzle-orm"),
+  ]);
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(basicEServices)
+    .orderBy(asc(basicEServices.sortOrder), asc(basicEServices.id));
+  return rows.filter((row) => row.isActive);
+}
+
+/**
+ * Display info (name + email) for the given user ids — used to resolve
+ * approval-step signers in the admin review screens.
+ */
+export async function getUsersByIds(
+  ids: string[],
+): Promise<Array<{ id: string; name: string; email: string | null }>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return [];
+  if (!process.env.DATABASE_URL) return [];
+  try {
+    const [{ users }, { getDb }, { inArray }] = await Promise.all([
+      import("@/db/schema/auth-schema"),
+      import("@/db"),
+      import("drizzle-orm"),
+    ]);
+    return getDb()
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+      })
+      .from(users)
+      .where(inArray(users.id, unique));
+  } catch (error) {
+    console.error("getUsersByIds failed:", error);
+    return [];
+  }
+}
+
 /**
  * Queries the org's webconfig row from the `web_config` table. Lazy imports
  * the DB modules and is guarded by `DATABASE_URL`, so it never opens a
@@ -425,7 +827,7 @@ async function queryWebConfigRow(): Promise<WebConfig | undefined> {
    Content-entity DB queries (production path)
    --------------------------------------------------------------------------
    Lazy DB queries for the content tables in `src/db/schema/content.ts`
-   (`ita_documents`, `ita_indicators`, `posts`, `procurement_notices`,
+   (`ita_documents`, `ita_indicators`, `posts`, `procurement_items`,
    `archive_reports`, `e_services`, `corporate_content`). Each is guarded by
    `DATABASE_URL` at the call site and maps rows back onto the domain types
    field-for-field (JSONB columns are `$type<…>()`'d, so a row already has
@@ -689,8 +1091,8 @@ async function queryPostByItaId(itaId: string): Promise<NewsItem[]> {
   }));
 }
 
-async function queryProcurementNotices(): Promise<ProcurementNotice[]> {
-  const [{ procurementNotices }, { getDb }, { desc }] = await Promise.all([
+async function queryProcurementItems(): Promise<ProcurementItem[]> {
+  const [{ procurementItems }, { getDb }, { desc }] = await Promise.all([
     import("@/db/schema/content"),
     import("@/db"),
     import("drizzle-orm"),
@@ -698,8 +1100,8 @@ async function queryProcurementNotices(): Promise<ProcurementNotice[]> {
   const db = getDb();
   const rows = await db
     .select()
-    .from(procurementNotices)
-    .orderBy(desc(procurementNotices.publishDate));
+    .from(procurementItems)
+    .orderBy(desc(procurementItems.publishDate));
   return rows.map((row) => ({
     id: row.id,
     title: row.title,
@@ -751,10 +1153,14 @@ export async function getEServicesForAdmin(): Promise<EService[]> {
     import("drizzle-orm"),
   ]);
   const db = getDb();
-  const rows = await db
-    .select()
-    .from(eServices)
-    .orderBy(asc(eServices.sortOrder), asc(eServices.id));
+  const rows = await queryOr(
+    () =>
+      db
+        .select()
+        .from(eServices)
+        .orderBy(asc(eServices.sortOrder), asc(eServices.id)),
+    [],
+  );
   return rows.map(mapEServiceRow);
 }
 
@@ -847,6 +1253,7 @@ function mapEServiceRow(row: EServiceRow): EService {
     icon: row.icon ?? undefined,
     serviceUrl: row.serviceUrl,
     manualUrl: row.manualUrl ?? undefined,
+    manualDetail: row.manualDetail ?? undefined,
     isActive: row.isActive,
     sortOrder: row.sortOrder,
     title: row.title,

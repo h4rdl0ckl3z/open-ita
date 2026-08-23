@@ -159,7 +159,7 @@ data-access mapping and maintenance workflow.
 
 Key tables: `users`/`sessions`/`accounts`/`verifications` (Better Auth),
 `ita`, `ita_year`, `ita_documents` (ITA/OIT portal), `posts` (news/jobs/events),
-`procurement_notices`, `archive_reports`, `e_services`, `e_service_stats`
+`procurement_items`, `archive_reports`, `e_services`, `e_service_stats`
 (e-service usage counters, ITA §3.4), `corporate_content`, `departments`, the
 single-row `web_config`, plus the `refactorCode/*.md` additions:
 `sys_navigation`, `dynamic_pages` (page builder), `pages` (Tiptap bodies),
@@ -275,6 +275,10 @@ Typecheck: `npx tsc --noEmit`.
 * **[docs/e-sarabun.md](docs/e-sarabun.md)** — enhanced e-Approval &
   e-Saraban schema (digital signatures, e-CMS 2.0 exchange, OIT approval
   workflow `TMP-OIT-APPROVAL`).
+* **[docs/google-provider.md](docs/google-provider.md)** — Google social
+  sign-in setup & usage (Better Auth `/api/auth/callback/google`).
+* **[docs/line-provider.md](docs/line-provider.md)** — LINE social sign-in
+  setup & usage (Better Auth `/api/auth/callback/line`).
 
 ---
 

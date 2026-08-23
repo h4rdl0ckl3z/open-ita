@@ -1,4 +1,6 @@
-export interface Dictionary {
+import type { EServicesDictionary } from "./eservices";
+
+export interface DictionaryBase {
   common: {
     skipToContent: string;
     notFoundTitle: string;
@@ -98,58 +100,7 @@ export interface Dictionary {
     report: string;
     complaint: string;
   };
-  eservices: {
-    eyebrow: string;
-    title: string;
-    subtitle: string;
-    details: string;
-    access: string;
-    manual: string;
-    viewAll: string;
-    back: string;
-    related: string;
-    notFoundTitle: string;
-    notFoundHint: string;
-    count: string;
-    status: {
-      online: string;
-      inperson: string;
-      hybrid: string;
-    };
-    audience: string;
-    fees: string;
-    processing: string;
-    prerequisites: string;
-    documents: string;
-    steps: string;
-    about: string;
-    contact: string;
-    contactHint: string;
-    sso: string;
-    ssoNote: string;
-    ssoClose: string;
-    citizen: {
-      title: string;
-      desc: string;
-    };
-    business: {
-      title: string;
-      desc: string;
-    };
-    tracking: {
-      title: string;
-      desc: string;
-    };
-    preview: {
-      eyebrow: string;
-      title: string;
-      subtitle: string;
-    };
-    top: {
-      title: string;
-      subtitle: string;
-    };
-  };
+
   privacy: {
     eyebrow: string;
     title: string;
@@ -158,6 +109,7 @@ export interface Dictionary {
     sections: Array<{
       title: string;
       body: string;
+      bullets?: Array<string>;
     }>;
   };
   terms: {
@@ -168,6 +120,7 @@ export interface Dictionary {
     sections: Array<{
       title: string;
       body: string;
+      bullets?: Array<string>;
     }>;
   };
   cookies: {
@@ -194,6 +147,14 @@ export interface Dictionary {
   fab: {
     report: string;
     scrollTop: string;
+    chat: string;
+  };
+  notifications: {
+    title: string;
+    empty: string;
+    markAllRead: string;
+    newChatMessage: string;
+    pendingApproval: string;
   };
   install: {
     title: string;
@@ -339,7 +300,9 @@ export interface Dictionary {
       toolItaYearsDesc: string;
       toolEServices: string;
       toolEServicesDesc: string;
+      toolEServiceDashboard: string;
       toolEServiceStats: string;
+      toolEServiceSubmissions: string;
       toolNavigation: string;
       toolNavigationDesc: string;
       toolDynamicPages: string;
@@ -380,6 +343,7 @@ export interface Dictionary {
       trendTarget: string;
       toolScoreHistory: string;
       toolAuditLogs: string;
+      toolHealth: string;
       toolUsers: string;
       toolOrgChart: string;
       toolApproval: string;
@@ -873,6 +837,9 @@ export interface Dictionary {
       deleteConfirm: string;
       notFoundTitle: string;
       updatedAt: string;
+      templateLabel: string;
+      templateHint: string;
+      templateApply: string;
     };
     itaYearEditor: {
       title: string;
@@ -1079,123 +1046,14 @@ export interface Dictionary {
       banConfirm: string;
       unbanConfirm: string;
       deleteConfirm: string;
+      notificationsLabel: string;
+      emailNotif: string;
+      lineNotif: string;
+      lineLabel: string;
     };
-    eserviceEditor: {
-      title: string;
-      subtitle: string;
-      listTitle: string;
-      listEmpty: string;
-      newService: string;
-      editService: string;
-      back: string;
-      slugLabel: string;
-      slugHint: string;
-      codeLabel: string;
-      codePlaceholder: string;
-      iconLabel: string;
-      iconHint: string;
-      categoryLabel: string;
-      statusLabel: string;
-      sortOrderLabel: string;
-      linksLabel: string;
-      serviceUrlLabel: string;
-      serviceUrlPlaceholder: string;
-      manualUrlLabel: string;
-      urlGroupRoutes: string;
-      urlGroupPages: string;
-      urlGroupDynamic: string;
-      urlEmpty: string;
-      openLabel: string;
-      titleLabel: string;
-      thLabel: string;
-      enLabel: string;
-      shortDescLabel: string;
-      descriptionLabel: string;
-      audienceLabel: string;
-      feesLabel: string;
-      processingTimeLabel: string;
-      prerequisitesLabel: string;
-      addPrerequisite: string;
-      documentsLabel: string;
-      addDocument: string;
-      stepsLabel: string;
-      addStep: string;
-      stepTitleLabel: string;
-      stepDescLabel: string;
-      thaIdLabel: string;
-      activeLabel: string;
-      inactiveLabel: string;
-      saveLabel: string;
-      savingLabel: string;
-      savedLabel: string;
-      saveErrorLabel: string;
-      notFoundTitle: string;
-      categories: {
-        citizen: string;
-        business: string;
-        tracking: string;
-      };
-      statuses: {
-        online: string;
-        inperson: string;
-        hybrid: string;
-      };
-      icons: {
-        receipt: string;
-        trash: string;
-        heart: string;
-        megaphone: string;
-        briefcase: string;
-        building: string;
-        search: string;
-        "credit-card": string;
-        book: string;
-      };
-      active: string;
-      inactive: string;
-      edit: string;
-    };
-    eserviceStats: {
-      title: string;
-      subtitle: string;
-      yearLabel: string;
-      monthView: string;
-      quarterView: string;
-      thisMonth: string;
-      thisQuarter: string;
-      yearTotal: string;
-      activeServices: string;
-      serviceCol: string;
-      codeCol: string;
-      totalCol: string;
-      manualHint: string;
-      quarters: {
-        q1: string;
-        q2: string;
-        q3: string;
-        q4: string;
-      };
-      months: {
-        jan: string;
-        feb: string;
-        mar: string;
-        apr: string;
-        may: string;
-        jun: string;
-        jul: string;
-        aug: string;
-        sep: string;
-        oct: string;
-        nov: string;
-        dec: string;
-      };
-      note: string;
-      empty: string;
-      noData: string;
-      accessLabel: string;
-      manualLabel: string;
-      inactiveLabel: string;
-    };
+
+
+
   };
   auth: {
     eyebrow: string;
@@ -1654,3 +1512,5 @@ export interface Dictionary {
     itas: string;
   };
 }
+
+export type Dictionary = DictionaryBase & EServicesDictionary;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useNode } from "@craftjs/core";
+import Image from "next/image";
 
 interface ImageNodeProps {
   src?: string;
@@ -32,9 +33,11 @@ export function ImageNode({
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
           src={src}
           alt={alt}
+          width={120}
+          height={60}
           className="mx-auto max-h-96 rounded-xl object-cover"
         />
       ) : (

@@ -20,16 +20,16 @@ import type { Locale } from "@/i18n/config";
 import { buildMetadata } from "@/lib/seo";
 import { getLocalizedText } from "@/lib/i18n-utils";
 import {
-  getProcurementNoticeById,
-  getProcurementNotices,
-  getRelatedProcurementNotices,
+  getProcurementItemById,
+  getProcurementItems,
+  getRelatedProcurementItems,
 } from "@/lib/data-service";
 import { egpNoticeUrl, egpUrl, navUrl } from "@/lib/nav-url";
 import { formatDate } from "@/lib/format";
-import type { ProcurementNotice } from "@/types/open-ita";
+import type { ProcurementItem } from "@/types/open-ita";
 
 export async function generateStaticParams() {
-  const notices = await getProcurementNotices();
+  const notices = await getProcurementItems();
   return notices.map((notice) => ({ id: notice.id }));
 }
 
@@ -39,7 +39,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const [{ id }, lang] = await Promise.all([params, getLocale()]);
-  const notice = await getProcurementNoticeById(id);
+  const notice = await getProcurementItemById(id);
   if (!notice) return {};
   return buildMetadata({
     lang,
@@ -60,9 +60,9 @@ export default async function EGPNoticeDetailPage({
     getDictionary(),
     getLocale(),
   ]);
-  const notice = await getProcurementNoticeById(id);
+  const notice = await getProcurementItemById(id);
   if (!notice) notFound();
-  const related = await getRelatedProcurementNotices(notice);
+  const related = await getRelatedProcurementItems(notice);
 
   return (
     <>
@@ -218,7 +218,7 @@ function NoticeRow({
   dict,
   lang,
 }: {
-  notice: ProcurementNotice;
+  notice: ProcurementItem;
   dict: Dictionary;
   lang: Locale;
 }) {

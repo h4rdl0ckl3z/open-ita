@@ -32,6 +32,7 @@ import {
   getSiteNavBreadcrumb,
 } from "@/lib/data-service";
 import { eserviceCategoryLabel, EServiceIcon } from "@/lib/eservices";
+import { getCitizenManual } from "@/lib/eservices";
 import { cn } from "@/lib/utils";
 import type { EServiceStatus } from "@/types/open-ita";
 
@@ -102,6 +103,42 @@ export default async function EServiceDetailPage({
     },
   ];
 
+  // The structured 6-element citizen manual (ITA O28) — derived from the
+  // flat fields when `manual_detail` is not set on the row.
+  const manual = getCitizenManual(service);
+  const manualRows = [
+    {
+      icon: BadgeCheck,
+      label: dict.eservices.mServiceName,
+      value: getLocalizedText(manual.serviceName, lang),
+    },
+    {
+      icon: ListChecks,
+      label: dict.eservices.mProcessSteps,
+      list: manual.processSteps.map((step) => getLocalizedText(step, lang)),
+    },
+    {
+      icon: Clock,
+      label: dict.eservices.mDuration,
+      value: getLocalizedText(manual.duration, lang),
+    },
+    {
+      icon: Users,
+      label: dict.eservices.mChannels,
+      list: manual.channels.map((channel) => getLocalizedText(channel, lang)),
+    },
+    {
+      icon: Wallet,
+      label: dict.eservices.mFeeInfo,
+      value: getLocalizedText(manual.feeInfo, lang),
+    },
+    {
+      icon: FileText,
+      label: dict.eservices.mRequiredDocuments,
+      list: manual.requiredDocuments.map((doc) => getLocalizedText(doc, lang)),
+    },
+  ];
+
   return (
     <>
       <PageHeader
@@ -161,6 +198,69 @@ export default async function EServiceDetailPage({
                   <p className="mt-4 text-base leading-relaxed text-muted-foreground">
                     {getLocalizedText(service.description, lang)}
                   </p>
+                </section>
+
+                {/* Citizen manual — the structured 6-element ITA O28 block */}
+                <section>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h2 className="flex items-center gap-2 font-heading text-xl font-bold text-foreground">
+                      <span
+                        aria-hidden
+                        className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                      >
+                        <BookOpen className="size-4" />
+                      </span>
+                      {dict.eservices.manualTitle}
+                    </h2>
+                    <Badge
+                      variant="outline"
+                      className="rounded-full border-gold/50 bg-gold/10 text-gold-foreground dark:text-gold"
+                    >
+                      {dict.eservices.manualBadge}
+                    </Badge>
+                  </div>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    {manualRows.map((row) => {
+                      const RowIcon = row.icon;
+                      return (
+                        <div
+                          key={row.label}
+                          className="flex gap-3 rounded-2xl border border-border bg-card p-5"
+                        >
+                          <RowIcon
+                            className="mt-0.5 size-4 shrink-0 text-gold"
+                            aria-hidden
+                          />
+                          <div className="min-w-0">
+                            <h3 className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                              {row.label}
+                            </h3>
+                            {"value" in row && row.value ? (
+                              <p className="mt-1 text-sm font-medium break-words text-foreground">
+                                {row.value}
+                              </p>
+                            ) : null}
+                            {"list" in row && row.list?.length ? (
+                              <ul className="mt-1.5 space-y-1.5">
+                                {row.list.map((item) => (
+                                  <li
+                                    key={item}
+                                    className="flex gap-2 text-sm leading-relaxed text-foreground"
+                                  >
+                                    <span
+                                      aria-hidden
+                                      className="mt-2 size-1.5 shrink-0 rounded-full bg-gold"
+                                    />
+                                    {item}
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : null}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </section>
 
                 {/* Steps */}

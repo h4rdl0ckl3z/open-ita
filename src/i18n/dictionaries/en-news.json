@@ -1,0 +1,123 @@
+{
+  "news": {
+    "eyebrow": "News & announcements",
+    "title": "Latest news",
+    "subtitle": "Follow the activities, projects and key announcements of Thung Suk TSAO here.",
+    "viewAll": "View all news",
+    "readMore": "Read more",
+    "gallery": "Photo gallery"
+  },
+  "homeNews": {
+    "eyebrow": "News & announcements",
+    "title": "Latest updates",
+    "subtitle": "Follow public announcements, e-GP procurement notices and current job openings — all in one place.",
+    "viewAll": "View all news",
+    "readMore": "Read more",
+    "tabs": {
+      "all": "All",
+      "announcements": "Announcements",
+      "procurement": "Procurement",
+      "jobs": "Jobs"
+    },
+    "empty": "No items in this category yet"
+  },
+  "notices": {
+    "eyebrow": "Announcements",
+    "title": "Procurement & job openings",
+    "subtitle": "Follow public procurement notices under the e-GP system and current job vacancies, with downloadable announcements.",
+    "egp": {
+      "title": "Procurement announcements (e-GP)",
+      "viewAll": "View all notices",
+      "refNo": "Notice number",
+      "published": "Published",
+      "deadline": "Bid deadline",
+      "download": "Download notice"
+    },
+    "jobs": {
+      "title": "Job openings",
+      "viewAll": "View all postings",
+      "department": "Division",
+      "type": "Type",
+      "published": "Published",
+      "applyBy": "Apply by",
+      "download": "Download posting"
+    }
+  },
+  "newsPage": {
+    "all": "All",
+    "filterLabel": "Filter by category",
+    "result": "stories",
+    "empty": "No news in this category yet",
+    "emptyHint": "Try another category, or check back later.",
+    "back": "Back to home",
+    "searchResultsFor": "Search results for",
+    "searchEmpty": "No news matches your search",
+    "searchEmptyHint": "Try a different keyword or topic.",
+    "clearSearch": "Clear search"
+  },
+  "newsDetail": {
+    "eyebrow": "News & announcements",
+    "back": "Back to the news list",
+    "published": "Published",
+    "category": "Category",
+    "related": "Related news",
+    "relatedDocs": "Related documents",
+    "attachment": "Attachment",
+    "attachmentDownload": "Download attachment",
+    "notFoundTitle": "News not found",
+    "gallery": "Photo gallery",
+    "video": "Video",
+    "galleryOpen": "Enlarge photo",
+    "galleryClose": "Close photo viewer",
+    "galleryPrev": "Previous photo",
+    "galleryNext": "Next photo",
+    "galleryOf": "of"
+  },
+  "gallery": {
+    "eyebrow": "Photo gallery",
+    "title": "Event photo gallery",
+    "subtitle": "Photo albums from the events and projects of Thung Suk TSAO, grouped by activity date — with videos and highlights.",
+    "count": "albums",
+    "photos": "photos",
+    "viewAlbum": "View album",
+    "openAlbum": "View all photos",
+    "backToNews": "View all news",
+    "empty": "No photo albums available yet",
+    "emptyHint": "Please check back later, or follow event news on the news page",
+    "filterLabel": "Filter by category",
+    "yearLabel": "Filter by year",
+    "filterEmpty": "No albums match the selected filters",
+    "filterEmptyHint": "Try a different category or year",
+    "clearFilters": "Clear filters"
+  },
+  "opendata": {
+    "eyebrow": "Open data & transparency",
+    "title": "Open data hub",
+    "subtitle": "Statutory disclosures, ITA-aligned documents and administrative statistics — open for public scrutiny at all times.",
+    "infoTitle": "Information center",
+    "infoSubtitle": "Direct links to legally required and ITA-aligned disclosures",
+    "statsTitle": "Data & statistics",
+    "statsSubtitle": "A live overview of the organization's disclosure performance",
+    "viewAll": "Browse all data",
+    "published": "Published on",
+    "download": "Download",
+    "links": {
+      "ita": {
+        "title": "ITA documents",
+        "desc": "Documents for every indicator O1–O41, ready to download"
+      },
+      "portal": {
+        "title": "ITA portal",
+        "desc": "Score dashboard and disclosure progress"
+      },
+      "reports": {
+        "title": "ITA assessment reports",
+        "desc": "Annual assessment reports by fiscal year"
+      },
+      "egp": {
+        "title": "Procurement notices",
+        "desc": "e-GP notices, budgets and bid deadlines"
+      }
+    }
+  }
+}

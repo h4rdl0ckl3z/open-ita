@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { isAdminRole } from "@/lib/auth-permissions";
 import { getAuditLogsExport } from "@/lib/data-service";
 import type { SysAuditLogRow } from "@/db/schema/approval";
-import type { Dictionary } from "@/i18n/request";
+import type { DictionaryBase } from "@/i18n/request";
 
 export const runtime = "nodejs";
 
@@ -41,9 +41,9 @@ export async function GET(request: Request) {
 
     const dict = (
       lang === "en"
-        ? await import("@/i18n/dictionaries/en.json")
-        : await import("@/i18n/dictionaries/th.json")
-    ).default as Dictionary;
+        ? await import("@/i18n/dictionaries/en")
+        : await import("@/i18n/dictionaries/th")
+    ).default as DictionaryBase;
     const t = dict.admin.auditLogs;
 
     const csv = buildCsv(rows, t);
@@ -83,7 +83,7 @@ function jsonCell(value: unknown): string {
   }
 }
 
-function buildCsv(rows: SysAuditLogRow[], t: Dictionary["admin"]["auditLogs"]): string {
+function buildCsv(rows: SysAuditLogRow[], t: DictionaryBase["admin"]["auditLogs"]): string {
   const header = [
     t.timeCol,
     t.moduleCol,

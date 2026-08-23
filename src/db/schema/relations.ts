@@ -17,14 +17,16 @@ import {
   approvalTemplateSteps,
   approvalTemplates,
 } from "./approval";
+import { userProfiles } from "./user-profiles";
 import { accounts, sessions, users } from "./auth-schema";
 import { sysNavigation } from "./navigation";
 import { orgChartNodes } from "./org-chart";
 import { ita, itaDocuments, itaYear } from "./ita";
 
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ one, many }) => ({
   sessions: many(sessions),
   accounts: many(accounts),
+  profile: one(userProfiles),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({

@@ -47,3 +47,14 @@ export async function getAdminSession(): Promise<AdminSession | null> {
     return null;
   }
 }
+
+export async function getApiSession(request: Request) {
+  try {
+    const session = await auth.api.getSession({
+      headers: request.headers,
+    });
+    return session;
+  } catch {
+    return null;
+  }
+}

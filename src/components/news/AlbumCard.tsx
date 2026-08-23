@@ -14,6 +14,7 @@ import { newsItemUrl } from "@/lib/nav-url";
 import type { NewsItem } from "@/types/open-ita";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/request";
+import Image from "next/image";
 
 /**
  * Album card for the /gallery page. Clicking the cover opens the shared
@@ -53,9 +54,11 @@ export function AlbumCard({
         className="relative aspect-[3/2] cursor-pointer overflow-hidden bg-muted text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={coverImage}
           alt={getLocalizedText(album.title, lang)}
+          width={120}
+          height={60}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
