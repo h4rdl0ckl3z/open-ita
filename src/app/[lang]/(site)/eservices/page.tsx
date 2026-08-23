@@ -140,7 +140,8 @@ export default async function EServicesPage() {
                   ))}
                 </div>
               </div>
-            );            })}
+            );
+          })}
         </div>
       </section>
     </>
